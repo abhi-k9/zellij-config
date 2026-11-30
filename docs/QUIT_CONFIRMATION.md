@@ -1,6 +1,6 @@
 # Quit confirmation
 
-Press **Ctrl+o, then q** to display **Quit Zellij?**:
+With the default plugin, press **Ctrl+o, then q** to display **Quit Zellij?**:
 
 - `y` confirms.
 - `n` or `Esc` cancels.
@@ -131,9 +131,15 @@ quit call bypasses the host dialog after the user answers. See the
 [host implementation](https://github.com/zellij-org/zellij/blob/v0.46.1/zellij-server/src/plugins/zellij_exports.rs)
 and the output of `zellij setup --dump-config`.
 
-A native-dialog preference could remove the plugin permission prompt for users
-who prefer the host's standard UI. Before making that the default, check what
-happens to other attached clients, cancellation keys, and status-line placement.
+To select the host dialog, run
+`python3 tools/manage.py configure --config-dir . --quit-confirmation native`
+and start a new session through `zj`. This requires stable Zellij 0.46 or newer.
+The launcher renders the managed Session-mode `q` binding with the native
+`Quit` action and sets `on_quit "ask_quit"`. No confirmation-plugin permission
+is needed. Use the arrow keys and Enter to choose, or Esc to cancel.
+**Quit ends the session for all attached clients.** Choose Detach to leave
+programs running. Use `--quit-confirmation popup` or `status` to return to the
+plugin’s client-scoped behavior.
 
 Changing the Zellij pin does not update either bundled plugin's embedded SDK or
 prove runtime compatibility. Review the SDK, source changes and locked

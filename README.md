@@ -209,7 +209,9 @@ then start a fresh `zj` session. Use `popup` to switch back. Status style also
 requests `ReadApplicationState` to position the line; its permission approval
 remains separate from confirming Quit.
 
-The [quit-confirmation guide](docs/QUIT_CONFIRMATION.md) covers both styles,
+Select Zellij’s built-in dialog with `--quit-confirmation native` on stable Zellij 0.46+.
+The native Quit choice ends the whole session, including other attached clients.
+The [quit-confirmation guide](docs/QUIT_CONFIRMATION.md) covers the choices,
 direct KDL configuration, size limits, permissions and reproducible rebuilding.
 The [plugin source](plugin-sources/confirm-quit/README.md), locked dependencies,
 toolchain, licenses and build helper are included in this repository.
@@ -217,6 +219,14 @@ toolchain, licenses and build helper are included in this repository.
 Quitting closes your connected client. If it is the last active client, the
 session and its programs stop; other connected clients keep the session alive.
 To keep your workspace running, detach with `Ctrl+o`, then `d`.
+
+## Diagnose launcher paths
+
+Run `zj doctor` (Windows: `zj.cmd doctor`) to see the selected executable, source
+config, source and effective layout directories, and per-config launcher plugin cache.
+For a separate checkout, use `./launcher/zj doctor --config-dir .`. Use
+`--config FILE` to diagnose an explicit config file. The report works offline
+and shows the paths a new launch would use without creating cache files.
 
 ## Personal preferences
 

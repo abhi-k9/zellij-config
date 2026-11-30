@@ -32,6 +32,31 @@ class ConfigurationTests(Workspace):
     def configure(self, directory, *arguments):
         return cli.main(['configure', '--config-dir', str(directory), *arguments])
 
+    def test_doctor_predicts_launch_paths_without_creating_state(self):
+        source = self.source()
+        self.configure(source, '--layout', 'minimal')
+        state = self.base / 'state'
+        output = io.StringIO()
+        with mock.patch.dict(os.environ, {'ZJ_STATE_DIR': str(state), 'ZJ_ZELLIJ_BIN': sys.executable,
+                                          'ZELLIJ_CONFIG_FILE': str(source / 'config.kdl')}), redirect_stdout(output):
+            self.assertEqual(cli.main(['launch', '--', 'doctor', '--config-dir', str(source)]), 0)
+        self.assertFalse(state.exists())
+        args = runtime.prepare(source / 'config.kdl', ['--config-dir', str(source)], state, offline=True)
+        snapshot = Path(args[1])
+        layouts = next(n.arguments[0] for n in kdl.parse(snapshot.read_text(encoding='utf-8')) if n.name == 'layout_dir')
+        for value in [sys.executable, source / 'config.kdl', source / 'layouts', Path(layouts), snapshot.parent]:
+            self.assertIn(str(value), output.getvalue())
+
+    def test_native_confirmation_rejects_an_older_host_before_creating_state(self):
+        source = self.source()
+        self.configure(source, '--quit-confirmation', 'native')
+        state = self.base / 'state'
+        with mock.patch.object(runtime, 'zellij_executable', return_value='zellij'), \
+                mock.patch.object(subprocess, 'run', return_value=mock.Mock(stdout='zellij 0.45.1')), \
+                self.assertRaisesRegex(common.ConfigError, '0.46'):
+            runtime.prepare(source / 'config.kdl', [], state, offline=True)
+        self.assertFalse(state.exists())
+
     def test_configure_dry_run_merge_and_reset_leave_source_kdl_untouched(self):
         source = self.source()
         before = {p: p.read_bytes() for p in source.rglob('*.kdl')}

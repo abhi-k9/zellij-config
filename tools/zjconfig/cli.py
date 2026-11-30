@@ -141,8 +141,8 @@ def main(argv=None) -> int:
     preferences.add_argument('--layout', choices=['default', 'dev', 'zjstatus', 'minimal'])
     preferences.add_argument('--theme')
     preferences.add_argument('--pane-frames', choices=['on', 'off'])
-    preferences.add_argument('--quit-confirmation', choices=['popup', 'status'],
-                             help='Show quit confirmation in a popup or a line above the status bar')
+    preferences.add_argument('--quit-confirmation', choices=['popup', 'status', 'native'],
+                             help='Use a plugin popup, a status line, or the native Zellij quit dialog')
     preferences.add_argument('--reset', action='store_true')
     preferences.add_argument('--dry-run', action='store_true')
     start = commands.add_parser('launch')

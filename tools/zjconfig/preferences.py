@@ -65,8 +65,8 @@ def validate_settings(raw) -> dict:
         raise ConfigError('lock_key must be F12 or Ctrl g')
     if result['layout'] not in LAYOUTS:
         raise ConfigError('layout must be ' + ', '.join(LAYOUTS))
-    if result['quit_confirmation'] not in ['popup', 'status']:
-        raise ConfigError('quit_confirmation must be popup or status')
+    if result['quit_confirmation'] not in ['popup', 'status', 'native']:
+        raise ConfigError('quit_confirmation must be popup, status or native')
     _string(result['theme'], 'theme')
     timezone = _string(result['timezone'], 'timezone')
     # Both shipped presets are known IANA names. Native Windows may have no
@@ -208,6 +208,24 @@ def _lock_bindings(text: str, key: str) -> str:
 
 def _quit_confirmation(text: str, style: str) -> str:
     """Configure the managed alias without changing other plugins or bindings."""
+    if style == 'native':
+        text = set_root_nodes(text, {'on_quit': 'on_quit "ask_quit"'})
+        for root in parse(text):
+            if root.name != 'keybinds':
+                continue
+            for mode in root.children:
+                if mode.name != 'session':
+                    continue
+                for bind in mode.children:
+                    if bind.name != 'bind' or bind.arguments != ['q']:
+                        continue
+                    actions = [(node.name, node.arguments) for node in bind.children]
+                    if actions == [('SwitchToMode', ['Normal']), ('Quit', [])]:
+                        return text
+                    if actions == [('LaunchPlugin', ['confirm-quit']), ('SwitchToMode', ['Normal'])]:
+                        return _edits(text, [(bind.start, bind.end,
+                                              'bind "q" { SwitchToMode "Normal"; Quit; }')])
+        raise ConfigError('Native confirmation requires the managed Session-mode q binding')
     for root in parse(text):
         if root.name != 'plugins':
             continue
