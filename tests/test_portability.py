@@ -179,7 +179,7 @@ class HelperCapabilityTests(Workspace):
         with mock.patch.object(cli, 'root_directory', return_value=helper), \
                 mock.patch.object(launcher, 'launch', return_value=0) as launch:
             self.assertEqual(cli.main(['launch', '--', '--version']), 0)
-        launch.assert_called_once_with(['--', '--version'])
+        launch.assert_called_once_with(['--version'])
 
     def test_real_copied_helper_repository_diagnostic(self):
         install.install_launcher(ROOT, self.bin)

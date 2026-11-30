@@ -115,6 +115,9 @@ class NativeArgumentTests(Workspace):
         for args in [['events'], ['--session', 'target', 'prompt', 'confirm', 'Continue?']]:
             self.assertFalse(runtime.needs_plugins(args))
         self.assertTrue(runtime.needs_plugins(['terminal', '-c', 'new']))
+        for command in [['-e', 'git'], ['-egit'], ['-ce', 'git']]:
+            self.assertTrue(runtime.needs_plugins(['terminal', *command, '--help']))
+        self.assertFalse(runtime.needs_plugins(['terminal', '--help']))
 
     def test_short_option_clusters_preserve_debug_and_attached_config_values(self):
         config = self.base / 'chosen config.kdl'

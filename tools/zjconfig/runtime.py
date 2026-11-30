@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import shutil
@@ -23,8 +24,15 @@ def needs_plugins(arguments: list[str]) -> bool:
     prefix = arguments[:arguments.index('--')] if '--' in arguments else arguments
     options = list(global_options(prefix))
     index = options[-1].stop if options else 0
+    command_args = prefix[index:]
+    if command_args[:1] == ['terminal']:
+        # terminal -e owns the rest of argv, including a child's --help.
+        for position, item in enumerate(command_args):
+            if re.match(r'^-[cfbr]*e', item):
+                command_args = command_args[:position]
+                break
     if (any(option.name in ['--version', '-V', '--help', '-h'] for option in options)
-            or any(item in ['--help', '-h', '--clean'] for item in prefix[index:])):
+            or any(item in ['--help', '-h', '--clean'] for item in command_args)):
         return False
     # These commands inspect or control a server; they don't start a new one.
     commands = {'setup', 'list-sessions', 'ls', 'list-aliases', 'la', 'kill-session', 'k',

@@ -523,6 +523,14 @@ class LauncherTests(Workspace):
             self.assertEqual(cli.main(['launch', '--argv64', encoded]), 0)
         run.assert_called_once_with(arguments)
 
+    def test_native_leading_separator_survives_both_wrapper_transports(self):
+        native = ['--', '--check-updates']
+        encoded = base64.b64encode(json.dumps(native).encode()).decode()
+        for arguments in [['--', *native], ['--argv64', encoded]]:
+            with self.subTest(arguments=arguments), mock.patch.object(launcher, 'launch', return_value=0) as run:
+                self.assertEqual(cli.main(['launch', *arguments]), 0)
+                run.assert_called_once_with(native)
+
 
 class RuntimeTests(Workspace):
     def managed(self):
