@@ -107,7 +107,7 @@ jobs:
         run: |
           python3 tools/manage.py install-zellij --bin-dir "$RUNNER_TEMP/plugin-smoke-bin"
           echo "$RUNNER_TEMP/plugin-smoke-bin" >> "$GITHUB_PATH"
-      - name: Exercise Monocle search and mouse events in a real terminal
+      - name: Exercise Monocle search, mouse events and a Multitask pipeline
         run: python3 tools/smoke_plugin_compatibility.py
 
   network-smoke:

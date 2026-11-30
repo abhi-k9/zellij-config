@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "zellij": {
-    "tag": "v0.45.1",
+    "tag": "v0.46.1",
     "assets": {
-      "zellij-aarch64-apple-darwin.tar.gz": "c029ba4fe1927b79ad9f0cdd59155c4dff80777863c85857d4d09b88b56f9891",
-      "zellij-aarch64-unknown-linux-musl.tar.gz": "05f0802afadd53f8db9514e7cae53c9ae8432fed1b35b8294aa816ee3044a16b",
-      "zellij-x86_64-apple-darwin.tar.gz": "8e8bea22737d1652278c51fc5c26c7c22c9855d0ebb9634a84b8873823093114",
-      "zellij-x86_64-pc-windows-msvc.zip": "b854e7b223e67d0705c5f685ef50541c38a57981b13624d09c92bed419b6f80d",
-      "zellij-x86_64-unknown-linux-musl.tar.gz": "40bcc2e03f5d5ae8e054e39f676081fe12ab70871506996ba595834c3718eefc"
+      "zellij-aarch64-apple-darwin.tar.gz": "97ace8e179b98576debd963870424cf208e1ef4fc9bd6180e3c73ff1d798087d",
+      "zellij-aarch64-unknown-linux-musl.tar.gz": "5371af1eae34a22da0fdc0a2d4c4bff648e3e75345adb341f14d93d678487c5c",
+      "zellij-x86_64-apple-darwin.tar.gz": "39230d4f8306643c6051e76884bb5b1f038e0d41291862da62c9b1830c9a1504",
+      "zellij-x86_64-pc-windows-msvc.zip": "a2fe1b52ba8cd08d75a3a7ee8b9ecf66d8a8bbaf65ed6096a506f65a69a2c77b",
+      "zellij-x86_64-unknown-linux-musl.tar.gz": "1633211357c236053b51d1ae6415c23f7ff71aaae8e087315e499ceca1b17fa4"
     }
   },
   "plugins": [
@@ -34,9 +34,9 @@
     {
       "name": "multitask",
       "repository": "leakec/multitask",
-      "tag": "v0.45.1",
+      "tag": "v0.46.0",
       "asset": "multitask.wasm",
-      "sha256": "d2c6dadef431065efcc307cd573550031a9d11348ffde9d331f96136b7d60a9d",
+      "sha256": "b8c548c31dc80ee2b36b5ee1015744e4d117dc5d61d69bea9e65ae8405f2dfb6",
       "license": "MIT",
       "license_path": "LICENSE.md"
     },

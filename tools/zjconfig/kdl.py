@@ -14,6 +14,9 @@ import re
 from .common import ConfigError
 
 
+RAW_STRING = re.compile(r'r(#*)"')
+
+
 @dataclass
 class Token:
     kind: str
@@ -29,6 +32,7 @@ class Node:
     properties: dict[str, str] = field(default_factory=dict)
     arguments: list[str] = field(default_factory=list)
     children: list['Node'] = field(default_factory=list)
+    has_child_block: bool = False
     property_spans: dict[str, tuple[int, int]] = field(default_factory=dict)
     argument_spans: list[tuple[int, int]] = field(default_factory=list)
     start: int = 0
@@ -73,12 +77,11 @@ def tokens(text: str) -> list[Token]:
         elif c in '\n;{}=()':
             result.append(Token(c, c, i, i + 1))
             i += 1
-        elif c == '"' or (c == 'r' and re.match(r'r#*"', text[i:])):
+        elif c == '"' or (c == 'r' and (raw := RAW_STRING.match(text, i))):
             literal_start = i
-            raw = re.match(r'r(#+)?"', text[i:]) if c == 'r' else None
-            if raw:
-                hashes = raw.group(1) or ''
-                start = i + len(raw.group(0))
+            if c == 'r':
+                hashes = raw.group(1)
+                start = raw.end()
                 end = text.find('"' + hashes, start)
                 if end < 0:
                     raise ConfigError('Unclosed KDL raw string')
@@ -180,8 +183,10 @@ def parse(text: str) -> list[Node]:
                 if pos < len(stream) and stream[pos].kind == '{':
                     pos += 1
                     children = nodes(True, depth + 1)
-                    if not discard:
-                        node.children.extend(children)
+                    if discard:
+                        continue
+                    node.children = children
+                    node.has_child_block = True
                     break
                 entry_start = stream[pos].start
                 key = value()

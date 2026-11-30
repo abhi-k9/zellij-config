@@ -1,7 +1,8 @@
 # Monocle compatibility build
 
 This repository build retains Monocle's file/content search behavior while
-matching its plugin SDK to the selected Zellij host. The original source is
+using the Zellij 0.45.1 SDK. The Linux terminal smoke test also exercises this
+build on the selected 0.46.1 host. The original source is
 [Monocle v0.100.2](https://github.com/imsnif/monocle/tree/ec980abab220a1ec0a4434b283ea160838219321),
 with its [MIT notice](LICENSE.md) preserved. The upstream tag still declares
 Cargo package version 0.100.1; this build does not invent an upstream release.

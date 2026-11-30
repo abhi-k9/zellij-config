@@ -30,7 +30,7 @@ def needs_plugins(arguments: list[str]) -> bool:
     commands = {'setup', 'list-sessions', 'ls', 'list-aliases', 'la', 'kill-session', 'k',
                 'kill-all-sessions', 'ka', 'delete-session', 'd', 'delete-all-sessions', 'da',
                 'action', 'ac', 'plugin', 'p', 'pipe', 'edit', 'e', 'run', 'r',
-                'web', 'watch', 'w', 'subscribe', 'help'}
+                'web', 'watch', 'w', 'subscribe', 'events', 'prompt', 'help'}
     return index == len(prefix) or prefix[index] not in commands
 
 
@@ -154,6 +154,7 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
     quote(str(file))  # Reject control characters before creating state.
     if state.is_symlink():
         raise ConfigError(f'Refusing an update/runtime state symlink: {state}')
+    state = state.resolve()  # Embed absolute file: and layout paths regardless of the launch cwd.
     state.mkdir(parents=True, mode=0o700, exist_ok=True)
     key = hashlib.sha256(str(file).encode('utf-8')).hexdigest()
     directory = state / ('runtime-' + key)
@@ -175,18 +176,24 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
         missing = []
         for pin, aliases in selected:
             destination = directory / (pin['sha256'] + '.wasm')
-            cached = (directory / (pin['sha256'] + '.bundled.wasm')
-                      if pin.get('source') == 'bundled' else destination)
-            try:
-                # Local builds reuse their verified snapshot without extra reads,
-                # worker creation or repeated startup notices. Release fallbacks
-                # remain separate from downloaded caches and still retry online.
+            fallback = directory / (pin['sha256'] + '.bundled.wasm')
+            if pin.get('source') == 'bundled':
+                candidates = [fallback]
+            elif offline:
+                candidates = [destination, fallback]
+            else:
+                candidates = [destination]
+            for cached in candidates:
                 if cached.is_symlink():
-                    raise ConfigError('Refusing a plugin cache symlink')
-                verified(cached.read_bytes(), pin)
+                    continue
+                try:
+                    verified(cached.read_bytes(), pin)
+                except (OSError, ConfigError):
+                    continue
                 for alias in aliases:
                     replacements[alias] = 'file:' + cached.as_posix()
-            except (OSError, ConfigError):
+                break
+            else:
                 retry = directory / (pin['name'] + '-' + pin['sha256'] + '.retry.json')
                 cooling = not offline and pin.get('source') != 'bundled' and retry_later(retry, pin, now)
                 missing.append((pin, aliases, destination, retry, cooling))

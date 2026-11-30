@@ -209,6 +209,37 @@ class InstallerTests(Workspace):
         self.assertEqual((self.target / 'config.kdl').read_text(), '// ORIGINAL CONFIG\n')
         self.assertFalse((self.base / '.config.zj-journal.json').exists())
 
+    def test_interrupt_while_moving_old_tree_restores_it_immediately(self):
+        self.old()
+        replace = install.os.replace
+
+        def interrupt(source, destination):
+            replace(source, destination)
+            if source == self.target:
+                raise KeyboardInterrupt()
+
+        with mock.patch.object(install.os, 'replace', side_effect=interrupt), self.assertRaises(KeyboardInterrupt):
+            self.setup_config()
+        self.assertEqual((self.target / 'config.kdl').read_text(), '// ORIGINAL CONFIG\n')
+
+    def test_launcher_inside_fresh_or_existing_config_survives_publication(self):
+        directory = self.target / 'bin'
+        for _ in range(2):
+            self.setup_config(no_launcher=False, bin_dir=directory)
+            result = subprocess.run([sys.executable, str(directory / '.zellij-config/manage.py'), '--help'],
+                                    check=True, capture_output=True, text=True)
+            self.assertIn('usage:', result.stdout)
+            self.assertEqual((directory / 'zj').read_bytes(), (ROOT / 'launcher/zj').read_bytes())
+        self.assertEqual(len(install.snapshots(self.target)), 1)
+
+    def test_unrelated_helper_directory_survives_launcher_install(self):
+        helper = self.bin / '.zellij-config'
+        helper.mkdir(parents=True)
+        (helper / 'keep').write_bytes(b'keep')
+        with self.assertRaisesRegex(common.ConfigError, 'helper path'):
+            install.install_launcher(ROOT, self.bin)
+        self.assertEqual((helper / 'keep').read_bytes(), b'keep')
+
     def test_interrupt_after_publication_retains_previous_snapshot(self):
         self.old()
         replace = install.os.replace
@@ -514,6 +545,19 @@ class RuntimeTests(Workspace):
         file = Path(args[1])
         return args, file, kdl.plugin_locations(file.read_text(encoding='utf-8'))
 
+    def test_relative_state_directory_emits_absolute_resource_paths(self):
+        _, config, _, _ = self.managed()
+        previous = os.getcwd()
+        try:
+            os.chdir(self.base)
+            args = runtime.prepare(config, [], Path('state'), offline=True)
+        finally:
+            os.chdir(previous)
+        generated = Path(args[1])
+        self.assertTrue(generated.is_absolute())
+        for location in kdl.plugin_locations(generated.read_text(encoding='utf-8')):
+            self.assertTrue(Path(location.removeprefix('file:')).is_absolute())
+
     def test_online_download_preferred_to_corrupt_bundle_without_editing_checkout(self):
         root, config, pin, data = self.managed()
         before = config.read_bytes()
@@ -555,6 +599,20 @@ class RuntimeTests(Workspace):
         with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
             self.prepare(config, offline=True)
         fetch.assert_not_called()
+
+    def test_offline_reuses_verified_fallback_without_a_worker_and_repairs_corruption(self):
+        _, config, _, data = self.managed()
+        _, first, locations = self.prepare(config, offline=True)
+        with mock.patch.object(runtime, 'ThreadPoolExecutor') as pool:
+            _, again, _ = self.prepare(config, offline=True)
+            self.assertEqual(first, again)
+            pool.assert_not_called()
+        fallback = Path(locations[0].removeprefix('file:'))
+        fallback.write_bytes(b'corrupt')
+        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+            self.prepare(config, offline=True)
+            fetch.assert_not_called()
+        self.assertEqual(fallback.read_bytes(), data)
 
     def test_verified_prior_download_is_reused_before_bundle(self):
         root, config, pin, data = self.managed()
@@ -760,6 +818,37 @@ class VersionTests(Workspace):
         self.assertIn('/v999/', (root / 'config.kdl').read_text())
         self.assertEqual((root / 'plugins.sha256').read_bytes(), versions.checksums(current))
         self.assertEqual((root / 'VERSIONS.md').read_bytes(), versions.documentation(current))
+
+    def test_update_refuses_drift_and_unused_digest_before_requesting_releases(self):
+        root = self.clone()
+        pin = common.load_versions(root)['plugins'][0]
+        config = root / 'config.kdl'
+        config.write_text(config.read_text(encoding='utf-8').replace(common.plugin_url(pin), 'custom.wasm'),
+                          encoding='utf-8')
+        with mock.patch.object(versions, 'github_release') as release:
+            with self.assertRaisesRegex(common.ConfigError, 'Source config pins'):
+                versions.update(root, {pin['name']: 'latest'}, None)
+            with self.assertRaisesRegex(common.ConfigError, 'unselected'):
+                versions.update(root, {pin['name']: 'latest'}, None, overrides={'typo': 'a' * 64})
+            release.assert_not_called()
+
+    def test_interrupt_after_artifact_replace_restores_previous_pin(self):
+        root = self.clone()
+        pin, data, release = self.release(root)
+        file = root / 'plugins' / pin['asset']
+        original = file.read_bytes()
+        notice = (root / 'licenses' / (pin['name'] + '.txt')).read_bytes()
+
+        def interrupt(path, contents, mode):
+            common.atomic_write(path, contents, mode)
+            if path == file and contents == data:
+                raise KeyboardInterrupt()
+
+        with mock.patch.object(versions, 'github_release', return_value=release), \
+                mock.patch.object(versions, 'fetch_bytes', side_effect=[data, notice]), \
+                mock.patch.object(versions, 'atomic_write', side_effect=interrupt), self.assertRaises(KeyboardInterrupt):
+            versions.update(root, {pin['name']: 'latest'}, None)
+        self.assertEqual(file.read_bytes(), original)
 
     def test_bad_download_leaves_pins_and_config_unchanged(self):
         root = self.clone()

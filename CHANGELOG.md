@@ -16,6 +16,23 @@ as freshly repeated by each documentation review.
 
 ---
 
+## Unreleased — Zellij 0.46 compatibility and launcher fixes
+
+- Select Zellij 0.46.1 and Multitask 0.46.0. The zjstatus release and both
+  repository-built plugins retain their verified hashes.
+- Skip plugin preparation for the new `events` and `prompt` client commands.
+  Resolve relative state paths before embedding them in runtime configurations.
+  Warm offline launches reuse verified fallback snapshots without worker threads.
+- Render preferences into bare KDL nodes and preserve slashdashed child blocks.
+  Parse raw strings without copying the remaining input for each token and edit
+  both lock-key contexts from one parse.
+- Restore the previous configuration, launcher helper or plugin bytes when an
+  interruption lands immediately after a rename. Preserve unrelated files at
+  the launcher helper path. Publish helpers installed inside the config directory
+  with that directory so they survive installation.
+- Update the Fish troubleshooting and quit-confirmation guides for the stable
+  host. Include the plugin build and source-archive guides in local link checks.
+
 ## Unreleased — robustness and portability sweep
 
 - Preserve `attach -c`/`a -c` as session creation flags, keep initial-command

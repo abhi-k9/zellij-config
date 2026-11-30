@@ -123,7 +123,8 @@ def check(root: Path, static=False) -> None:
             raise ConfigError(f'Unclosed HTML tags in {path}')
         for destination in parser.links:
             local_link(root, path, destination)
-    for path in [*root.glob('*.md'), *root.glob('docs/*.md')]:
+    for path in [*root.glob('*.md'), *root.glob('docs/*.md'), *root.glob('plugin-sources/*/*.md'),
+                 *root.glob('plugin-sources/*/mpl-sources/*.md')]:
         # Inline links used in this repository; fenced examples are not links.
         text = re.sub(r'(?ms)^```.*?^```[^\n]*$', '', path.read_text(encoding='utf-8'))
         for destination in re.findall(r'\[[^\]\n]*\]\(([^)\n]+)\)', text):
@@ -142,7 +143,6 @@ def check(root: Path, static=False) -> None:
     from .preferences import PRESETS, render_directory, validate_settings
     with tempfile.TemporaryDirectory(prefix='zellij-profiles-') as directory:
         staged = Path(directory)
-        shutil.copytree(root / 'layouts', staged / 'layouts')
         shutil.copytree(root / 'themes', staged / 'themes')
         for profile in PRESETS:
             # Begin from the source on each pass so one profile cannot mask
