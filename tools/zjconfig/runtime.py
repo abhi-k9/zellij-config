@@ -6,10 +6,11 @@ import os
 import re
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
+import subprocess
 import shutil
 import time
 
-from .common import ConfigError, FileLock, atomic_write, json_bytes, plugin_url, private_tempdir, read_json, validate_versions
+from .common import ConfigError, FileLock, atomic_write, json_bytes, plugin_url, private_tempdir, read_json, validate_versions, zellij_executable
 from .arguments import global_options
 from .kdl import parse, plugin_locations, quote, replace_plugin_locations
 from .plugin_files import acquire, verified
@@ -75,17 +76,21 @@ def resource_directory(arguments: list[str], file: Path) -> Path:
     return Path(selected).expanduser().resolve() if selected else file.parent
 
 
-def snapshot_layouts(text: str, arguments: list[str], file: Path, directory: Path, settings: dict) -> str:
-    """Snapshot available named KDL resources; retain older content generations.
-
-    layout_dir selects the snapshot without rewriting explicit layout-file argv.
-    Pair completeness is enforced by the repository checker, not by this copy.
-    """
-    from .preferences import render_layout, set_root_nodes
+def layout_source(text: str, arguments: list[str], file: Path) -> Path:
     source = resource_directory(arguments, file) / 'layouts'
     configured = [node for node in parse(text) if node.name == 'layout_dir']
     if configured and configured[-1].arguments:
         source = Path(configured[-1].arguments[0]).expanduser().resolve()
+    return source
+
+
+def runtime_directory(file: Path, state: Path) -> Path:
+    key = hashlib.sha256(str(file.resolve()).encode('utf-8')).hexdigest()
+    return state.resolve() / ('runtime-' + key)
+
+
+def layout_generation(source: Path, directory: Path, settings: dict) -> tuple[Path, dict[str, bytes]]:
+    from .preferences import render_layout
     rendered = {}
     for path in sorted(source.glob('*.kdl')):
         if path.is_file():
@@ -95,6 +100,18 @@ def snapshot_layouts(text: str, arguments: list[str], file: Path, directory: Pat
     identity = hashlib.sha256(json_bytes({name: hashlib.sha256(data).hexdigest()
                                          for name, data in rendered.items()})).hexdigest()
     destination = directory / ('layouts-' + identity)
+    return destination, rendered
+
+
+def snapshot_layouts(text: str, arguments: list[str], file: Path, directory: Path, settings: dict) -> str:
+    """Snapshot available named KDL resources; retain older content generations.
+
+    layout_dir selects the snapshot without rewriting explicit layout-file argv.
+    Pair completeness is enforced by the repository checker, not by this copy.
+    """
+    from .preferences import set_root_nodes
+    source = layout_source(text, arguments, file)
+    destination, rendered = layout_generation(source, directory, settings)
     if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
         raise ConfigError(f'Unsafe runtime layout directory: {destination}')
     if not destination.exists():
@@ -129,6 +146,23 @@ def retry_later(path: Path, pin: dict, now: int) -> bool:
         return False
 
 
+def plugin_manifest(file: Path) -> Path | None:
+    return next((path for path in [file.parent / 'versions.json',
+                                      file.parent / '.zellij-config-versions.json']
+                     if path.is_file() and not path.is_symlink()), None)
+
+
+def managed_plugins(file: Path, text: str, manifest: Path | None):
+    pins = validate_versions(read_json(manifest)) if manifest else {'plugins': []}
+    active = set(plugin_locations(text)) if manifest else set()
+    selected = []
+    for pin in pins['plugins']:
+        aliases = {plugin_url(pin), 'file:' + (file.parent / 'plugins' / pin['asset']).as_posix()}
+        if active & aliases:
+            selected.append((pin, active & aliases))
+    return pins, selected
+
+
 def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now=None) -> list[str]:
     """Return startup argv for a verified config generation, preserving source bytes.
 
@@ -141,22 +175,20 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
     file = file.resolve()
     settings_file = file.parent / LOCAL_FILE
     settings, settings_bytes = settings_snapshot(file.parent)
+    if settings is not None and settings['quit_confirmation'] == 'native':
+        version = subprocess.run([zellij_executable(), '--version'], capture_output=True,
+                                 text=True, check=True, timeout=5).stdout.strip()
+        match = re.fullmatch(r'zellij (\d+)\.(\d+)\.\d+', version)
+        if not match or tuple(map(int, match.groups())) < (0, 46):
+            raise ConfigError('Native quit confirmation requires stable Zellij 0.46 or newer')
     if settings is not None and settings['git_status'] and not shutil.which('git'):
         print('zj: Git status disabled for this launch: git is not on PATH.', flush=True)
         settings = {**settings, 'git_status': False}
-    manifest = next((path for path in [file.parent / 'versions.json',
-                                      file.parent / '.zellij-config-versions.json']
-                     if path.is_file() and not path.is_symlink()), None)
+    manifest = plugin_manifest(file)
     if manifest is None and settings is None:
         return arguments
-    pins = validate_versions(read_json(manifest)) if manifest else {'plugins': []}
     text = file.read_text(encoding='utf-8')
-    active = set(plugin_locations(text))
-    selected = []
-    for pin in pins['plugins']:
-        aliases = {plugin_url(pin), 'file:' + (file.parent / 'plugins' / pin['asset']).as_posix()}
-        if active & aliases:
-            selected.append((pin, active & aliases))
+    pins, selected = managed_plugins(file, text, manifest)
     if not selected and settings is None:
         return arguments
     quote(str(file))  # Reject control characters before creating state.
@@ -164,9 +196,8 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
         raise ConfigError(f'Refusing an update/runtime state symlink: {state}')
     state = state.resolve()  # Embed absolute file: and layout paths regardless of the launch cwd.
     state.mkdir(parents=True, mode=0o700, exist_ok=True)
-    key = hashlib.sha256(str(file).encode('utf-8')).hexdigest()
-    directory = state / ('runtime-' + key)
-    with FileLock(state / ('runtime-' + key + '.lock')):
+    directory = runtime_directory(file, state)
+    with FileLock(directory.with_suffix('.lock')):
         if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
             raise ConfigError(f'Unsafe runtime directory: {directory}')
         if not directory.exists():

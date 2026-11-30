@@ -180,7 +180,49 @@ def background_updates(file: Path, urls: list[str], now=None) -> Scan | None:
     return result
 
 
+def doctor(arguments: list[str]) -> int:
+    """Report launcher path selection without preparing or downloading plugins."""
+    import argparse
+    from .preferences import read_settings
+    from .runtime import layout_generation, layout_source, managed_plugins, plugin_manifest, runtime_directory
+    parser = argparse.ArgumentParser(prog='zj doctor', allow_abbrev=False, description=doctor.__doc__)
+    parser.add_argument('-c', '--config')
+    parser.add_argument('--config-dir')
+    parser.parse_args(arguments)
+    file = config_file(arguments)
+    ok = True
+    cache = runtime_directory(file, state_directory())
+    try:
+        executable = str(Path(zellij_executable()).absolute())
+    except ConfigError as error:
+        executable = str(error)
+        ok = False
+    print(f'Zellij executable: {executable}')
+    print(f'Source config: {file}')
+    try:
+        text = file.read_text(encoding='utf-8')
+        settings = read_settings(file.parent)
+        _, selected = managed_plugins(file, text, plugin_manifest(file))
+        # Native passthrough uses the platform config directory for resources.
+        resource_file = file if selected or settings else default_directory().resolve() / 'config.kdl'
+        source = layout_source(text, arguments, resource_file)
+        print(f'Layout source directory: {source}')
+        layouts = source
+        if settings:
+            if settings['git_status'] and not shutil.which('git'):
+                settings = {**settings, 'git_status': False}
+            layouts, _ = layout_generation(source, cache, settings)
+        print(f'Effective layout directory: {layouts}')
+    except (ConfigError, OSError, ValueError) as error:
+        print(f'Layout diagnostics unavailable: {error}')
+        ok = False
+    print(f'Launcher plugin cache: {cache}')
+    return int(not ok)
+
+
 def launch(arguments: list[str]) -> int:
+    if arguments[:1] == ['doctor']:
+        return doctor(arguments[1:])
     if arguments and arguments[0] == '--check-updates':
         if os.environ.get('ZJ_OFFLINE'):
             print('Plugin update checks are disabled by ZJ_OFFLINE.')

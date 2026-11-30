@@ -24,7 +24,7 @@ ANSI = re.compile(r'\x1b\][^\x07]*?(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]')
 
 
 class SmokeSession:
-    def __init__(self, directory: Path, executable: str):
+    def __init__(self, directory: Path, executable: str, *, native_quit=False):
         # These imports are Linux-only; importing this helper remains harmless
         # on the other platforms covered by ordinary regression tests.
         import fcntl
@@ -59,6 +59,9 @@ class SmokeSession:
             (ROOT / 'config.kdl').read_text(encoding='utf-8').replace(
                 'show_release_notes true', 'show_release_notes false').replace(
                 'show_startup_tips true', 'show_startup_tips false'), encoding='utf-8')
+        if native_quit:
+            (config / '.zellij-config-local.json').write_text(
+                json.dumps({'schema': 1, 'quit_confirmation': 'native'}), encoding='utf-8')
         self.project = directory / 'project'
         self.project.mkdir()
         (self.project / 'fixture-search.txt').write_text(
@@ -166,6 +169,15 @@ class SmokeSession:
                               for pane in self.panes() if pane['is_plugin']),
                   'Monocle did not hide after Escape')
 
+    def run_native_quit(self):
+        for _ in range(2):
+            start = len(self.log)
+            self.key(b'\x0f')
+            self.key(b'q')
+            self.wait(lambda: 'Close this window?' in self.text(start), 'Native close dialog did not open')
+            self.key(b'\x1b')
+            self.wait(lambda: any(not pane['is_plugin'] for pane in self.panes()), 'Session lost after cancel')
+
     def run_multitask(self):
         start = len(self.log)
         self.cli('plugin', '--floating', '--configuration',
@@ -206,9 +218,9 @@ def main():
     for pin in load_versions(ROOT)['plugins']:
         verified((ROOT / 'plugins' / pin['asset']).read_bytes(), pin)
     # Keep Unix socket paths comfortably below sockaddr_un's pathname limit.
-    for exercise in [SmokeSession.run_monocle, SmokeSession.run_multitask]:
+    for exercise in [SmokeSession.run_monocle, SmokeSession.run_multitask, SmokeSession.run_native_quit]:
         with tempfile.TemporaryDirectory(prefix='zj-abi-', dir='/tmp') as directory:
-            session = SmokeSession(Path(directory), executable)
+            session = SmokeSession(Path(directory), executable, native_quit=exercise == SmokeSession.run_native_quit)
             try:
                 session.wait(lambda: any(not pane['is_plugin'] for pane in session.panes()),
                              'The isolated Zellij session did not start')
@@ -218,7 +230,7 @@ def main():
                 raise
             finally:
                 session.close()
-    print('Monocle search, mouse input and dismissal passed. Multitask completed both pipeline steps.')
+    print('Monocle search, mouse input and dismissal passed. Multitask completed both pipeline steps. Native quit and cancellation passed.')
 
 
 if __name__ == '__main__':

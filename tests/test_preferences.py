@@ -58,7 +58,7 @@ class SchemaTests(unittest.TestCase):
             self.assertEqual(preferences.validate_settings({'schema': 1, 'profile': profile,
                                                            'quit_confirmation': 'status'})['quit_confirmation'], 'status')
         for value in ['off', '', True, None, []]:
-            with self.subTest(value=value), self.assertRaisesRegex(ConfigError, 'popup or status'):
+            with self.subTest(value=value), self.assertRaisesRegex(ConfigError, 'popup, status or native'):
                 preferences.validate_settings({'schema': 1, 'quit_confirmation': value})
 
     def test_schema_rejects_unknown_and_ambiguous_values(self):
@@ -139,6 +139,19 @@ class RenderingTests(unittest.TestCase):
         self.status = (ROOT / 'layouts/zjstatus.kdl').read_text(encoding='utf-8')
         self.portable = preferences.validate_settings({'schema': 1})
         self.classic = preferences.validate_settings({'schema': 1, 'profile': 'classic'})
+
+    def test_native_quit_only_replaces_the_managed_binding(self):
+        settings = {'schema': 1, 'quit_confirmation': 'native'}
+        rendered = preferences.render_config(self.config, settings)
+        roots = active(rendered)
+        self.assertEqual(roots['on_quit'].arguments, ['ask_quit'])
+        session = next(node for node in roots['keybinds'].children if node.name == 'session')
+        binding = next(node for node in session.children if node.arguments == ['q'])
+        self.assertEqual([action.name for action in binding.children], ['SwitchToMode', 'Quit'])
+        self.assertEqual(kdl.plugin_locations(rendered), kdl.plugin_locations(self.config))
+        self.assertEqual(preferences.render_config(rendered, settings), rendered)
+        with self.assertRaisesRegex(ConfigError, 'managed'):
+            preferences.render_config(self.config.replace('bind "q"', 'bind "q" "x"'), settings)
 
     def test_quit_style_roundtrip_preserves_aliases_and_other_configuration(self):
         for source in [self.config,

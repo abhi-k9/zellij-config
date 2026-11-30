@@ -97,7 +97,7 @@ in the original resource directory.
 | `--project-sessions` | Clear the fixed session name and automatic attachment |
 | `--rust-backtrace on/off` | Enable/disable the `RUST_BACKTRACE=1` pane export |
 | `--lock-key "Ctrl g"` or `--lock-key F12` | Select the lock toggle |
-| `--quit-confirmation popup/status` | Floating popup (default) or a single line above the existing status bar |
+| `--quit-confirmation popup/status/native` | Plugin popup (default), status line, or Zellij’s native close dialog |
 | `--theme NAME` | Select a Zellij theme; default is `catppuccin-mocha` |
 | `--pane-frames on/off` | Select pane frames; defaults off for a selected zjstatus layout |
 | `--dry-run` | Preview without writing |
