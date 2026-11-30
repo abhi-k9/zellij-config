@@ -170,16 +170,14 @@ def publish(target: Path, stage: Path) -> Path | None:
     backup = private_tempdir(target.parent, target.name + '.backup-' + datetime.now().strftime('%Y%m%d-%H%M%S') + '-')
     journal = target.parent / ('.' + target.name + '.zj-journal.json')
     fresh = not target.exists()
-    moved = False
     try:
         atomic_write(backup / 'snapshot.json', json_bytes({'format': 'zjconfig-backup-v1', 'created_ns': created, 'has_tree': not fresh}))
         atomic_write(journal, json_bytes({'target': str(target), 'stage': str(stage), 'backup': str(backup), 'fresh': fresh}))
         if not fresh:
             os.replace(target, backup / 'tree')
-            moved = True
         os.replace(stage, target)
     except BaseException:
-        if moved and not target.exists():
+        if not target.exists() and (backup / 'tree').is_dir():
             os.replace(backup / 'tree', target)
         if target.exists() or fresh:
             journal.unlink(missing_ok=True)
@@ -206,12 +204,13 @@ def default_binary_directory() -> Path:
             if os.name == 'nt' else Path.home() / '.local/bin')
 
 
-def install_launcher(root: Path, binary_dir: Path) -> None:
+def install_launcher(root: Path, binary_dir: Path, *, published_dir: Path | None = None) -> None:
     """Copy wrappers and their helper package, preserving unrelated launchers.
 
     The helper payload includes pins but not config/layout/plugin resources.
-    Its replacement is separate from config publication and config snapshots.
+    A binary directory inside the config is populated in its staged tree.
     """
+    published_dir = published_dir or binary_dir
     binary_dir.mkdir(parents=True, exist_ok=True)
     with FileLock(binary_dir / '.zj-helper.lock'):
         stage = private_tempdir(binary_dir, '.zj-helper-')
@@ -225,12 +224,16 @@ def install_launcher(root: Path, binary_dir: Path) -> None:
             shutil.copy2(root / 'versions.json', new / 'versions.json')
             if helper.is_symlink():
                 raise ConfigError(f'Refusing to replace helper symlink: {helper}')
-            if helper.exists():
-                os.replace(helper, old)
+            if helper.exists() and not all((helper / name).is_file() for name in
+                                           ['manage.py', 'zjconfig/cli.py', 'versions.json']):
+                raise ConfigError(f'Unrelated file or directory at the launcher helper path: {helper}')
             try:
+                if helper.exists():
+                    os.replace(helper, old)
                 os.replace(new, helper)
             except BaseException:
-                if old.exists():
+                # A signal can arrive just after either rename completes.
+                if old.exists() and not helper.exists():
                     os.replace(old, helper)
                 raise
             for name in ['zj', 'zj.cmd', 'zj.ps1']:
@@ -246,12 +249,13 @@ def install_launcher(root: Path, binary_dir: Path) -> None:
                         except OSError:
                             pass
                     if not managed:
-                        print(f'Kept an existing unrelated launcher: {destination}')
+                        print(f'Kept an existing unrelated launcher: {published_dir / name}')
                         continue
                 atomic_write(destination, (root / 'launcher' / name).read_bytes(), 0o755)
         finally:
             remove(stage)
-    print(f'Installed launcher helpers in {binary_dir}; add that directory to PATH if needed.')
+    if binary_dir == published_dir:
+        print(f'Installed launcher helpers in {binary_dir}; add that directory to PATH if needed.')
 
 
 def install(root: Path, *, target: Path | None = None, offline=False, restore=False,
@@ -260,7 +264,7 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
 
     Normal deployment preserves target-owned extras/preferences, replaces shipped
     names, and emits plugin paths for the physical destination. Launcher copies
-    are installed before config publication and are not part of its rollback.
+    outside the config are installed separately before config publication.
     """
     source = root.resolve()
     requested = (target or default_directory()).expanduser()
@@ -326,14 +330,10 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
                         shutil.copytree(target, stage, symlinks=True, dirs_exist_ok=True)
                     for directory in ['layouts', 'themes', 'plugins']:
                         materialize(stage / directory)
-                    # Use the exact configuration whose aliases were checked above;
-                    # a source edit during staging must not inject an unchecked URL.
-                    atomic_write(stage / 'config.kdl', source_text.encode('utf-8'))
                     for directory in ['layouts', 'themes']:
                         for file in (source / directory).iterdir():
                             if file.is_file():
                                 atomic_write(stage / directory / file.name, file.read_bytes())
-                    text = (stage / 'config.kdl').read_text(encoding='utf-8')
                     locations = {}
                     for plugin in pins['plugins']:
                         bundled = root / 'plugins' / plugin['asset']
@@ -342,7 +342,8 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
                         atomic_write(output, data)
                         print(f'{plugin["name"]}: verified {origin}')
                         locations[plugin_url(plugin)] = 'file:' + (target / 'plugins' / plugin['asset']).as_posix()
-                    text = replace_plugin_locations(text, locations)
+                    # Deploy the same source text whose aliases were verified above.
+                    text = replace_plugin_locations(source_text, locations)
                     atomic_write(stage / 'config.kdl', text.encode('utf-8'))
                     atomic_write(stage / '.zellij-config-versions.json', json_bytes(pins))
                     license_dir = stage / 'third-party-licenses'
@@ -351,10 +352,14 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
                         atomic_write(license_dir / name, notice)
                 validate(stage, zellij)
                 if not restore and not no_launcher:
-                    if bin_dir is None:
-                        bin_dir = default_binary_directory()
-                    install_launcher(root, bin_dir.expanduser().resolve())
+                    bin_dir = (bin_dir or default_binary_directory()).expanduser().resolve()
+                    if bin_dir.is_relative_to(target):
+                        install_launcher(root, stage / bin_dir.relative_to(target), published_dir=bin_dir)
+                    else:
+                        install_launcher(root, bin_dir)
                 backup = publish(target, stage)
+                if not restore and not no_launcher and bin_dir.is_relative_to(target):
+                    print(f'Installed launcher helpers in {bin_dir}; add that directory to PATH if needed.')
                 if backup:
                     print(f'Previous configuration saved privately in {backup / "tree"}')
                 print(f'{"Restored" if restore else "Installed and verified"}: {requested}')

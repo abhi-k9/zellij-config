@@ -147,23 +147,29 @@ def set_root_nodes(text: str, mapping: dict[str, str | None]) -> str:
     return result
 
 
+def _append_children(parent: Node, contents: str) -> tuple[int, int, str]:
+    if parent.has_child_block:
+        return parent.end - 1, parent.end - 1, contents
+    return parent.end, parent.end, ' {' + contents + '}'
+
+
 def _set_children(text: str, parent: Node, mapping: dict[str, str | None], indent: str) -> str:
     edits, additions = _settings_edits(parent.children, mapping)
     if additions:
-        edits.append((parent.end - 1, parent.end - 1,
-                      '\n' + '\n'.join(indent + node for node in additions) + '\n' + indent[:-4]))
+        contents = '\n' + '\n'.join(indent + node for node in additions) + '\n' + indent[:-4]
+        edits.append(_append_children(parent, contents))
     return _edits(text, edits)
 
 
 def _lock_bindings(text: str, key: str) -> str:
-    roots = parse(text)
-    keybinds = next((node for node in roots if node.name == 'keybinds'), None)
+    keybinds = next((node for node in parse(text) if node.name == 'keybinds'), None)
     if keybinds is None:
         text = set_root_nodes(text, {'keybinds': 'keybinds {\n}\n'})
         keybinds = next(node for node in parse(text) if node.name == 'keybinds')
+    edits = []
+    additions = []
     contexts = [('locked', [], 'Normal'), ('shared_except', ['locked'], 'Locked')]
     for name, arguments, mode in contexts:
-        keybinds = next(node for node in parse(text) if node.name == 'keybinds')
         context = next((node for node in keybinds.children
                         if node.name == name and node.arguments == arguments), None)
         contents = []
@@ -173,10 +179,9 @@ def _lock_bindings(text: str, key: str) -> str:
         if context is None:
             header = name + ''.join(' ' + quote(value) for value in arguments)
             addition = '\n    ' + header + ' {\n' + '\n'.join('        ' + line for line in contents) + '\n    }\n'
-            text = _edits(text, [(keybinds.end - 1, keybinds.end - 1, addition)])
+            additions.append(addition)
         else:
             desired = [(parse(line)[0], line) for line in contents]
-            edits = []
             for node in context.children:
                 managed = {'F12', 'Ctrl g'}
                 if node.name not in ['bind', 'unbind'] or not managed.intersection(node.arguments):
@@ -194,10 +199,11 @@ def _lock_bindings(text: str, key: str) -> str:
                 replacement = desired.pop(match)[1] if match is not None else ''
                 edits.append((node.start, node.end, replacement))
             if desired:
-                edits.append((context.end - 1, context.end - 1,
-                              '\n' + '\n'.join('        ' + line for _, line in desired) + '\n    '))
-            text = _edits(text, edits)
-    return text
+                contents = '\n' + '\n'.join('        ' + line for _, line in desired) + '\n    '
+                edits.append(_append_children(context, contents))
+    if additions:
+        edits.append(_append_children(keybinds, ''.join(additions)))
+    return _edits(text, edits)
 
 
 def _quit_confirmation(text: str, style: str) -> str:
@@ -208,9 +214,7 @@ def _quit_confirmation(text: str, style: str) -> str:
         for alias in root.children:
             if alias.name == 'confirm-quit':
                 value = 'display_style ' + quote(style)
-                if text[alias.end - 1] == '}':
-                    return _set_children(text, alias, {'display_style': value}, '        ')
-                return _edits(text, [(alias.end, alias.end, ' {\n        ' + value + '\n    }')])
+                return _set_children(text, alias, {'display_style': value}, '        ')
     if style == 'status':
         raise ConfigError('Status confirmation requires the confirm-quit plugin alias')
     return text

@@ -118,6 +118,22 @@ class SchemaTests(unittest.TestCase):
 
 
 class RenderingTests(unittest.TestCase):
+    def test_preferences_create_active_child_blocks_and_preserve_inactive_ones(self):
+        for bindings in ['keybinds', 'keybinds { locked; shared_except "locked"; }']:
+            with self.subTest(bindings=bindings):
+                source = ('env /- { DISABLED "1"; }\n' + bindings + '\nplugins {\n'
+                          '    confirm-quit location="example" /- { display_style "popup"; }\n}\n')
+                settings = {'schema': 1, 'profile': 'classic', 'quit_confirmation': 'status'}
+                rendered = preferences.render_config(source, settings)
+                roots = active(rendered)
+                self.assertEqual(roots['env'].children[0].name, 'RUST_BACKTRACE')
+                self.assertIn('/- { DISABLED "1"; }', rendered)
+                for context in roots['keybinds'].children:
+                    self.assertTrue(any(n.name == 'bind' and n.arguments == ['F12'] for n in context.children))
+                alias = roots['plugins'].children[0]
+                self.assertEqual([node.arguments for node in alias.children], [['status']])
+                self.assertEqual(preferences.render_config(rendered, settings), rendered)
+
     def setUp(self):
         self.config = (ROOT / 'config.kdl').read_text(encoding='utf-8')
         self.status = (ROOT / 'layouts/zjstatus.kdl').read_text(encoding='utf-8')

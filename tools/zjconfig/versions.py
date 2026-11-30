@@ -11,7 +11,7 @@ import zipfile
 from urllib.parse import quote
 
 from .common import ConfigError, FileLock, atomic_write, fetch_bytes, github_release, json_bytes, load_versions, plugin_url
-from .kdl import replace_plugin_locations
+from .kdl import plugin_locations, replace_plugin_locations
 
 
 def checksums(pins: dict) -> bytes:
@@ -39,9 +39,8 @@ def documentation(pins: dict) -> bytes:
               'python3 tools/manage.py versions check',
               'python3 tools/manage.py versions update --all',
               'python3 tools/manage.py versions update --plugin zjstatus=latest',
-              'python3 tools/manage.py versions update --plugin zjstatus=v0.25.0',
               'python3 tools/manage.py versions update --zellij latest',
-              'python3 tools/manage.py versions update --zellij v0.45.1',
+              f"python3 tools/manage.py versions update --zellij {pins['zellij']['tag']}",
               'python3 tools/manage.py install-zellij --bin-dir ~/.local/bin',
               './check.sh', './launcher/zj --config-dir . attach --create project', '```', '',
               'On Windows use `python` instead of `python3` and `launcher/zj.cmd` to start.', '',
@@ -140,12 +139,17 @@ def update(root: Path, selections: dict[str, str], zellij_tag: str | None,
         bundled = {p['name'] for p in pins['plugins'] if p.get('source') == 'bundled'} & set(selections)
         if bundled:
             raise ConfigError('Bundled plugins require a reviewed manual rebuild: ' + ', '.join(sorted(bundled)))
+        unused = set(overrides) - set(selections)
+        if unused:
+            raise ConfigError('Checksum supplied for unselected plugin(s): ' + ', '.join(sorted(unused)))
         if not selections and not zellij_tag:
             raise ConfigError('Select --all, --plugin NAME=TAG, or --zellij TAG')
         changes: dict[Path, bytes] = {}
         config = root / 'config.kdl'
         original_config = config.read_bytes()
         text = original_config.decode('utf-8')
+        if plugin_locations(text) != sorted(plugin_url(pin) for pin in pins['plugins']):
+            raise ConfigError('Source config pins differ from versions.json; reconcile them before updating')
         for plugin in pins['plugins']:
             if plugin['name'] not in selections:
                 continue
@@ -189,13 +193,13 @@ def update(root: Path, selections: dict[str, str], zellij_tag: str | None,
         written = []
         try:
             for path, data in changes.items():
+                written.append(path)  # A signal can arrive after replace() but before it returns.
                 atomic_write(path, data, 0o644)
-                written.append(path)
         except BaseException:
             for path in reversed(written):
                 if old[path] is None:
                     path.unlink(missing_ok=True)
-                else:
+                elif not path.exists() or path.read_bytes() != old[path]:
                     atomic_write(path, old[path], 0o644)
             raise
         print('Updated repository pins, verified plugins and notices. Review git diff, run checks, then explicitly reinstall.')

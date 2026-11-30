@@ -124,21 +124,16 @@ while `display_style` selects its presentation. Keep that scope small rather
 than growing a general popup framework. Zellij already manages its floating pane;
 the local code supplies the question, answer handling and optional line placement.
 
-The selected Zellij 0.45.1 has no supported configurable quit-confirmation API;
-its `Confirm` and `Deny` actions are
-[deprecated no-ops](https://github.com/zellij-org/zellij/blob/v0.45.1/zellij-server/src/route.rs).
-Upstream development includes native `on_quit` confirmation and a general
-[`zellij:prompt` API](https://github.com/zellij-org/zellij/blob/main/zellij-tile/src/shim.rs).
-Those development features are not enabled by adding options to this pinned
-stable configuration.
+Zellij 0.46.1 offers `on_quit` for ordinary Quit keybindings. Its default
+`ask_quit` opens a native dialog. The host also provides `zellij prompt confirm`
+for scripts. The shipped `Ctrl+o, q` binding opens the bundled plugin, whose SDK
+quit call bypasses the host dialog after the user answers. See the
+[host implementation](https://github.com/zellij-org/zellij/blob/v0.46.1/zellij-server/src/plugins/zellij_exports.rs)
+and the output of `zellij setup --dump-config`.
 
-Prefer native confirmation once a selected stable release provides it and passes
-the relevant terminal checks. Before replacing this plugin, verify answer keys,
-presentation, resizing, cancellation and permissions. Review multi-client Quit
-semantics explicitly: the development native close dialog can end the whole
-session and disconnect other clients, whereas this build performs client Quit
-as described above. A native dialog also needs a separate check for status-line
-presentation; the existence of a popup API does not establish style parity.
+A native-dialog preference could remove the plugin permission prompt for users
+who prefer the host's standard UI. Before making that the default, check what
+happens to other attached clients, cancellation keys, and status-line placement.
 
 Changing the Zellij pin does not update either bundled plugin's embedded SDK or
 prove runtime compatibility. Review the SDK, source changes and locked

@@ -47,7 +47,9 @@ config or preferences; reattaching to a running session keeps its startup state.
 Missing downloads run concurrently, with at most three requests in flight.
 Failed downloads have a five-minute per-pin cooldown, during which backups are
 still hash-verified. Changed pins and unusable backups bypass the cooldown.
-Unchanged backup snapshots are reused without rewriting their files.
+In offline mode a verified private fallback can serve subsequent launches
+without reading the checkout copy again. Online launches retry the release
+after the cooldown.
 The repository-built Monocle and quit dialog reuse their private cached WASM
 after verifying its hash on every launch. A valid cached build needs no bundle
 reread or repeated startup notice; a missing or corrupt cache is rebuilt from
@@ -309,8 +311,7 @@ shows the platform-specific detection used for its input path.
 ## Plugins and permissions
 
 The four managed aliases are `zjstatus`, `monocle`, `multitask` and `confirm-quit`.
-`zjstatus` and `multitask` use upstream releases. Monocle is rebuilt for the
-selected Zellij SDK, and `confirm-quit` is an adapted quit dialog. Versions,
+`zjstatus` and `multitask` use upstream releases. Monocle uses the 0.45.1 plugin SDK, and `confirm-quit` is an adapted quit dialog. Versions,
 source commits, URLs and hashes are listed in
 [VERSIONS.md](../VERSIONS.md). They load on demand rather than in a background
 `load_plugins` block.
@@ -428,11 +429,10 @@ errors retain non-ASCII paths and messages.
 Restore selects the newest recognized snapshot and validates it before restoring
 the whole config tree, including its old local preferences. A corrupt selected
 snapshot fails restore rather than silently choosing an older one. Restore does
-not undo source Git changes, restore
-installed helper copies, or change the Zellij executable. Launcher helpers are
-installed before config publication; a later publication failure can leave newer
-helpers alongside the previous config. Their installation and the config-tree
-publication are separate operations.
+not undo source Git changes or change the Zellij executable. A binary directory
+outside the config is installed separately before publication and survives a
+config restore. If you select a binary directory inside the config, setup stages
+those helpers with the config. They follow the same backup and restore history.
 
 Malformed snapshot metadata or recovery journals stop the operation with a
 diagnostic naming the file to inspect. Recovery also refuses a symlink in place

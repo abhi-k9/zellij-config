@@ -1,6 +1,6 @@
 # Terminal and plugin troubleshooting
 
-These notes cover the selected Zellij 0.45.1 and the plugins listed in
+These notes cover Zellij 0.46.1, symptoms reported on 0.45.1, and the plugins listed in
 [VERSIONS.md](../VERSIONS.md). Check the executable actually used by the launcher
 before comparing results:
 
@@ -62,29 +62,16 @@ Press **Ctrl+u** to clear the affected command line before typing a command.
 This symptom matches the Zellij 0.45.1 startup-query ownership bug described in
 [issue #5566](https://github.com/zellij-org/zellij/issues/5566). The upstream fix,
 [PR #5655](https://github.com/zellij-org/zellij/pull/5655), merged after 0.45.1.
-At this investigation, 0.45.1 was still the latest stable release. That release
-does not contain the fix, so selecting "latest" alone did not resolve it. Check
-the selected executable's version and release notes. See the
-[maintainer's explanation](https://github.com/zellij-org/zellij/issues/5164#issuecomment-5818465567)
-of startup replies mixing with forwarded pane queries.
+The selected 0.46.1 release includes that fix. If `zj --version` still reports
+0.45.1, update the executable selected by PATH or `ZJ_ZELLIJ_BIN`. Updating
+the configuration alone only changes the recorded version. See the
+[release changelog](https://github.com/zellij-org/zellij/blob/v0.46.1/CHANGELOG.md)
+and the [binary installation guide](../VERSIONS.md).
 
-The pinned client always sends its OSC 10/11 startup queries. Changing the theme,
-OSC8 hyperlinks or Kitty keyboard/graphics settings does not reliably stop these
-color replies. No shared configuration change is applied for this core bug.
-
-An optional Fish startup delay has been reported upstream:
-
-```fish
-if set -q ZELLIJ
-    sleep 0.15
-end
-```
-
-This is a timing workaround, not a guarantee; it delays every affected Fish
-startup. It is not installed by this repository. Prefer a stable Zellij release
-that includes the fix. A deliberately selected development build should contain
-commit `3e470a43dcdbe548d91429bf63d6a9488efdd7c5` and needs separate validation;
-the helpers do not silently replace the pinned stable executable with one.
+If replies still reach Fish on 0.46.1, record the Zellij, terminal and Fish
+versions and whether it occurs outside a nested session. The earlier Fish
+startup-delay workaround adds latency to each shell and is unnecessary for
+testing whether the upstream fix resolves this symptom.
 
 ## Blank border after reattaching a nested session
 
@@ -137,10 +124,11 @@ and the [session-manager shortcut](https://github.com/zellij-org/zellij/blob/v0.
 
 On Linux, `python3 tools/smoke_plugin_compatibility.py` exercises the compatible
 Monocle through the offline launcher, including mouse events and real search
-results. CI runs this separately from parser and checksum checks.
+results. It also grants Multitask permission in the disposable session and checks
+the output of a two-step task. CI runs this separately from parser and checksum checks.
 
 The old Monocle mouse crash and nested-client geometry were reproduced with the
-pinned binary in disposable Linux PTY sessions. Injecting an OSC 11 reply into
+0.45.1 binary in disposable Linux PTY sessions. Injecting an OSC 11 reply into
 Fish reproduced the literal command-line text; that test does not reproduce the
 timing of Zellij's startup race. Windows GUI input and terminal-specific timing
 still need checks on the affected machine. Use the

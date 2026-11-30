@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise Monocle's real mouse-event ABI through an isolated Linux zj session."""
+"""Exercise Monocle input and a Multitask pipeline through an isolated Linux zj session."""
 from __future__ import annotations
 
 import json
@@ -57,7 +57,8 @@ class SmokeSession:
         shutil.copy2(ROOT / 'versions.json', config / 'versions.json')
         (config / 'config.kdl').write_text(
             (ROOT / 'config.kdl').read_text(encoding='utf-8').replace(
-                'show_release_notes true', 'show_release_notes false'), encoding='utf-8')
+                'show_release_notes true', 'show_release_notes false').replace(
+                'show_startup_tips true', 'show_startup_tips false'), encoding='utf-8')
         self.project = directory / 'project'
         self.project.mkdir()
         (self.project / 'fixture-search.txt').write_text(
@@ -96,7 +97,7 @@ class SmokeSession:
         while time.monotonic() < self.deadline:
             self.drain()
             if 'ERROR IN PLUGIN' in self.text():
-                raise RuntimeError('Monocle crashed while handling native input')
+                raise RuntimeError('A plugin crashed in the smoke-test session')
             if self.fd is None:
                 raise RuntimeError('The smoke-test client exited unexpectedly')
             if condition():
@@ -126,11 +127,11 @@ class SmokeSession:
             raise RuntimeError(error or output)
         return process.returncode, output
 
-    def run(self):
-        def ready():
-            code, output = self.cli('action', 'list-panes', '--json', check=False)
-            return not code and any(not pane['is_plugin'] for pane in json.loads(output))
-        self.wait(ready, 'The isolated Zellij session did not start')
+    def panes(self):
+        code, output = self.cli('action', 'list-panes', '--all', '--json', check=False)
+        return json.loads(output) if not code and output.strip() else []
+
+    def run_monocle(self):
         self.key(b'\x0f')
         self.key(b'm')
         self.wait(lambda: 'OpenFiles' in self.text() or 'Allow?' in self.text(),
@@ -161,7 +162,24 @@ class SmokeSession:
         self.wait(lambda: re.search(r'SEARCH: {2,}', self.text(start)),
                   'Escape did not clear the content query')
         self.key(b'\x1b')
-        self.wait(lambda: ready(), 'The terminal session did not survive plugin dismissal')
+        self.wait(lambda: any(pane['plugin_url'] == 'monocle' and pane['is_suppressed']
+                              for pane in self.panes() if pane['is_plugin']),
+                  'Monocle did not hide after Escape')
+
+    def run_multitask(self):
+        start = len(self.log)
+        self.cli('plugin', '--floating', '--configuration',
+                 'shell=/bin/sh,multitask_file_name=.smoke-tasks', '--', 'multitask')
+        self.wait(lambda: 'Allow?' in self.text(start), 'Multitask did not request permissions')
+        self.key(b'y')
+        task_file = self.project / '.smoke-tasks'
+        self.wait(task_file.is_file, 'Multitask did not create its task file')
+        # Each step depends on the output of the previous step in the project directory.
+        task_file.write_text('echo passed > first-step\n\ncat first-step > second-step\n', encoding='utf-8')
+        self.cli('pipe', '--name', 'multitask_run', '--', 'multitask_run')
+        result = self.project / 'second-step'
+        self.wait(lambda: result.is_file() and result.read_text() == 'passed\n',
+                  'Multitask did not finish the second pipeline step')
 
     def close(self):
         # Name and socket directory belong only to this helper's private session.
@@ -185,19 +203,22 @@ def main():
     if not sys.platform.startswith('linux'):
         raise SystemExit('This real PTY smoke helper requires Linux; use native terminal checks elsewhere.')
     executable = str(Path(zellij_executable()).resolve())
-    pin = next(pin for pin in load_versions(ROOT)['plugins'] if pin['name'] == 'monocle')
-    verified((ROOT / 'plugins' / pin['asset']).read_bytes(), pin)
+    for pin in load_versions(ROOT)['plugins']:
+        verified((ROOT / 'plugins' / pin['asset']).read_bytes(), pin)
     # Keep Unix socket paths comfortably below sockaddr_un's pathname limit.
-    with tempfile.TemporaryDirectory(prefix='zj-abi-', dir='/tmp') as directory:
-        session = SmokeSession(Path(directory), executable)
-        try:
-            session.run()
-            print('Monocle native ABI smoke passed: permission, mouse events, filename/content search and dismissal.')
-        except Exception:
-            print(session.text()[-12000:], file=sys.stderr)
-            raise
-        finally:
-            session.close()
+    for exercise in [SmokeSession.run_monocle, SmokeSession.run_multitask]:
+        with tempfile.TemporaryDirectory(prefix='zj-abi-', dir='/tmp') as directory:
+            session = SmokeSession(Path(directory), executable)
+            try:
+                session.wait(lambda: any(not pane['is_plugin'] for pane in session.panes()),
+                             'The isolated Zellij session did not start')
+                exercise(session)
+            except Exception:
+                print(session.text()[-12000:], file=sys.stderr)
+                raise
+            finally:
+                session.close()
+    print('Monocle search, mouse input and dismissal passed. Multitask completed both pipeline steps.')
 
 
 if __name__ == '__main__':

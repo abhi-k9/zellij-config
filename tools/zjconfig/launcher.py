@@ -181,8 +181,6 @@ def background_updates(file: Path, urls: list[str], now=None) -> Scan | None:
 
 
 def launch(arguments: list[str]) -> int:
-    if arguments and arguments[0] == '--':
-        arguments = arguments[1:]
     if arguments and arguments[0] == '--check-updates':
         if os.environ.get('ZJ_OFFLINE'):
             print('Plugin update checks are disabled by ZJ_OFFLINE.')

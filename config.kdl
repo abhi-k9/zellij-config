@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-//  Zellij configuration — targeting v0.45.1
+//  Zellij configuration — targeting v0.46.1
 //  Format: KDL v1  (https://kdl.dev) — like JSON, but for humans
 //
 //  This file lives at:
@@ -228,12 +228,12 @@ keybinds {
         bind "F12" { SwitchToMode "Locked"; }
     }
 
-    // Session mode (Ctrl+o) additions, next to zellij's own launchers. 0.45.1
-    // already uses d, w, c, l, p, a, s, f, [ and ] there; q, m, h, t and e are free.
+    // Session mode (Ctrl+o) additions. Inspect the selected host's defaults
+    // with `zellij setup --dump-keybinds default` before adding more bindings.
     session {
         // A fresh dialog keeps each request/client independent. Return to Normal
         // so y/n/Esc reach the plugin instead of Session mode's bindings.
-        // Native Confirm/Deny actions are deprecated no-ops in Zellij 0.45.1.
+        // The plugin handles this binding independently of the host on_quit dialog.
         bind "q" {
             LaunchPlugin "confirm-quit" { floating true; };
             SwitchToMode "Normal"
@@ -280,7 +280,7 @@ keybinds {
 // Copy each tag verbatim from its releases page — the formats differ upstream:
 // zjstatus uses `vX.Y.Z`; multitask follows the zellij version. Monocle's
 // upstream v0.100.2 binary has an old mouse-event API; the local build below
-// uses the selected Zellij SDK. See docs/TROUBLESHOOTING.md before replacing it.
+// uses the Zellij 0.45.1 SDK. See docs/TROUBLESHOOTING.md before replacing it.
 plugins {
     // https://github.com/dj95/zjstatus — status bar used by layouts/zjstatus.kdl.
     // v0.25.0 needs zellij >= 0.45.0 (it fixes the 0.45 frame flicker).
@@ -292,9 +292,7 @@ plugins {
     // https://github.com/leakec/multitask (moved from imsnif/multitask) —
     // "mini-CI". Its release tags track Zellij versions; check compatibility when
     // upgrading rather than changing this alias independently of versions.json.
-    multitask location="https://github.com/leakec/multitask/releases/download/v0.45.1/multitask.wasm"
-
-
+    multitask location="https://github.com/leakec/multitask/releases/download/v0.46.0/multitask.wasm"
 
     // Auditable local build; regenerate from locked source when changing it.
     // The launcher uses verified bundled bytes; plain Zellij uses this immutable URL.

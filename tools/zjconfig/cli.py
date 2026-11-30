@@ -206,6 +206,10 @@ def main(argv=None) -> int:
                 arguments = json.loads(base64.b64decode(options.argv64, validate=True))
                 if not isinstance(arguments, list) or not all(isinstance(item, str) for item in arguments):
                     raise ConfigError('Invalid encoded launcher arguments')
+            elif arguments[:1] == ['--']:
+                # argparse.REMAINDER retains the wrapper's separator. The JSON
+                # transport contains only native arguments and has no separator.
+                arguments = arguments[1:]
             return launch(arguments)
         elif options.command == 'versions':
             from .versions import check_versions, update

@@ -278,7 +278,7 @@ in this order:
 The repository-built `monocle` and `confirm-quit` plugins use their hash-verified
 bundled files through `zj` and setup, without a download. Missing or corrupt
 bundled bytes fail validation instead of selecting an unverified replacement.
-Monocle is rebuilt against Zellij's selected SDK to avoid the upstream release's
+Monocle uses a compatibility build with the Zellij 0.45.1 SDK to avoid the upstream release's
 [mouse-payload crash](docs/TROUBLESHOOTING.md#monocle-payload-error).
 
 This applies to managed aliases matched against a manifest beside the selected
@@ -293,7 +293,8 @@ unverified bytes. Missing downloads run concurrently (at most three), with size,
 socket and elapsed-time limits. After a failed download, that plugin uses its
 verified backup for five minutes before retrying. A changed pin bypasses this
 cooldown, as does a missing or corrupt backup. Unchanged backup snapshots are
-reused without rewriting them.
+reused without rewriting them. In offline mode a verified fallback snapshot also
+avoids rereading the checkout and starting download workers.
 Monocle and the quit dialog also reuse their verified local-build caches without
 repeating startup notices; every reuse still checks the pinned hash.
 
@@ -342,7 +343,7 @@ python3 tools/manage.py versions check
 python3 tools/manage.py versions update --all
 # Or select a component/tag explicitly:
 python3 tools/manage.py versions update --plugin zjstatus=latest
-python3 tools/manage.py versions update --zellij v0.45.1
+python3 tools/manage.py versions update --zellij v0.46.1
 ```
 
 The updater verifies selected upstream plugin artifacts and licenses and synchronizes
