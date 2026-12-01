@@ -1,105 +1,63 @@
 # Zellij config
 
-A Catppuccin Mocha workspace for Zellij with four layouts. Start with
-`default` for two shell tabs, or choose `minimal` for a single shell.
-The included `zj` launcher prepares the pinned plugins and starts your session.
+Keep your editor, shell and logs together in a named terminal workspace.
+This configuration gives Zellij a Catppuccin Mocha theme and four layouts.
+The included `zj` command loads the configuration and starts your workspace.
+You can detach, close your terminal and return to the same running programs later.
 
 ## Install and start
 
-Choose your shell: [Linux Bash](#linux-with-bash) · [Linux fish](#linux-with-fish) ·
-[macOS zsh](#macos-with-zsh) · [Windows CMD](#windows-command-prompt) ·
-[Windows PowerShell](#windows-powershell). For WSL, follow the Linux instructions
-inside your distribution.
+You’ll need Git, Python 3.10 or newer, and Zellij. If you already have a
+Zellij configuration, back it up before cloning. Start with the
+[prerequisite checks](docs/INSTALL.md#before-you-clone), then choose your shell.
 
-Install Git, Python **3.10 or newer**, and [Zellij](https://zellij.dev/documentation/installation)
-on your PATH. Check with `git --version`, `python3 --version` (Windows:
-`py -3 --version` or `python --version`), and `zellij --version`.
-The [version list](VERSIONS.md) identifies the Zellij release used by this config.
+| System | Installation instructions |
+| --- | --- |
+| Windows | [PowerShell](docs/INSTALL.md#windows-powershell) · [Command Prompt (CMD)](docs/INSTALL.md#windows-command-prompt) |
+| macOS | [zsh](docs/INSTALL.md#macos-with-zsh) · [fish](docs/INSTALL.md#linux-with-fish) |
+| Linux or WSL | [Bash](docs/INSTALL.md#linux-with-bash) · [fish](docs/INSTALL.md#linux-with-fish) |
 
-The clone destination in each example is Zellij's config directory. **If it
-already contains files, move it to a backup location before cloning.**
-Run the commands from the project directory you want your new panes to open in.
-
-### Linux with Bash
-
-```bash
-git clone https://github.com/abhi-k9/zellij-config.git "$HOME/.config/zellij"
-export PATH="$HOME/.config/zellij/launcher:$PATH"
-zj -s project -n default
-```
-
-Add the same `export PATH` line to `~/.bashrc` to use `zj` in future terminals.
-
-### Linux with fish
-
-```fish
-git clone https://github.com/abhi-k9/zellij-config.git "$HOME/.config/zellij"
-fish_add_path "$HOME/.config/zellij/launcher"
-zj -s project -n default
-```
-
-Run `fish_add_path` once. The change takes effect immediately and persists
-across fish sessions.
-
-### macOS with zsh
-
-```zsh
-git clone https://github.com/abhi-k9/zellij-config.git "$HOME/.config/zellij"
-export PATH="$HOME/.config/zellij/launcher:$PATH"
-zj -s project -n default
-```
-
-Add the same `export PATH` line to `~/.zshrc` for future terminals.
-The fish instructions also work on macOS if fish is your shell.
-
-### Windows Command Prompt
-
-Open the **Command Prompt** profile in Windows Terminal and run:
-
-```bat
-git clone https://github.com/abhi-k9/zellij-config.git "%APPDATA%\Zellij\config"
-set "PATH=%APPDATA%\Zellij\config\launcher;%PATH%"
-zj.cmd -s project -n default
-```
-
-To keep the command available, add `%APPDATA%\Zellij\config\launcher` to
-your **user Path** in **Environment Variables**, then reopen Windows Terminal.
-
-### Windows PowerShell
-
-Open the **PowerShell** profile in Windows Terminal and run:
-
-```powershell
-git clone https://github.com/abhi-k9/zellij-config.git "$env:APPDATA\Zellij\config"
-$env:Path = "$env:APPDATA\Zellij\config\launcher;$env:Path"
-zj.cmd -s project -n default
-```
-
-For future terminals, add the launcher directory to your user Path as in the
-[Command Prompt instructions](#windows-command-prompt).
-
-#### Windows PowerShell says scripts are disabled
-
-If typing `zj` gives “zj.ps1 cannot be loaded because running scripts is
-disabled”, run **`zj.cmd`** explicitly. It starts the same launcher and works
-with your existing execution policy. To type `zj` in the current PowerShell
-session, run `Set-Alias -Name zj -Value zj.cmd`. In a new session, use
-`zj.cmd` again or recreate the alias.
+On Windows, use `zj.cmd` wherever this guide shows `zj`. It works in both CMD
+and PowerShell, including when PowerShell blocks `zj.ps1`.
 
 ## Your first session
 
-The command above creates a session named `project` with `main` and `shell`
-tabs. Press **Ctrl+o**, release it, then press **d** to detach and leave your
-programs running. Return with `zj attach project` (Windows: `zj.cmd attach project`).
+The install examples start a session called `project` with two tabs, `main`
+and `shell`. Try the following from inside that session. For each shortcut,
+release the first key combination before pressing the next key.
 
-**Working offline?** Set `ZJ_OFFLINE=1` when starting `zj` if you’re on a
-plane or using a network that blocks GitHub. The launcher skips plugin downloads
-and update checks, and uses the plugin files already on your machine.
-[Start offline in your shell](docs/QUICK_START.md#start-without-a-network-connection).
+| To… | Press |
+| --- | --- |
+| Open a shell beside the current pane | **Ctrl+p**, then **r** |
+| Switch to the second tab | **Esc**, then **Ctrl+t**, then **2** |
+| Detach and leave programs running | **Esc**, then **Ctrl+o**, then **d** |
 
-- [Everyday workflows](docs/QUICK_START.md) — choose a layout, navigate panes and switch projects.
-- [Personal preferences](docs/GENERALIZATION.md) — change your default layout, clock and session behavior.
-- [Installation options](docs/INSTALLATION_OPTIONS.md) — use a custom directory, install standalone launchers or deploy a separate copy.
-- [Troubleshooting](docs/TROUBLESHOOTING.md) — diagnose terminal and plugin issues. Run `zj doctor` (Windows: `zj.cmd doctor`) to see which paths the launcher uses.
-- [Configuration reference](docs/CONFIGURATION.md) — keybindings, offline plugins, backups and contributor checks.
-- [Versions and upgrades](VERSIONS.md) · [Quit confirmation](docs/QUIT_CONFIRMATION.md) · [Printable cheatsheets](cheatsheets/) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+Back at your original prompt, run `zj attach project` to return.
+Forgot a session name? Run `zj list-sessions`.
+
+For your next project, open its directory and run `zj -s myapp -n dev`.
+Here `myapp` is a new session name and `dev` opens tabs for code, Git and logs.
+For one shell, choose `minimal`. For a richer status bar, see the
+[layout guide](docs/QUICK_START.md#work-on-a-project).
+
+## Working offline
+
+If you’re on a plane or your network blocks GitHub, `ZJ_OFFLINE=1` tells the
+launcher to use verified plugin files already on your machine and skip startup
+downloads and update checks. Install the tools and keep the entire checkout
+before disconnecting. The guide shows how to enable offline mode for your
+shell and clear it afterward. [Offline commands](docs/QUICK_START.md#start-without-a-network-connection)
+
+## Customize and troubleshoot
+
+| What would you like to do? | Guide |
+| --- | --- |
+| Learn shortcuts or keep a copy at your desk | [Everyday workflows](docs/QUICK_START.md#keys-you-will-use-most) · [Printable cheatsheets](cheatsheets/) |
+| Change the layout, clock or quit prompt | [Personal preferences](docs/GENERALIZATION.md#save-choices-outside-shared-kdl) · [Quit confirmation](docs/QUIT_CONFIRMATION.md) |
+| Find out which config is active | Run `zj doctor` (Windows: `zj.cmd doctor`). See [config directory selection](docs/CONFIGURATION.md#config-directory-selection). |
+| Fix a terminal or plugin problem | [Troubleshooting](docs/TROUBLESHOOTING.md) · [PowerShell script error](docs/INSTALL.md#windows-powershell-says-scripts-are-disabled) |
+| Use a separate config directory or update versions | [Installation options](docs/INSTALLATION_OPTIONS.md) · [Versions and upgrades](VERSIONS.md) |
+
+For keybindings, plugins, backups and contributor checks, see the
+[configuration reference](docs/CONFIGURATION.md). Plugin credits and licenses
+are in the [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -1,6 +1,6 @@
 # Installation options
 
-For the standard installation, [choose your shell in the README](../README.md#install-and-start).
+For the standard installation, [follow the installation guide](INSTALL.md).
 
 ## Custom config directory
 
@@ -65,7 +65,7 @@ A separate checkout can still deploy a verified copy with private backups:
 Windows equivalents are `./setup.ps1`, `-DryRun`, `-Offline` and `-Restore`.
 If scripts are disabled, use `python tools/manage.py install` from the source
 checkout with `--dry-run`, `--offline` or `--restore` instead; see the
-[PowerShell workaround](../README.md#windows-powershell-says-scripts-are-disabled).
+[PowerShell workaround](INSTALL.md#windows-powershell-says-scripts-are-disabled).
 Setup requires Python 3.10+ and an installed Zellij executable. It validates
 plugins, config and layouts before activation. It refuses to replace its own
 checkout; a directly cloned config needs no deployment.
