@@ -92,6 +92,11 @@ The command above creates a session named `project` with `main` and `shell`
 tabs. Press **Ctrl+o**, release it, then press **d** to detach and leave your
 programs running. Return with `zj attach project` (Windows: `zj.cmd attach project`).
 
+**Working offline?** Set `ZJ_OFFLINE=1` when starting `zj` if you’re on a
+plane or using a network that blocks GitHub. The launcher skips plugin downloads
+and update checks, and uses the plugin files already on your machine.
+[Start offline in your shell](docs/QUICK_START.md#start-without-a-network-connection).
+
 - [Everyday workflows](docs/QUICK_START.md) — choose a layout, navigate panes and switch projects.
 - [Personal preferences](docs/GENERALIZATION.md) — change your default layout, clock and session behavior.
 - [Installation options](docs/INSTALLATION_OPTIONS.md) — use a custom directory, install standalone launchers or deploy a separate copy.
