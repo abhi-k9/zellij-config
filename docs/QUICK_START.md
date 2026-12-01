@@ -6,7 +6,7 @@ These examples use the shared defaults and the Zellij version pinned in
 
 ## First launch
 
-Follow the [installation instructions for your shell](../README.md#install-and-start)
+Follow the [installation instructions for your shell](INSTALL.md)
 to start the `project` session. You should see `main` and `shell` tabs. Press
 **Ctrl+o**, then **d** to detach before continuing in your original terminal.
 

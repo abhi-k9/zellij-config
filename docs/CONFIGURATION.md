@@ -14,7 +14,7 @@ template. Files use **KDL v1**, not KDL v2. Inline blocks need semicolons:
 
 Clone directly into the chosen config directory and start the checked-in
 `launcher/zj` (Unix) or `launcher/zj.cmd` (Windows, including PowerShell), as shown
-in the [root guide](../README.md). No setup step is needed. Python 3.10+ is
+in the [installation guide](INSTALL.md). No setup step is needed. Python 3.10+ is
 required for the launcher/helpers. Plain Zellij can use the root config with
 HTTPS aliases; the launcher implements automatic bundled fallback.
 
@@ -28,7 +28,7 @@ subject to execution policy. With scripts disabled, keep using `zj.cmd` in new
 sessions. If `setup.ps1` is blocked, use
 `python tools/manage.py install --launcher-only` from the full source checkout,
 or `python tools/manage.py install` for a separate deployment. See the
-[Windows PowerShell workaround](../README.md#windows-powershell-says-scripts-are-disabled).
+[Windows PowerShell workaround](INSTALL.md#windows-powershell-says-scripts-are-disabled).
 
 The repository root contains `config.kdl`, `layouts/`, `themes/` and backup
 `plugins/`. `versions.json` selects the pinned artifacts; `plugins.sha256` and
@@ -394,7 +394,7 @@ enabled. Unset the variable or set an empty value to disable it.
 
 For a direct checkout, use Git history to review and revert tracked config changes.
 The optional setup installer provides the restore mode described in the
-[root guide](../README.md) for separately deployed copies.
+[deployment guide](INSTALLATION_OPTIONS.md#deploy-a-separate-copy) for separately deployed copies.
 New snapshots contain `snapshot.json` metadata and the original `tree/` inside a
 private directory. Creation order comes from numeric metadata, independent of
 lexical filename ordering. Legacy `zellij.backup-YYYYMMDD-HHMMSS[-N]` snapshots
