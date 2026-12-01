@@ -146,20 +146,47 @@ timezones, the classic workflow and `--reset` to remove local preferences.
 
 ## Start without a network connection
 
-Keep the entire checkout, including `plugins/`, and use a fresh session name:
+Use `ZJ_OFFLINE` when you want to open your workspace without waiting for a
+download. At startup, `zj` skips plugin downloads and update checks. It checks
+the local plugin files against their expected checksums and uses a saved copy
+or the one shipped in the repository. Programs you run in panes can still use
+the network.
+
+Before you disconnect, install Zellij and Python 3.10+ and keep the whole config
+checkout, including `plugins/`. The launcher needs permission to write its
+local files. Choose an unused session name for the examples below.
+
+### Bash, zsh and fish
+
+Run this in your terminal on Linux or macOS:
 
 ```sh
-ZJ_OFFLINE=1 zj -s offline-work -n default
+env ZJ_OFFLINE=1 zj -s offline-work -n default
 ```
+
+This sets the option for one launch. The next time you start `zj` from the
+original terminal, it uses your usual settings.
+
+### Windows Command Prompt
+
+```bat
+set "ZJ_OFFLINE=1"
+zj.cmd -s offline-work -n default
+```
+
+After detaching, run `set "ZJ_OFFLINE="` in the same Command Prompt to clear it.
+
+### Windows PowerShell
 
 ```powershell
 $env:ZJ_OFFLINE = '1'
 zj.cmd -s offline-work -n default
-# After detaching, restore normal networking in this PowerShell session:
-Remove-Item Env:ZJ_OFFLINE
 ```
 
-This uses verified bundled/cached plugins and skips startup update requests.
-Zellij must already be installed, and the launcher still needs writable private
-state. For updating the checkout, managing pins or deploying a separate copy,
-see the [version and upgrade guide](../VERSIONS.md).
+After detaching, run `Remove-Item Env:ZJ_OFFLINE` in the same PowerShell window
+to clear it. Both Windows examples use the CMD launcher, which also works when
+PowerShell scripts are disabled.
+
+**To turn offline mode off, clear the variable.** Any nonempty value enables
+it, including `0` and `false`. Once cleared, the next launch can download
+plugins and check for updates again.
