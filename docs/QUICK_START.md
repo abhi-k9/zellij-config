@@ -6,40 +6,11 @@ These examples use the shared defaults and the Zellij version pinned in
 
 ## First launch
 
-Install Git, Zellij and Python 3.10+. Use an **absent or empty** clone destination;
-move any existing configuration aside first. No setup script is needed.
+Follow the [installation instructions for your shell](../README.md#install-and-start)
+to start the `project` session. You should see `main` and `shell` tabs. Press
+**Ctrl+o**, then **d** to detach before continuing in your original terminal.
 
-Linux, macOS or WSL (run inside WSL for its Linux configuration):
-
-```sh
-git clone https://github.com/abhi-k9/zellij-config.git "$HOME/.config/zellij"
-"$HOME/.config/zellij/launcher/zj" -s first -n default
-```
-
-Native Windows: open **Windows Terminal**, select its PowerShell profile, then:
-
-```powershell
-git clone https://github.com/abhi-k9/zellij-config.git "$env:APPDATA\Zellij\config"
-& "$env:APPDATA\Zellij\config\launcher\zj.cmd" -s first -n default
-```
-
-You should see `main` and `shell` tabs. Both contain shells; start your editor or
-other commands yourself. Press **Ctrl+o, then d** to detach before continuing in
-your original terminal.
-
-Add the checkout's `launcher` directory to PATH for the daily commands below.
-For Bash/Zsh, add `export PATH="$HOME/.config/zellij/launcher:$PATH"` to your shell
-startup file; for Fish, run `fish_add_path "$HOME/.config/zellij/launcher"` once.
-On Windows, add `%APPDATA%\Zellij\config\launcher` to your **user Path**. Open a
-new terminal afterward. The [PATH instructions](../README.md#make-the-short-zj-command-available)
-also cover standalone helper installation.
-
-Use **`zj.cmd` instead of `zj` in every Windows example below**. It works with
-PowerShell scripts disabled. A `Set-Alias` shortcut lasts only in its current
-PowerShell session; adding the directory to user Path persists across restarts.
-
-If your checkout is elsewhere, pass `--config-dir /path/to/checkout` on each
-launch, even when invoking that checkout's launcher directly.
+Use **`zj.cmd`** for the Windows examples below, including in PowerShell.
 
 ## Work on a project
 
@@ -191,4 +162,4 @@ Remove-Item Env:ZJ_OFFLINE
 This uses verified bundled/cached plugins and skips startup update requests.
 Zellij must already be installed, and the launcher still needs writable private
 state. For updating the checkout, managing pins or deploying a separate copy,
-see the [main guide](../README.md#choose-when-to-upgrade).
+see the [version and upgrade guide](../VERSIONS.md).

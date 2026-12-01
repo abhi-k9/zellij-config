@@ -127,7 +127,7 @@ root. For example, Linux uses `~/.config/zellij/config.kdl` and native Windows
 uses `%APPDATA%\Zellij\config\config.kdl`. Both place `layouts/`, `themes/`,
 `plugins/` and `launcher/` beside `config.kdl`. There is no additional internal
 `config/` folder. The Windows path's final `config` is still required as part of
-its default directory. See the [directory tree and PATH examples](../README.md#where-the-clone-lives).
+its default directory. See the [installation options](INSTALLATION_OPTIONS.md#custom-config-directory).
 
 For optional setup deployment, source and destination must be separate. Relative paths and trailing separators
 are normalized. Quotes, backslashes, spaces and Unicode are escaped correctly in
