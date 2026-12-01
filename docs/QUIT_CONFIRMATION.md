@@ -77,7 +77,7 @@ commands or custom bindings that invoke Quit directly.
 Create a fresh session after updating the configuration. Reattaching to an old
 session retains its startup bindings. Refresh separately installed launcher
 helpers and redeploy separate config copies as described in the
-[main guide](../README.md#choose-when-to-upgrade).
+[version and upgrade guide](../VERSIONS.md).
 
 Zellij periodically saves floating plugins as part of a session layout. If it
 saves while the question is open, a resurrected session can reopen the dialog;
