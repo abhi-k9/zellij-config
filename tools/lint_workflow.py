@@ -22,6 +22,7 @@ def main():
         raise ConfigError('actionlint archive checksum mismatch')
     with tempfile.TemporaryDirectory(prefix='zj-actionlint-') as directory:
         binary = Path(directory) / 'actionlint'
+        # Copy the one expected member to our own path in the temporary directory.
         with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as bundle:
             member = bundle.getmember('actionlint')
             if not member.isfile() or member.size > 32 * 1024 * 1024:

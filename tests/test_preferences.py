@@ -21,6 +21,7 @@ def active(text):
 
 
 def status_options(text):
+    """Read active widget settings so commented examples cannot satisfy an assertion."""
     layout = active(text)['layout']
     template = next(node for node in layout.children if node.name == 'default_tab_template')
     pane = next(node for node in template.children if node.name == 'pane')

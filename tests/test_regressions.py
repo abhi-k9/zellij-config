@@ -28,6 +28,7 @@ from zjconfig import check, cli, common, install, kdl, launcher, plugin_files, r
 
 
 class Workspace(unittest.TestCase):
+    """Give each case its own deployment and bin paths. clone() makes a writable source tree."""
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='zj-regression-')
         self.addCleanup(self.temp.cleanup)
@@ -1114,6 +1115,7 @@ class RealBinaryTests(Workspace):
 
 class HookTests(Workspace):
     def staged(self):
+        """Create a throwaway Git index so staged and working copies can differ in hook tests."""
         if not shutil.which('git') or not shutil.which('sh') or not shutil.which('zellij'):
             self.skipTest('Native git, sh and Zellij required')
         root = self.clone()

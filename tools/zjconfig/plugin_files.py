@@ -27,6 +27,7 @@ def acquire(pin: dict, bundled: Path, *, offline=False) -> tuple[bytes, str]:
         except (ConfigError, OSError, ValueError) as failure:
             error = failure
     try:
+        # A fallback must pass the same digest and header checks as a download.
         return verified(bundled.read_bytes(), pin), 'bundle'
     except (ConfigError, OSError) as failure:
         if local_build:

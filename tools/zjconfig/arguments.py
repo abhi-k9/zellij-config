@@ -17,6 +17,7 @@ VALUE_OPTIONS = {'--config', '-c', '--config-dir', '--session', '-s', '--layout'
 
 @dataclass(frozen=True)
 class GlobalOption:
+    """One root option and its half-open [start, stop) slice of the original argv."""
     name: str
     value: str | None
     start: int
@@ -45,6 +46,8 @@ def global_options(arguments: list[str]) -> Iterator[GlobalOption]:
             else:
                 yield GlobalOption(item, None, start, index)
             continue
+        # A short option with a value consumes the rest of its cluster (e.g. -dcFILE).
+        # The offsets still cover the whole argv element so the launcher can rebuild it.
         for position, flag in enumerate(item[1:], 1):
             name = '-' + flag
             if name in VALUE_OPTIONS:

@@ -40,6 +40,7 @@ class Node:
 
 
 def tokens(text: str) -> list[Token]:
+    """Decode values while keeping their character offsets in the original KDL string."""
     if len(text) > 8 * 1024 * 1024:
         raise ConfigError('KDL input exceeds the 8 MiB helper limit')
     result = []
@@ -167,6 +168,8 @@ def parse(text: str) -> list[Node]:
                     raise ConfigError('Unexpected KDL closing brace')
                 pos += 1
                 return found
+            # /- before a node suppresses its entire subtree. Inside a node it
+            # suppresses just the next entry. Consume both forms to keep pos aligned.
             omit = stream[pos].kind == 'skip'
             if omit:
                 pos += 1

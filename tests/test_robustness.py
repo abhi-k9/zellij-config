@@ -16,6 +16,7 @@ from zjconfig import cli, common, install, kdl, launcher, preferences
 class RobustnessTests(Workspace):
     def test_launcher_install_preserves_binary_and_directory_collisions(self):
         self.bin.mkdir()
+        # Include invalid UTF-8 to exercise wrapper ownership checks on an existing binary.
         original = b'\xff\xfe\x00unrelated executable'
         (self.bin / 'zj').write_bytes(original)
         (self.bin / 'zj.cmd').mkdir()

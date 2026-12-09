@@ -118,6 +118,7 @@ def settings_snapshot(directory: Path) -> tuple[dict | None, bytes | None]:
 
 
 def _edits(text: str, edits: list[tuple[int, int, str]]) -> str:
+    # All spans refer to the original string. Editing from the end keeps earlier offsets valid.
     for start, end, replacement in sorted(edits, reverse=True):
         text = text[:start] + replacement + text[end:]
     return text
@@ -128,6 +129,8 @@ def _settings_edits(nodes: list[Node], mapping: dict[str, str | None]):
     missing = dict(mapping)
     for node in nodes:
         if node.name in mapping:
+            # Replace the first active occurrence and remove later duplicates so
+            # an old value cannot override the user's setting.
             value = missing.pop(node.name, None)
             edits.append((node.start, node.end, value or ''))
     return edits, [value for value in missing.values() if value is not None]
@@ -210,6 +213,8 @@ def _quit_confirmation(text: str, style: str) -> str:
     """Configure the managed alias without changing other plugins or bindings."""
     if style == 'native':
         text = set_root_nodes(text, {'on_quit': 'on_quit "ask_quit"'})
+        # Native confirmation runs when Zellij receives Quit. Only convert the
+        # two known action sequences so a custom session-q binding survives an error.
         for root in parse(text):
             if root.name != 'keybinds':
                 continue

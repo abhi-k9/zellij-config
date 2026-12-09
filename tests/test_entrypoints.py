@@ -30,6 +30,8 @@ class EntrypointTests(unittest.TestCase):
         for name in ['setup.sh', 'setup.ps1', 'check.sh', 'launcher/zj', 'launcher/zj.cmd', 'launcher/zj.ps1']:
             shutil.copy2(ROOT / name, self.root / name)
         self.helper = self.root / 'tools/manage.py'
+        # Replace only the Python entry point. Its output lets us inspect the exact
+        # argument boundaries that survived the real platform wrapper.
         self.helper.write_text(
             'import json, os, sys\n'
             'print(json.dumps(sys.argv[1:], ensure_ascii=True))\n'

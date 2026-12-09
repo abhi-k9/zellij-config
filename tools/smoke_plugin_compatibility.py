@@ -24,6 +24,7 @@ ANSI = re.compile(r'\x1b\][^\x07]*?(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]')
 
 
 class SmokeSession:
+    """Drive a real Zellij client through a pseudoterminal with private config, sockets and state."""
     def __init__(self, directory: Path, executable: str, *, native_quit=False):
         # These imports are Linux-only; importing this helper remains harmless
         # on the other platforms covered by ordinary regression tests.
@@ -90,6 +91,8 @@ class SmokeSession:
                 self.fd = None
                 break
             self.log.extend(data)
+            # Zellij asks its terminal for the cursor position. The test is the
+            # terminal here, so answer with row 1, column 1.
             if b'\x1b[6n' in data:
                 os.write(self.fd, b'\x1b[1;1R')
 
@@ -142,6 +145,8 @@ class SmokeSession:
         self.key(b'y')
         self.wait(lambda: 'SEARCH:' in self.text() or 'FILE NAMES AND CONTENTS' in self.text(),
                   'Monocle search UI did not appear')
+        # Send xterm mouse reports for motion, press/release and wheel events.
+        # The searches below confirm Monocle still handles input after decoding them.
         for x in [50, 60, 70, 80, 90]:
             self.key(f'\x1b[<35;{x};17M'.encode())
         for event in [b'\x1b[<0;70;18M', b'\x1b[<0;70;18m',

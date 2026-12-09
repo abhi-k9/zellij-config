@@ -99,6 +99,8 @@ jobs:
           persist-credentials: false
       - name: Install the pinned WASM build toolchain
         run: rustup toolchain install 1.95.0 --profile minimal --target wasm32-wasip1
+      # build.py checks the bytes that users receive. The PTY test below exercises
+      # those bundles on the pinned host, whose version can differ from the plugin SDK.
       - name: Rebuild locked source and compare bundled bytes
         run: |
           python3 plugin-sources/confirm-quit/build.py --check

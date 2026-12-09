@@ -194,6 +194,7 @@ def load_versions(root: Path) -> dict:
 
 
 def validate_versions(pins: dict) -> dict:
+    """Check the identifiers, paths and digests used to construct URLs and local filenames."""
     if (not isinstance(pins, dict) or type(pins.get('schema')) is not int
             or pins['schema'] != 1 or not isinstance(pins.get('plugins'), list)):
         raise ConfigError('Unsupported versions.json schema')

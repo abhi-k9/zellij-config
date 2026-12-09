@@ -61,3 +61,9 @@ shell and clear it afterward. [Offline commands](docs/QUICK_START.md#start-witho
 For keybindings, plugins, backups and contributor checks, see the
 [configuration reference](docs/CONFIGURATION.md). Plugin credits and licenses
 are in the [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Developing this fork
+
+To try a change from a separate checkout, trace a launch from the shell wrapper
+into Python, or find the tests for a specific module, start with the
+[contributor guide](docs/CONTRIBUTING.md).
