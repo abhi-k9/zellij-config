@@ -20,6 +20,7 @@ if options.check:
         fields = dict(re.findall(r'(?m)^(name|version|checksum) = "([^"\n]+)"$', block))
         if all(name in fields for name in ('name', 'version', 'checksum')):
             checksums[fields['name'] + '-' + fields['version'] + '.crate'] = fields['checksum']
+    # Each redistributed source archive must match both the shipping list and Cargo's resolved copy.
     manifest = root / 'mpl-sources/SHA256SUMS'
     expected = {}
     for line in manifest.read_text().splitlines():

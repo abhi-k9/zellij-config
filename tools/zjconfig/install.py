@@ -94,6 +94,7 @@ def materialize(directory: Path) -> None:
 
 
 def snapshots(target: Path) -> list[tuple[int, int, Path, Path]]:
+    """Order restorable backups by time. Each record carries the backup and its config tree."""
     found = []
     # iterdir avoids treating brackets or other legal path characters as globs.
     for entry in target.parent.iterdir():
@@ -147,6 +148,8 @@ def recover(target: Path) -> None:
             or any(path.is_symlink() or (path.exists() and not path.is_dir())
                    for path in [stage, backup, backup / 'tree'])):
         raise ConfigError(f'Review the recovery journal manually: {journal}')
+    # With the journal present, a missing target means the second rename in
+    # publish() has yet to take effect. Put the saved tree back before cleanup.
     if not target.exists() and (backup / 'tree').is_dir():
         os.replace(backup / 'tree', target)
         print(f'Recovered the previous config after an interrupted publication: {target}')
@@ -334,6 +337,8 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
                         for file in (source / directory).iterdir():
                             if file.is_file():
                                 atomic_write(stage / directory / file.name, file.read_bytes())
+                    # Files live in stage only until publication. Embed the final paths
+                    # so Zellij can still open each plugin after the directory rename.
                     locations = {}
                     for plugin in pins['plugins']:
                         bundled = root / 'plugins' / plugin['asset']

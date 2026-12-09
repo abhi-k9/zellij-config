@@ -18,6 +18,7 @@ from .common import ConfigError, FileLock, atomic_write, configuration_lock, jso
 
 
 def root_directory() -> Path:
+    """Find the pins shipped with either a source checkout or a copied helper."""
     for parent in Path(__file__).resolve().parents:
         if (parent / 'versions.json').is_file():
             return parent
@@ -104,6 +105,8 @@ def configure(options) -> int:
         print(json_bytes(raw).decode(), end='')
         print('No files, locks or downloads created.')
         return 0
+    # Setup can replace the entire directory. Hold its outer lock while reading
+    # the latest overrides, validating the merged result and publishing the file.
     with configuration_lock(directory), FileLock(directory / '.zj-preferences.lock'):
         if file.is_symlink():
             raise ConfigError(f'Refusing a local preferences symlink: {file}')

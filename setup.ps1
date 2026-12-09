@@ -9,6 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $helper = Join-Path $PSScriptRoot 'tools\manage.py'
 if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw "Setup helper is missing: $helper. Keep setup.ps1 in the complete checkout." }
+# Keep option names and path values in separate arguments when a directory contains spaces.
 $forward = @('install')
 if ($Offline) { $forward += '--offline' }
 if ($Restore) { $forward += '--restore' }

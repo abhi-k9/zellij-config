@@ -77,6 +77,7 @@ def release_asset(release: dict, name: str) -> dict:
 
 
 def published_digest(asset: dict, override: str | None = None) -> str:
+    """Choose the expected hash before download, requiring both sources to agree if supplied."""
     digest = asset.get('digest', '') or ''
     if override:
         if not re.fullmatch('[0-9a-f]{64}', override):
@@ -187,6 +188,8 @@ def update(root: Path, selections: dict[str, str], zellij_tag: str | None,
         changes[root / 'versions.json'] = json_bytes(pins)
         changes[root / 'plugins.sha256'] = checksums(pins)
         changes[root / 'VERSIONS.md'] = documentation(pins)
+        # Other updater processes honor the lock, but a contributor can edit the
+        # source during a download. Recheck both inputs before replacing files.
         if config.read_bytes() != original_config or json_bytes(load_versions(root)) != original:
             raise ConfigError('The configuration changed during the download; retry after reviewing local edits')
         old = {path: path.read_bytes() if path.exists() else None for path in changes}

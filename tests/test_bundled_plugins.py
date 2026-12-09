@@ -21,6 +21,7 @@ class BundledPluginTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix='zj-bundled-')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name).resolve()
+        # Acquisition checks the digest and WASM header. Execution uses the real plugins in the PTY suite.
         self.wasm = b'\0asm\x01\0\0\0test fixture'
         self.bundled = {
             'name': 'guard', 'source': 'bundled', 'repository': 'example/source',

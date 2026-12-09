@@ -10,11 +10,11 @@ struct State {
     status_style: bool,
     invalid_style: bool,
     permission_granted: bool,
-    question_rendered: bool,
+    question_rendered: bool, // A resize can hide the prompt and revoke acceptance of 'y'.
     finished: bool,
     active_tab: Option<TabInfo>,
     panes: Option<PaneManifest>,
-    status_geometry: Option<(usize, usize)>,
+    status_geometry: Option<(usize, usize)>, // Last requested (row, width), to avoid a placement loop.
 }
 
 register_plugin!(State);

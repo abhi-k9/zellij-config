@@ -47,6 +47,7 @@ REQUIRED = [
 
 
 class Tags(HTMLParser):
+    """Collect cheat-sheet links and check nesting of the grid and table elements."""
     def __init__(self):
         super().__init__()
         self.stack = []

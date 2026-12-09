@@ -11,6 +11,7 @@ if [ -n "${ZJ_PYTHON:-}" ]; then
 elif command -v python3 >/dev/null 2>&1; then python=python3
 elif command -v python >/dev/null 2>&1; then python=python
 else echo 'Python 3.10+ is required.' >&2; exit 1; fi
+# The update report uses the launcher's exit codes. Keep it separate from config validation.
 if [ "${1:-}" = '--updates' ]; then
     if [ "$#" -gt 2 ]; then echo 'Usage: check.sh --updates [CONFIG_FILE]' >&2; exit 1; fi
     exec "$python" "$helper" launch -- --check-updates "${2-$root/config.kdl}"

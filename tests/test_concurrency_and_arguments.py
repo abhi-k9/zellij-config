@@ -17,6 +17,7 @@ class TransactionTests(Workspace):
         self.old()
         write = cli.atomic_write
 
+        # Enter setup from a second process at the exact point configure holds both locks.
         def during_save(*args):
             result = subprocess.run(
                 [sys.executable, str(ROOT / 'tools/manage.py'), 'install', '--offline',

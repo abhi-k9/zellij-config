@@ -41,6 +41,7 @@ class ConfigurationTests(Workspace):
                                           'ZELLIJ_CONFIG_FILE': str(source / 'config.kdl')}), redirect_stdout(output):
             self.assertEqual(cli.main(['launch', '--', 'doctor', '--config-dir', str(source)]), 0)
         self.assertFalse(state.exists())
+        # Compare doctor's read-only prediction with the files a real preparation step creates.
         args = runtime.prepare(source / 'config.kdl', ['--config-dir', str(source)], state, offline=True)
         snapshot = Path(args[1])
         layouts = next(n.arguments[0] for n in kdl.parse(snapshot.read_text(encoding='utf-8')) if n.name == 'layout_dir')

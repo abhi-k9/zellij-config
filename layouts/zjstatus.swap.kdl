@@ -26,6 +26,8 @@ tab_template name="ui" {
    }
 }
 
+// Each ui block describes one pane-count range. Its children placeholder collects
+// the remaining panes, so a split can grow as the user opens more shells.
 swap_tiled_layout name="vertical" {
     ui max_panes=4 {
         pane split_direction="vertical" {

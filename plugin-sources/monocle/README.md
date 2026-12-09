@@ -9,14 +9,39 @@ Cargo package version 0.100.1; this build does not invent an upstream release.
 
 The upstream WASM uses zellij-tile 0.41.2. Newer Zellij mouse-hover events fail
 to deserialize in that SDK and panic at `register_plugin!(State)`. The local
-source changes are recorded in [UPSTREAM_CHANGES.patch](UPSTREAM_CHANGES.patch):
-exact zellij-tile 0.45.1, plus two semicolons where updated SDK functions now
-return a pane ID. The refreshed Cargo lock also avoids the upstream lock's
+source changes are recorded in [UPSTREAM_CHANGES.patch](UPSTREAM_CHANGES.patch).
+The patch pins zellij-tile to 0.45.1 and discards the pane ID returned by two
+updated SDK calls.
+The refreshed Cargo lock also avoids the upstream lock's
 known-affected crossbeam-channel 0.5.14 (RUSTSEC-2025-0024).
 
 The [original README](README.upstream.md) and [development layout](dev.kdl) are
 retained as upstream reference material. Use the instructions below for the
 selected toolchain.
+
+## Follow a search
+
+1. A key event updates the query in `State`. As the user types, the plugin
+   writes the query to `/data/current_search_term` and wakes the file-name and
+   file-content workers. Esc clears a nonempty query. A second Esc hides the pane.
+   [Event handling and worker registration](src/main.rs)
+2. Each worker searches its own index of the mounted `/host` directory. Large
+   files stay searchable by name even when the content worker skips their lines.
+   Before posting matches, a worker checks for a newer query. Each reply also
+   includes its search term so the UI can discard results that arrive late.
+   [Workers](src/backend_workers.rs)
+3. The UI combines results according to the selected filter. A filename takes
+   one row and a content match takes two. When results change, selection follows
+   the previous path and line if they still fit on screen. Match highlighting
+   uses character indices, while clipping measures visible terminal columns.
+   [Result types](src/search_results.rs) · [Pane rendering](src/ui/mod.rs)
+4. Unused result rows get padded so the shortcut hints stay in place. The
+   bottom row chooses the longest labels that fit alongside the scan indicator.
+   Its width calculation reserves all three animation dots even on frames with
+   fewer dots. [Selection hints](src/ui/selection_controls_area.rs) · [Control labels](src/ui/controls_line.rs) · [Scan indicator](src/ui/loading_animation.rs)
+
+Keep explanatory notes for the vendored Rust source here. With the pinned
+toolchain, even comment-only Rust edits can change the rebuilt WASM digest.
 
 ## Maintenance scope
 

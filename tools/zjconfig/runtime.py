@@ -90,6 +90,7 @@ def runtime_directory(file: Path, state: Path) -> Path:
 
 
 def layout_generation(source: Path, directory: Path, settings: dict) -> tuple[Path, dict[str, bytes]]:
+    """Compute the layout path from rendered names and bytes. doctor can predict it without writing."""
     from .preferences import render_layout
     rendered = {}
     for path in sorted(source.glob('*.kdl')):
@@ -137,6 +138,7 @@ def store_if_changed(path: Path, data: bytes) -> None:
 
 
 def retry_later(path: Path, pin: dict, now: int) -> bool:
+    """Honor a recent failure only for this URL and at most one cooldown into the future."""
     try:
         data = read_json(path)
         until = data.get('until') if isinstance(data, dict) else None
@@ -157,6 +159,7 @@ def managed_plugins(file: Path, text: str, manifest: Path | None):
     active = set(plugin_locations(text)) if manifest else set()
     selected = []
     for pin in pins['plugins']:
+        # A checkout uses pinned URLs. Setup rewrites the same pins to local paths.
         aliases = {plugin_url(pin), 'file:' + (file.parent / 'plugins' / pin['asset']).as_posix()}
         if active & aliases:
             selected.append((pin, active & aliases))
@@ -216,6 +219,8 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
         for pin, aliases in selected:
             destination = directory / (pin['sha256'] + '.wasm')
             fallback = directory / (pin['sha256'] + '.bundled.wasm')
+            # Keep downloads and bundled copies in separate cache files. Online
+            # launches can then retry a release after falling back to its bundle.
             if pin.get('source') == 'bundled':
                 candidates = [fallback]
             elif offline:

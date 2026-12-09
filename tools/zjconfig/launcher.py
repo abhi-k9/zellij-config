@@ -59,6 +59,7 @@ class Scan:
 
     @property
     def code(self):
+        """Exit 0 for current pins, 1 for differences, or 2 for an inconclusive scan."""
         return 2 if self.incomplete or not self.checked else 1 if self.different else 0
 
 
@@ -101,6 +102,7 @@ def state_directory() -> Path:
 
 
 def scan_cache(file: Path, urls: list[str]) -> tuple[Path, Path]:
+    # Include the active URLs so changing a pin makes a new scan due immediately.
     key = hashlib.sha256(json_bytes([str(file.resolve()), urls])).hexdigest()
     directory = state_directory()
     if directory.is_symlink():
@@ -221,6 +223,7 @@ def doctor(arguments: list[str]) -> int:
 
 
 def launch(arguments: list[str]) -> int:
+    """Handle zj commands, prepare new sessions, then hand the terminal to Zellij."""
     if arguments[:1] == ['doctor']:
         return doctor(arguments[1:])
     if arguments and arguments[0] == '--check-updates':

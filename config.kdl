@@ -20,8 +20,8 @@
 //
 //  HOW TO READ IT: each comment says what a setting does and why it is set;
 //  longer rationale lives in docs/CONFIGURATION.md (the section is named). A
-//  trailing `// default` marks a line that restates zellij 0.45.1's own
-//  default — pinned so the file documents itself; deleting it changes nothing.
+//  trailing `// default` records a value checked against Zellij 0.45.1.
+//  On a host upgrade, compare those values with `zellij setup --dump-config`.
 // ═══════════════════════════════════════════════════════════════════════════
 
 
@@ -233,14 +233,15 @@ keybinds {
     session {
         // A fresh dialog keeps each request/client independent. Return to Normal
         // so y/n/Esc reach the plugin instead of Session mode's bindings.
-        // The plugin handles this binding independently of the host on_quit dialog.
+        // With the local native style, preferences.py replaces this action with
+        // Quit and sets on_quit so Zellij shows its own confirmation.
         bind "q" {
             LaunchPlugin "confirm-quit" { floating true; };
             SwitchToMode "Normal"
         }
 
         // monocle (find files and contents) in a floating pane, rooted at the
-        // focused pane's directory; Esc hides it.
+        // focused pane's directory. Esc clears a query, then Esc again hides the finder.
         bind "m" {
             LaunchOrFocusPlugin "monocle" { floating true; };
             SwitchToMode "Normal"
