@@ -30,7 +30,7 @@ the original bar intact. See the [confirmation and build guide](QUIT_CONFIRMATIO
 
 Monocle's published v0.100.2 binary was later reproduced crashing on newer mouse
 payloads from Zellij 0.45.1. The repository now builds that plugin against the
-0.45.1 SDK, with source, dependency lock, notices and artifact hash retained.
+0.46.1 SDK, with source, dependency lock, notices and artifact hash retained.
 The [troubleshooting guide](TROUBLESHOOTING.md) also distinguishes terminal-query
 replies leaking into Fish from the smaller-client sizing rule after nesting;
 neither is addressed by adding layout padding or changing unrelated protocols.
@@ -137,9 +137,11 @@ Ordinary tests use deterministic network fixtures. Live latest-release requests
 are a separate optional manual smoke job. CI has timeouts and cancellation of
 superseded runs, pinned action commits, locked npm dependencies, hash-locked Ruff
 wheels, verified actionlint, root README lint and HTML validation.
-Local Markdown/HTML target files are checked without network access; the checker
-does not verify heading fragments or remote URLs. Restore also
-checks snapshot plugin hashes and works when the current source pins are damaged.
+The offline checker resolves local files, simple Markdown heading fragments
+and cheat-sheet HTML IDs. It skips external URLs. It also compares the two
+bundled builds in `plugin-sources/` with the hashes used for `plugins/`.
+Restore checks snapshot plugin hashes and works when the current source pins
+are damaged.
 Upgrade regressions cover write rollback, edits during downloads and changed
 license terms. Physical path normalization covers macOS temporary-directory
 aliases, Windows short paths and configs reached through directory symlinks.
@@ -161,7 +163,7 @@ interactive checks. Parser success alone does not establish those behaviors.
 
 Automatic bundled fallback requires the shared `zj` launcher, either checked in
 or installed as a helper copy. The
-[native loader](https://github.com/zellij-org/zellij/blob/v0.45.1/zellij-server/src/plugins/wasm_bridge.rs)
+[native loader](https://github.com/zellij-org/zellij/blob/v0.46.1/zellij-server/src/plugins/wasm_bridge.rs)
 does not provide an HTTPS-to-bundled-file fallback. Launcher sessions use an
 immutable startup config snapshot: source edits apply to a new session rather
 than being watched live. With preferences, named layout generations are retained

@@ -67,7 +67,7 @@
 
 <header>
   <h1>Verification Checklist <span style="font-size:11px;font-weight:500;color:var(--muted)">— run these on your own machine</span></h1>
-  <div class="meta">zellij 0.45.1<br>Tier 2 (hardware-dependent)</div>
+  <div class="meta">Zellij 0.46.1<br>Tier 2 (hardware-dependent)</div>
 </header>
 
 <!-- Each checkbox is named by its item title via aria-labelledby, so screen
@@ -124,7 +124,7 @@
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>theme "catppuccin-mocha"</code> (confirmed a real built-in; colors are visual)</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">Look at it: dark background, soft mauve/blue/green accents, rounded pane frames.</span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">It reads as Catppuccin Mocha, not zellij's default palette.</span></div>
-    <div class="row"><span class="lbl">Bonus</span><span class="val" style="color:var(--muted)">If your terminal supports CSI 2031, uncomment both <code>theme_dark</code>/<code>theme_light</code> lines in <code>config.kdl</code>, start a new <code>zj</code> session, then flip the terminal's light/dark mode. Leave <code>explicit_theme_hue</code> commented: it pins one hue and stops switching. The optional zjstatus bar keeps its own palette.</span></div>
+    <div class="row"><span class="lbl">Bonus</span><span class="val" style="color:var(--muted)">If your terminal supports CSI 2031, comment out the static <code>theme</code> and uncomment both <code>theme_dark</code>/<code>theme_light</code> lines in <code>config.kdl</code>, start a new <code>zj</code> session, then flip the terminal's light/dark mode. Leave <code>explicit_theme_hue</code> commented: it pins one hue and stops switching. The optional zjstatus bar keeps its own palette.</span></div>
   </div>
 </div>
 
@@ -255,8 +255,8 @@
 </div>
 
 <footer>
-  <span>Printable API reference snapshot: Zellij 0.45.1. Current selected pins and explicit upgrades: VERSIONS.md.</span>
-  <span>What was verified against zellij 0.45.1, and when: <code>CHANGELOG.md</code>.</span>
+  <span>Zellij 0.46.1 · See VERSIONS.md for current pins and upgrades.</span>
+  <span>Historical checks and versions are recorded in <code>CHANGELOG.md</code>.</span>
   <span>Catppuccin Mocha · print me &amp; tick as you go</span>
 </footer>
 </body>

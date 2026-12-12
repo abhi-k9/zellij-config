@@ -69,7 +69,10 @@ Review the diff and install the selected Zellij executable if needed. A directly
 cloned checkout needs no reinstall. For a separately deployed copy, run setup
 again. The updater keeps pins, plugin bytes, notices and generated references
 together and refuses a new artifact without a published or independently supplied
-digest. Changed license terms require review.
+digest. If a published checksum changes under an already pinned tag, the
+updater stops and leaves the pins untouched. Review the release and the
+publisher's explanation before trusting replacement bytes. Changed license
+terms also require review.
 
 `versions check` skips release queries for the bundled `monocle` and
 `confirm-quit` builds; `versions update --all` selects only the two upstream
@@ -114,6 +117,13 @@ is prepared: arguments pass through and Zellij's native resource discovery appli
 Relative paths use the current working directory. The launcher location alone
 never selects a custom checkout.
 
+Run `zj doctor` to see the selected executable, config, layout directories and
+plugin cache without starting a session or downloading anything. To check the
+current checkout even when the shell points elsewhere, run
+`./launcher/zj doctor --config ./config.kdl --config-dir .` from its root.
+In Windows PowerShell use
+`.\launcher\zj.cmd doctor --config .\config.kdl --config-dir .`.
+
 The installer's and `configure` command's `--config-dir` select a directory
 containing `config.kdl`; they do not use `ZELLIJ_CONFIG_FILE` as a target.
 Their default is `ZELLIJ_CONFIG_DIR` when set, otherwise the platform directory.
@@ -121,6 +131,11 @@ On Unix, an existing `~/.config/zellij` wins first. Linux then uses
 `${XDG_CONFIG_HOME:-~/.config}/zellij`; macOS also recognizes the existing legacy
 `~/Library/Application Support/org.Zellij-Contributors.Zellij` directory. Fresh
 macOS installs use `~/.config/zellij`. Windows uses `%APPDATA%\Zellij\config`.
+
+`configure` and `configure --dry-run` check named layouts in the active KDL
+`layout_dir`, falling back to `layouts/` under the selected directory. If you
+use a relative `layout_dir`, run both commands and the launcher from the same
+working directory.
 
 For direct cloning, that platform-specific config directory is the repository
 root. For example, Linux uses `~/.config/zellij/config.kdl` and native Windows
@@ -248,15 +263,18 @@ for positioning; it leaves the bar and tiled pane geometry intact. The
 [style guide](QUIT_CONFIRMATION.md#choose-a-display-style) includes JSON and
 direct KDL configuration for plain Zellij.
 
-This preserves native Quit behavior: the current client closes, and the session
-and its programs stop only when no other active clients remain. Detach with
-`Ctrl+o`, then `d` to leave the workspace running. The dialog guards this binding;
-it does not intercept shell exit, pane/tab closing or CLI kill commands.
+Both plugin styles close the current client. The session and its programs stop
+only when no other active clients remain. The plugin guards this binding only.
+
+On stable Zellij 0.46 or newer, `--quit-confirmation native` selects the
+[host dialog](QUIT_CONFIRMATION.md#maintenance-and-native-alternatives) for
+new sessions. **Choosing Quit there ends the session for all attached clients.**
+Press `Ctrl+o`, then `d` to detach and leave the workspace running.
 See [behavior, permissions and rebuilding](QUIT_CONFIRMATION.md).
 
 ### Close several panes together
 
-Zellij 0.45.1 includes visual pane selection and group actions. Mark the focused
+Zellij 0.46.1 includes visual pane selection and group actions. Mark the focused
 pane with `Alt+p`, move focus with `Alt+arrows`, and repeat to mark others.
 Alternatively, `Alt+left-click` toggles a pane's selection, or `Alt+left-drag`
 adds panes. Mouse selection needs the default `advanced_mouse_actions` enabled
@@ -305,20 +323,25 @@ Record the terminal host, actual Zellij version, and whether the executable is
 native Windows or runs inside WSL when comparing results. WSL uses its Linux
 executable, config paths and Unix launcher. Upstream has a similar
 [Windows Ctrl-key report](https://github.com/zellij-org/zellij/issues/5017);
-the [0.45.1 Windows input implementation](https://github.com/zellij-org/zellij/blob/v0.45.1/zellij-client/src/os_input_output_windows.rs#L12-L34)
-shows the platform-specific detection used for its input path.
+the [0.46.1 Windows input implementation](https://github.com/zellij-org/zellij/blob/v0.46.1/zellij-client/src/os_input_output_windows.rs#L12-L34)
+selects raw terminal input when either `WT_SESSION` or `TERM` is set. Windows
+Terminal sets `WT_SESSION` automatically.
 
 ## Plugins and permissions
 
 The four managed aliases are `zjstatus`, `monocle`, `multitask` and `confirm-quit`.
-`zjstatus` and `multitask` use upstream releases. Monocle uses the 0.45.1 plugin SDK, and `confirm-quit` is an adapted quit dialog. Versions,
+`zjstatus` and `multitask` use upstream releases. The repository builds Monocle
+and the adapted quit dialog with the Zellij 0.46.1 SDK. Versions,
 source commits, URLs and hashes are listed in
 [VERSIONS.md](../VERSIONS.md). They load on demand rather than in a background
 `load_plugins` block.
 
 The checked-in aliases use HTTPS. The launcher generates private config snapshots
 with verified file locations and retains source pins for update checks. Optional
-setup deployment records upstream pins in an installed versions ledger.
+setup deployment records upstream pins in `.zellij-config-versions.json`.
+Launch, diagnostics and update notices use that ledger even when the target
+also contains an unrelated `versions.json`. A malformed or symlinked ledger
+requires attention before launch.
 Plugin permissions are granted by Zellij, not by the installer. Grant only the
 permissions needed for the features you intend to use. `RunCommands` permits
 host commands; WASM is not a reason to grant it indiscriminately.
@@ -336,8 +359,10 @@ still shows `ERROR IN PLUGIN` when moving the pointer into Monocle, start a fres
 session after updating. See [Monocle troubleshooting](TROUBLESHOOTING.md#monocle-payload-error)
 for the source change and validation limits.
 
-The optional zjstatus layout uses state access for its bar. Its one-row permission
-prompt can be truncated: click the bar to focus it before responding. Set
+The pinned zjstatus build requests `ReadApplicationState`, `ChangeApplicationState`
+and `RunCommands` even when the Git widget is disabled. Grant these only if you
+trust the plugin. The one-row prompt can be truncated. Click the bar to focus it
+before responding, or use the default layout to keep the built-in bar. Set
 `pane_frames false` or toggle frames for that session with `Ctrl+p`, then `z` to
 avoid competing frame management. The clock defaults to UTC. Use
 `configure --timezone Europe/Paris` for another IANA timezone; see the
@@ -427,7 +452,10 @@ are decoded as UTF-8 even under a different Python locale, so configuration
 errors retain non-ASCII paths and messages.
 
 Restore selects the newest recognized snapshot and validates it before restoring
-the whole config tree, including its old local preferences. A corrupt selected
+the whole config tree, including its old local preferences. Run restore from
+the source checkout. It uses the snapshot's own plugin hashes when present,
+so a missing source `versions.json` or `config.kdl` does not block recovery.
+The Python helpers and Zellij must still be available. A corrupt selected
 snapshot fails restore rather than silently choosing an older one. Restore does
 not undo source Git changes or change the Zellij executable. A binary directory
 outside the config is installed separately before publication and survives a
@@ -504,7 +532,7 @@ These checks have different scopes:
 | --- | --- |
 | `configure --dry-run` | Preference schema and helper KDL syntax; no Zellij execution or downloads |
 | `install --dry-run` | Normalized target plan; it does not fetch artifacts or validate a staged install |
-| `check --static` | Repository inventory, pins/hashes, generated references, local file links, helper KDL/HTML/Python checks |
+| `check --static` | Repository inventory, pins and both copies of bundled WASM, generated references, local links including guide headings and HTML IDs, helper KDL/HTML/Python checks |
 | `check` / `./check.sh` | Static checks plus real Zellij config, preset, layout/swap and theme parsing |
 | `python3 -m unittest discover -s tests -v` | The separate regression suite; unavailable native tools cause explicit skips |
 

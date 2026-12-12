@@ -8,7 +8,11 @@ Keep the entire checkout together. Its root contains `config.kdl`, `layouts/`,
 `themes/`, `plugins/` and `launcher/`. Add its `launcher` directory to PATH.
 When you clone outside the standard config directory, pass
 `zj --config-dir /path/to/checkout` on each launch, or set `ZELLIJ_CONFIG_DIR`
-to that directory. On Windows use `zj.cmd`. For details, see the
+to that directory. On Windows use `zj.cmd`. If `ZELLIJ_CONFIG_FILE` is set,
+it still selects the file. Run `zj doctor --config-dir /path/to/checkout` to
+inspect the paths. To select both explicitly, run
+`zj --config /path/to/checkout/config.kdl --config-dir /path/to/checkout`.
+For details, see the
 [config directory selection rules](CONFIGURATION.md#config-directory-selection).
 
 ## Standalone launcher helpers

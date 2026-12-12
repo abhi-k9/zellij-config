@@ -16,6 +16,28 @@ as freshly repeated by each documentation review.
 
 ---
 
+## Unreleased — plugins for Zellij 0.46.1
+
+- Rebuild Monocle and confirm-quit with the matching 0.46.1 SDK and refresh
+  their dependency locks, notices and artifact pins.
+- Exercise first-use permission, repeated cancellation and affirmative quit
+  in isolated Linux sessions for both popup and status styles.
+- Refresh the Windows input, keyboard preset and theme guidance for 0.46.1.
+
+## Unreleased — launcher and recovery checks
+
+- Reuse a single parse of the source config during launch preparation. Apply
+  plugin paths and local preferences together, and reject unexpected layouts
+  in an existing snapshot.
+- Use the same layout directory for preference previews, saves and launch.
+  Prefer deployment pins over unrelated files and recheck the selected pins
+  and bounded preference file after downloads.
+- Recover through `install --restore` even when the checkout has lost its
+  config or pins. Reject redirected deployment ledgers.
+- Fall back to verified bundles on interrupted HTTP responses. Reject changed
+  checksums under the same release tag during explicit updates.
+- Check local heading links, HTML IDs and both copies of each bundled build.
+
 ## Unreleased — Zellij 0.46 compatibility and launcher fixes
 
 - Select Zellij 0.46.1 and Multitask 0.46.0. The zjstatus release and both

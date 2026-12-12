@@ -10,7 +10,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import ConfigError
-from .kdl import Node, parse, quote
+from .kdl import ConfigDocument, Edit, Node, apply_edits, parse, quote
 
 
 LOCAL_FILE = '.zellij-config-local.json'
@@ -96,8 +96,8 @@ def read_settings(directory: Path) -> dict | None:
     return settings_snapshot(directory)[0]
 
 
-def settings_snapshot(directory: Path) -> tuple[dict | None, bytes | None]:
-    """Pair validated preferences with the exact bytes used to render them."""
+def settings_bytes(directory: Path) -> bytes | None:
+    """Apply the same file and size checks on initial reads and pre-publication checks."""
     file = Path(directory) / LOCAL_FILE
     if file.is_symlink():
         raise ConfigError(f'Refusing a local preferences symlink: {file}')
@@ -105,23 +105,24 @@ def settings_snapshot(directory: Path) -> tuple[dict | None, bytes | None]:
         with file.open('rb') as stream:
             data = stream.read(MAX_LOCAL_BYTES + 1)
     except FileNotFoundError:
-        return None, None
+        return None
     except (OSError, UnicodeError) as error:
         raise ConfigError(f'Cannot read local preferences {file}: {error}') from error
     if len(data) > MAX_LOCAL_BYTES:
         raise ConfigError('Local preferences exceed the 64 KiB limit')
+    return data
+
+
+def settings_snapshot(directory: Path) -> tuple[dict | None, bytes | None]:
+    """Pair validated preferences with the exact bytes used to render them."""
+    data = settings_bytes(directory)
+    if data is None:
+        return None, None
     try:
         raw = json.loads(data.decode('utf-8'), object_pairs_hook=_unique_object)
     except (json.JSONDecodeError, UnicodeError) as error:
-        raise ConfigError(f'Invalid local preferences JSON in {file}: {error}') from error
+        raise ConfigError(f'Invalid local preferences JSON in {directory / LOCAL_FILE}: {error}') from error
     return validate_settings(raw), data
-
-
-def _edits(text: str, edits: list[tuple[int, int, str]]) -> str:
-    # All spans refer to the original string. Editing from the end keeps earlier offsets valid.
-    for start, end, replacement in sorted(edits, reverse=True):
-        text = text[:start] + replacement + text[end:]
-    return text
 
 
 def _settings_edits(nodes: list[Node], mapping: dict[str, str | None]):
@@ -138,13 +139,17 @@ def _settings_edits(nodes: list[Node], mapping: dict[str, str | None]):
 
 def set_root_nodes(text: str, mapping: dict[str, str | None]) -> str:
     """Set/remove active root nodes, preserving comments and slashdash nodes."""
+    return _render_nodes(ConfigDocument(text), mapping, [])
+
+
+def _render_nodes(document: ConfigDocument, mapping: dict[str, str | None], nested: list[Edit]) -> str:
     for name, value in mapping.items():
         if value is not None:
             nodes = parse(value)
             if len(nodes) != 1 or nodes[0].name != name:
                 raise ConfigError(f'Expected exactly one replacement KDL node named {name}')
-    edits, additions = _settings_edits(parse(text), mapping)
-    result = _edits(text, edits)
+    edits, additions = _settings_edits(document.roots, mapping)
+    result = apply_edits(document.text, edits + nested)
     if additions:
         result = result.rstrip() + '\n\n' + '\n'.join(additions) + '\n'
     return result
@@ -156,19 +161,15 @@ def _append_children(parent: Node, contents: str) -> tuple[int, int, str]:
     return parent.end, parent.end, ' {' + contents + '}'
 
 
-def _set_children(text: str, parent: Node, mapping: dict[str, str | None], indent: str) -> str:
+def _child_edits(parent: Node, mapping: dict[str, str | None], indent: str) -> list[Edit]:
     edits, additions = _settings_edits(parent.children, mapping)
     if additions:
         contents = '\n' + '\n'.join(indent + node for node in additions) + '\n' + indent[:-4]
         edits.append(_append_children(parent, contents))
-    return _edits(text, edits)
+    return edits
 
 
-def _lock_bindings(text: str, key: str) -> str:
-    keybinds = next((node for node in parse(text) if node.name == 'keybinds'), None)
-    if keybinds is None:
-        text = set_root_nodes(text, {'keybinds': 'keybinds {\n}\n'})
-        keybinds = next(node for node in parse(text) if node.name == 'keybinds')
+def _lock_edits(keybinds: Node, key: str) -> list[Edit]:
     edits = []
     additions = []
     contexts = [('locked', [], 'Normal'), ('shared_except', ['locked'], 'Locked')]
@@ -206,16 +207,15 @@ def _lock_bindings(text: str, key: str) -> str:
                 edits.append(_append_children(context, contents))
     if additions:
         edits.append(_append_children(keybinds, ''.join(additions)))
-    return _edits(text, edits)
+    return edits
 
 
-def _quit_confirmation(text: str, style: str) -> str:
+def _quit_edits(roots: list[Node], style: str) -> list[Edit]:
     """Configure the managed alias without changing other plugins or bindings."""
     if style == 'native':
-        text = set_root_nodes(text, {'on_quit': 'on_quit "ask_quit"'})
         # Native confirmation runs when Zellij receives Quit. Only convert the
         # two known action sequences so a custom session-q binding survives an error.
-        for root in parse(text):
+        for root in roots:
             if root.name != 'keybinds':
                 continue
             for mode in root.children:
@@ -226,43 +226,59 @@ def _quit_confirmation(text: str, style: str) -> str:
                         continue
                     actions = [(node.name, node.arguments) for node in bind.children]
                     if actions == [('SwitchToMode', ['Normal']), ('Quit', [])]:
-                        return text
+                        return []
                     if actions == [('LaunchPlugin', ['confirm-quit']), ('SwitchToMode', ['Normal'])]:
-                        return _edits(text, [(bind.start, bind.end,
-                                              'bind "q" { SwitchToMode "Normal"; Quit; }')])
+                        return [(bind.start, bind.end, 'bind "q" { SwitchToMode "Normal"; Quit; }')]
         raise ConfigError('Native confirmation requires the managed Session-mode q binding')
-    for root in parse(text):
+    for root in roots:
         if root.name != 'plugins':
             continue
         for alias in root.children:
             if alias.name == 'confirm-quit':
                 value = 'display_style ' + quote(style)
-                return _set_children(text, alias, {'display_style': value}, '        ')
+                return _child_edits(alias, {'display_style': value}, '        ')
     if style == 'status':
         raise ConfigError('Status confirmation requires the confirm-quit plugin alias')
-    return text
+    return []
 
 
 def render_config(text: str, settings: dict) -> str:
     """Apply the complete resolved preset to managed active config nodes."""
+    return render_document(ConfigDocument(text), settings)
+
+
+def render_document(document: ConfigDocument, settings: dict, *, layout_dir: Path | None = None,
+                    locations: dict[str, str] | None = None) -> str:
+    """Collect independent edits against one parse of the original configuration."""
     settings = validate_settings(settings)
-    text = set_root_nodes(text, {
+    values = {
         'theme': 'theme ' + quote(settings['theme']),
         'default_layout': 'default_layout ' + quote(settings['layout']),
         'session_name': ('session_name ' + quote(settings['session_name'])
                          if settings['session_name'] is not None else None),
         'attach_to_session': 'attach_to_session ' + str(settings['attach_to_session']).lower(),
         'pane_frames': 'pane_frames ' + str(settings['pane_frames']).lower(),
-    })
-    env = next((node for node in parse(text) if node.name == 'env'), None)
+    }
+    if layout_dir is not None:
+        values['layout_dir'] = 'layout_dir ' + quote(layout_dir.as_posix())
+    if settings['quit_confirmation'] == 'native':
+        values['on_quit'] = 'on_quit "ask_quit"'
+    edits = document.location_edits(locations or {})
+    edits.extend(_quit_edits(document.roots, settings['quit_confirmation']))
+    env = next((node for node in document.roots if node.name == 'env'), None)
     if env:
-        text = _set_children(text, env, {
+        edits.extend(_child_edits(env, {
             'RUST_BACKTRACE': 'RUST_BACKTRACE "1"' if settings['rust_backtrace'] else None,
-        }, '    ')
+        }, '    '))
     elif settings['rust_backtrace']:
-        text = set_root_nodes(text, {'env': 'env {\n    RUST_BACKTRACE "1"\n}'})
-    text = _lock_bindings(text, settings['lock_key'])
-    return _quit_confirmation(text, settings['quit_confirmation'])
+        values['env'] = 'env {\n    RUST_BACKTRACE "1"\n}'
+    keybinds = next((node for node in document.roots if node.name == 'keybinds'), None)
+    if keybinds:
+        edits.extend(_lock_edits(keybinds, settings['lock_key']))
+    else:
+        empty = 'keybinds {\n}'
+        values['keybinds'] = apply_edits(empty, _lock_edits(parse(empty)[0], settings['lock_key']))
+    return _render_nodes(document, values, edits)
 
 
 def render_layout(text: str, name: str, settings: dict) -> str:
@@ -287,7 +303,7 @@ def render_layout(text: str, name: str, settings: dict) -> str:
                         marker = '{swap_layout}'
                         right = (right.replace(marker, marker + '{command_git_branch}', 1)
                                  if marker in right else '{command_git_branch}' + right)
-                    return _set_children(text, plugin, {
+                    return apply_edits(text, _child_edits(plugin, {
                         'datetime_timezone': 'datetime_timezone ' + quote(settings['timezone']),
                         'format_right': 'format_right ' + quote(right),
                         'command_git_branch_command': ('command_git_branch_command "git rev-parse --abbrev-ref HEAD"'
@@ -300,7 +316,7 @@ def render_layout(text: str, name: str, settings: dict) -> str:
                         'command_git_branch_cwd': None if not settings['git_status'] else next(
                             (text[node.start:node.end] for node in plugin.children
                              if node.name == 'command_git_branch_cwd'), None),
-                    }, '                ')
+                    }, '                '))
     raise ConfigError('Cannot render zjstatus preferences: expected the zjstatus plugin in its default tab template')
 
 

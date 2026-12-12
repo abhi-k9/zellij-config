@@ -11,8 +11,11 @@ import subprocess
 import tempfile
 import time
 
-from .common import ConfigError, FileLock, atomic_write, configuration_lock, json_bytes, load_versions, plugin_url, private_tempdir, read_json, sha256, validate_versions, zellij_executable
-from .kdl import plugin_locations, quote, replace_plugin_locations
+from .common import (
+    ConfigError, FileLock, atomic_write, configuration_lock, deployment_ledger, json_bytes,
+    load_versions, plugin_url, private_tempdir, read_json, sha256, validate_versions, zellij_executable,
+)
+from .kdl import ConfigDocument, quote
 from .plugin_files import acquire
 
 
@@ -296,8 +299,8 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
             zellij = zellij_executable(shutil.which)
             if not restore:
                 pins = load_versions(root)
-                source_text = (source / 'config.kdl').read_text(encoding='utf-8')
-                if plugin_locations(source_text) != sorted(plugin_url(pin) for pin in pins['plugins']):
+                document = ConfigDocument((source / 'config.kdl').read_text(encoding='utf-8'))
+                if document.locations != sorted(plugin_url(pin) for pin in pins['plugins']):
                     raise ConfigError('Source config pins differ from versions.json; update the canonical inventory first')
                 # Reject invalid target-owned preferences before acquiring any
                 # plugins. The source checkout's machine settings are not copied.
@@ -321,8 +324,8 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
                         raise ConfigError(f'No snapshots found for {target}')
                     selected = choices[-1]
                     shutil.copytree(selected[3], stage, symlinks=True, dirs_exist_ok=True)
-                    ledger = stage / '.zellij-config-versions.json'
-                    if ledger.is_file():
+                    ledger = deployment_ledger(stage)
+                    if ledger is not None:
                         recorded = validate_versions(read_json(ledger))
                         for pin in recorded['plugins']:
                             if sha256(stage / 'plugins' / pin['asset']) != pin['sha256']:
@@ -348,7 +351,7 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
                         print(f'{plugin["name"]}: verified {origin}')
                         locations[plugin_url(plugin)] = 'file:' + (target / 'plugins' / plugin['asset']).as_posix()
                     # Deploy the same source text whose aliases were verified above.
-                    text = replace_plugin_locations(source_text, locations)
+                    text = document.replace_locations(locations)
                     atomic_write(stage / 'config.kdl', text.encode('utf-8'))
                     atomic_write(stage / '.zellij-config-versions.json', json_bytes(pins))
                     license_dir = stage / 'third-party-licenses'

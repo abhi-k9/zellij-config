@@ -1,8 +1,8 @@
 # Monocle compatibility build
 
 This repository build retains Monocle's file/content search behavior while
-using the Zellij 0.45.1 SDK. The Linux terminal smoke test also exercises this
-build on the selected 0.46.1 host. The original source is
+using the Zellij 0.46.1 SDK. The Linux terminal smoke test exercises this
+build on the matching host. The original source is
 [Monocle v0.100.2](https://github.com/imsnif/monocle/tree/ec980abab220a1ec0a4434b283ea160838219321),
 with its [MIT notice](LICENSE.md) preserved. The upstream tag still declares
 Cargo package version 0.100.1; this build does not invent an upstream release.
@@ -10,8 +10,10 @@ Cargo package version 0.100.1; this build does not invent an upstream release.
 The upstream WASM uses zellij-tile 0.41.2. Newer Zellij mouse-hover events fail
 to deserialize in that SDK and panic at `register_plugin!(State)`. The local
 source changes are recorded in [UPSTREAM_CHANGES.patch](UPSTREAM_CHANGES.patch).
-The patch pins zellij-tile to 0.45.1 and discards the pane ID returned by two
-updated SDK calls.
+The patch pins zellij-tile to 0.46.1, discards the pane ID returned by two
+updated SDK calls and removes an unused rendering helper. The release profile
+uses link-time optimization, one code generation unit and stripped symbols to
+limit the size of the WASM.
 The refreshed Cargo lock also avoids the upstream lock's
 known-affected crossbeam-channel 0.5.14 (RUSTSEC-2025-0024).
 

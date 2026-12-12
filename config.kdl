@@ -20,7 +20,7 @@
 //
 //  HOW TO READ IT: each comment says what a setting does and why it is set;
 //  longer rationale lives in docs/CONFIGURATION.md (the section is named). A
-//  trailing `// default` records a value checked against Zellij 0.45.1.
+//  trailing `// default` records a value checked against Zellij 0.46.1.
 //  On a host upgrade, compare those values with `zellij setup --dump-config`.
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -32,9 +32,10 @@
 // https://zellij.dev/documentation/theme-list.html
 theme "catppuccin-mocha"
 
-// Follow the terminal's light/dark mode (0.44.2+; the terminal must report it
-// via CSI 2031 — WezTerm, Ghostty, Kitty, …). Set BOTH lines: with only one,
-// the static `theme` above stays in charge.
+// For automatic switching on 0.46.1, comment out the static theme above
+// and set the pair below. The terminal must report its mode via CSI 2031.
+// Without a static theme, Zellij fills an omitted side with its built-in
+// default and starts dark until the terminal reports a mode.
 // theme_dark  "catppuccin-mocha"
 // theme_light "catppuccin-latte"
 //
@@ -49,7 +50,7 @@ theme "catppuccin-mocha"
 pane_frames true                        // default
 
 // Frame style (0.45.0+): "full" border, "titles" (a single title line, shown
-// only when a tab has >1 pane — the 0.45 default) or "none". Pinned to "full"
+// only when a tab has >1 pane, the current default) or "none". Pinned to "full"
 // for a stable pre-0.45 look, and because rounded_corners only applies to a
 // full border. Runtime: `zellij action set-pane-frame-style full|titles|none`.
 pane_frame_style "full"
@@ -281,14 +282,14 @@ keybinds {
 // Copy each tag verbatim from its releases page — the formats differ upstream:
 // zjstatus uses `vX.Y.Z`; multitask follows the zellij version. Monocle's
 // upstream v0.100.2 binary has an old mouse-event API; the local build below
-// uses the Zellij 0.45.1 SDK. See docs/TROUBLESHOOTING.md before replacing it.
+// uses the Zellij 0.46.1 SDK. See docs/TROUBLESHOOTING.md before replacing it.
 plugins {
     // https://github.com/dj95/zjstatus — status bar used by layouts/zjstatus.kdl.
     // v0.25.0 needs zellij >= 0.45.0 (it fixes the 0.45 frame flicker).
     zjstatus location="https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm"
 
     // https://github.com/imsnif/monocle — fuzzy file/content finder (Ctrl+o, m).
-    monocle location="https://raw.githubusercontent.com/abhi-k9/zellij-config/074344acbf337369bf7b92c00f156e1395f67c45/plugin-sources/monocle/monocle.wasm"
+    monocle location="https://raw.githubusercontent.com/abhi-k9/zellij-config/7691510b995ca4374a74dc8d2f92f8ce3b72977d/plugin-sources/monocle/monocle.wasm"
 
     // https://github.com/leakec/multitask (moved from imsnif/multitask) —
     // "mini-CI". Its release tags track Zellij versions; check compatibility when
@@ -297,7 +298,7 @@ plugins {
 
     // Auditable local build; regenerate from locked source when changing it.
     // The launcher uses verified bundled bytes; plain Zellij uses this immutable URL.
-    confirm-quit location="https://raw.githubusercontent.com/abhi-k9/zellij-config/b31a9838b1de7fd0e5b090c4d0bae486e1b2c8b9/plugin-sources/confirm-quit/confirm-quit.wasm" {
+    confirm-quit location="https://raw.githubusercontent.com/abhi-k9/zellij-config/7691510b995ca4374a74dc8d2f92f8ce3b72977d/plugin-sources/confirm-quit/confirm-quit.wasm" {
         // "status" overlays one line above the bar and also needs ReadApplicationState.
         // Local quit_confirmation preferences override this for new zj sessions.
         display_style "popup"

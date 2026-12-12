@@ -164,7 +164,8 @@ class HelperCapabilityTests(Workspace):
         helper = self.base / 'installed helper'
         helper.mkdir()
         shutil.copy2(ROOT / 'versions.json', helper / 'versions.json')
-        for arguments in [['install', '--dry-run'], ['install', '--launcher-only'], ['check', '--static'],
+        for arguments in [['install', '--dry-run'], ['install', '--restore', '--dry-run'],
+                          ['install', '--launcher-only'], ['check', '--static'],
                           ['versions', 'check'], ['versions', 'update', '--all'],
                           ['install-zellij', '--bin-dir', str(self.bin)]]:
             error = io.StringIO()

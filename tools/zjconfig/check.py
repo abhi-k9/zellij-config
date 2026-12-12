@@ -17,7 +17,8 @@ from .versions import checksums, documentation
 
 
 REQUIRED = [
-    'README.md', 'VERSIONS.md', 'docs/CONFIGURATION.md', 'config.kdl',
+    'README.md', 'VERSIONS.md', 'CHANGELOG.md', 'docs/CONFIGURATION.md', 'config.kdl',
+    'docs/INSTALL.md', 'docs/INSTALLATION_OPTIONS.md', 'docs/CONTRIBUTING.md',
     'themes/example-custom.kdl.example', 'versions.json', 'plugins.sha256',
     'setup.sh', 'setup.ps1', 'check.sh', 'tools/manage.py',
     'launcher/zj', 'launcher/zj.cmd', 'launcher/zj.ps1',
@@ -52,9 +53,11 @@ class Tags(HTMLParser):
         super().__init__()
         self.stack = []
         self.links = []
+        self.anchors = set()
 
     def handle_starttag(self, tag, attrs):
         self.links.extend(value for key, value in attrs if key in ['href', 'src'] and value)
+        self.anchors.update(value for key, value in attrs if key == 'id' and value)
         if tag in ['div', 'table', 'tr', 'td']:
             self.stack.append(tag)
 
@@ -64,15 +67,35 @@ class Tags(HTMLParser):
                 raise ConfigError(f'Mismatched HTML tag: {tag}')
 
 
-def local_link(root: Path, source: Path, destination: str) -> None:
-    """Check local destination existence; fragment anchors are not resolved."""
+def heading_anchors(text: str) -> set[str]:
+    """GitHub-style fragments for the simple ATX headings used in these guides."""
+    anchors = set()
+    for heading in re.findall(r'^#{1,6}[ \t]+(.+)$', text, re.MULTILINE):
+        base = re.sub(r'[^\w -]', '', heading.strip().lower()).replace(' ', '-')
+        anchor = base
+        suffix = 0
+        while anchor in anchors:
+            suffix += 1
+            anchor = f'{base}-{suffix}'
+        anchors.add(anchor)
+    return anchors
+
+
+def local_link(root: Path, source: Path, destination: str, anchors: dict[Path, set[str]]) -> None:
+    """Check local files and fragments in the indexed guides and cheat sheets."""
     parsed = urlsplit(destination)
-    if parsed.scheme or parsed.netloc or not parsed.path:
+    if parsed.scheme or parsed.netloc:
         return
     path = unquote(parsed.path)
-    target = root / path.lstrip('/') if path.startswith('/') else source.parent / path
+    target = source
+    if path:
+        target = root / path.lstrip('/') if path.startswith('/') else source.parent / path
     if not target.exists():
         raise ConfigError(f'Broken local link in {source.relative_to(root)}: {destination}')
+    if parsed.fragment:
+        available = anchors.get(target.resolve())
+        if available is not None and unquote(parsed.fragment) not in available:
+            raise ConfigError(f'Broken local fragment in {source.relative_to(root)}: {destination}')
 
 
 def check(root: Path, static=False) -> None:
@@ -85,7 +108,8 @@ def check(root: Path, static=False) -> None:
         path = root / name
         if not path.is_file():
             raise ConfigError(f'Required file missing: {name}')
-        path.read_bytes()  # Readability/I/O errors are failures, not skipped checks.
+        if path.suffix != '.wasm':  # Stream the large artifacts through sha256 below.
+            path.read_bytes()
     pins = load_versions(root)
     locations = plugin_locations((root / 'config.kdl').read_text(encoding='utf-8'))
     expected = sorted(plugin_url(pin) for pin in pins['plugins'])
@@ -106,30 +130,38 @@ def check(root: Path, static=False) -> None:
         if 'Copyright' not in notice or 'Permission is hereby granted, free of charge' not in notice:
             raise ConfigError(f'Missing upstream MIT notice: {pin["name"]}')
         if pin.get('source') == 'bundled':
+            if 'artifact_path' in pin and sha256(root / pin['artifact_path']) != pin['sha256']:
+                raise ConfigError(f'Bundled source artifact checksum mismatch: {pin["artifact_path"]}')
             source_license = root / pin['license_path']
             expected_notice = source_license.read_bytes() + b'\n' + (source_license.parent / 'THIRD_PARTY_LICENSES.txt').read_bytes()
             if (root / 'licenses' / (pin['name'] + '.txt')).read_bytes() != expected_notice:
                 raise ConfigError(f'Bundled build license notices drifted: {pin["name"]}')
-    for path in [root / 'config.kdl', *(root / 'layouts').glob('*.kdl'), *(root / 'themes').glob('*.kdl')]:
+    for path in [*(root / 'layouts').glob('*.kdl'), *(root / 'themes').glob('*.kdl')]:
         parse(path.read_text(encoding='utf-8'))
     layout_files = {path.name for path in (root / 'layouts').glob('*.kdl')}
     for name in sorted(layout_files):
         companion = name[:-9] + '.kdl' if name.endswith('.swap.kdl') else name[:-4] + '.swap.kdl'
         if companion not in layout_files:
             raise ConfigError(f'Layout/swap pair is incomplete: {name} needs {companion}')
+    anchors = {}
+    links = []
     for path in (root / 'cheatsheets').glob('*.html'):
         parser = Tags()
         parser.feed(path.read_text(encoding='utf-8'))
+        parser.close()
         if parser.stack:
             raise ConfigError(f'Unclosed HTML tags in {path}')
-        for destination in parser.links:
-            local_link(root, path, destination)
+        anchors[path.resolve()] = parser.anchors
+        links.extend((path, destination) for destination in parser.links)
     for path in [*root.glob('*.md'), *root.glob('docs/*.md'), *root.glob('plugin-sources/*/*.md'),
                  *root.glob('plugin-sources/*/mpl-sources/*.md')]:
         # Inline links used in this repository; fenced examples are not links.
         text = re.sub(r'(?ms)^```.*?^```[^\n]*$', '', path.read_text(encoding='utf-8'))
+        anchors[path.resolve()] = heading_anchors(text)
         for destination in re.findall(r'\[[^\]\n]*\]\(([^)\n]+)\)', text):
-            local_link(root, path, destination.strip('<>'))
+            links.append((path, destination.strip('<>')))
+    for source, destination in links:
+        local_link(root, source, destination, anchors)
     for path in (root / 'tools').rglob('*.py'):
         ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
     print('Inventory, active KDL pins, checksums, licenses, generated docs, local links, HTML and Python syntax passed.')

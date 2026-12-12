@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise Monocle input and a Multitask pipeline through an isolated Linux zj session."""
+"""Exercise search, task pipelines and quit confirmations in isolated Linux zj sessions."""
 from __future__ import annotations
 
 import json
@@ -25,7 +25,7 @@ ANSI = re.compile(r'\x1b\][^\x07]*?(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]')
 
 class SmokeSession:
     """Drive a real Zellij client through a pseudoterminal with private config, sockets and state."""
-    def __init__(self, directory: Path, executable: str, *, native_quit=False):
+    def __init__(self, directory: Path, executable: str, *, quit_style=None):
         # These imports are Linux-only; importing this helper remains harmless
         # on the other platforms covered by ordinary regression tests.
         import fcntl
@@ -60,9 +60,11 @@ class SmokeSession:
             (ROOT / 'config.kdl').read_text(encoding='utf-8').replace(
                 'show_release_notes true', 'show_release_notes false').replace(
                 'show_startup_tips true', 'show_startup_tips false'), encoding='utf-8')
-        if native_quit:
+        self.quit_style = quit_style
+        layout = 'zjstatus' if quit_style == 'status' else 'minimal'
+        if quit_style:
             (config / '.zellij-config-local.json').write_text(
-                json.dumps({'schema': 1, 'quit_confirmation': 'native'}), encoding='utf-8')
+                json.dumps({'schema': 1, 'quit_confirmation': quit_style, 'layout': layout}), encoding='utf-8')
         self.project = directory / 'project'
         self.project.mkdir()
         (self.project / 'fixture-search.txt').write_text(
@@ -73,7 +75,7 @@ class SmokeSession:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 40, 150, 0, 0))
             launcher = str(ROOT / 'launcher/zj')
             os.execve(launcher, [launcher, '--config-dir', str(config),
-                                '-s', self.name, '-n', 'minimal'], self.environment)
+                                '-s', self.name, '-n', layout], self.environment)
         fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack('HHHH', 40, 150, 0, 0))
 
     def drain(self, duration=0.05):
@@ -174,6 +176,45 @@ class SmokeSession:
                               for pane in self.panes() if pane['is_plugin']),
                   'Monocle did not hide after Escape')
 
+    def run_plugin_quit(self):
+        """The permission key must leave the question open for a separate answer."""
+        if self.quit_style == 'status':
+            self.wait(lambda: 'Allow?' in self.text(), 'zjstatus did not request permissions')
+            # The one-row bar has its own prompt. Focus it before granting permission.
+            self.key(b'\x1b[<0;50;40M')
+            self.key(b'\x1b[<0;50;40m')
+            start = len(self.log)
+            self.key(b'y')
+            self.wait(lambda: 'NORMAL' in self.text(start) and self.name in self.text(start),
+                      'zjstatus did not render the session bar')
+
+        def visible():
+            return any(pane['plugin_url'] == 'confirm-quit' and not pane['is_suppressed']
+                       for pane in self.panes() if pane['is_plugin'])
+
+        for attempt, answer in enumerate([b'n', b'\x1b', b'y']):
+            start = len(self.log)
+            self.key(b'\x0f')
+            self.key(b'q')
+            if attempt == 0:
+                self.wait(lambda: 'Allow?' in self.text(start), 'Quit plugin did not request permissions')
+                start = len(self.log)
+                self.key(b'y')
+            detail = 'n/Esc: cancel' if self.quit_style == 'status' else 'Last client:'
+            self.wait(lambda: 'Quit Zellij?' in self.text(start) and detail in self.text(start) and visible(),
+                      'Quit plugin did not display the question')
+            self.key(answer)
+            if answer != b'y':
+                self.wait(lambda: not visible(), 'Cancelling left the quit dialog open')
+        while self.fd is not None and time.monotonic() < self.deadline:
+            self.drain()
+        if self.fd is not None or 'ERROR IN PLUGIN' in self.text():
+            raise RuntimeError('Confirmed quit did not close the isolated client cleanly')
+        _, status = os.waitpid(self.pid, 0)
+        self.pid = None
+        if status != 0:
+            raise RuntimeError(f'Client failed on confirmed quit (status {status})')
+
     def run_native_quit(self):
         for _ in range(2):
             start = len(self.log)
@@ -223,9 +264,11 @@ def main():
     for pin in load_versions(ROOT)['plugins']:
         verified((ROOT / 'plugins' / pin['asset']).read_bytes(), pin)
     # Keep Unix socket paths comfortably below sockaddr_un's pathname limit.
-    for exercise in [SmokeSession.run_monocle, SmokeSession.run_multitask, SmokeSession.run_native_quit]:
+    for exercise, style in [(SmokeSession.run_monocle, None), (SmokeSession.run_multitask, None),
+                            (SmokeSession.run_plugin_quit, 'popup'), (SmokeSession.run_plugin_quit, 'status'),
+                            (SmokeSession.run_native_quit, 'native')]:
         with tempfile.TemporaryDirectory(prefix='zj-abi-', dir='/tmp') as directory:
-            session = SmokeSession(Path(directory), executable, native_quit=exercise == SmokeSession.run_native_quit)
+            session = SmokeSession(Path(directory), executable, quit_style=style)
             try:
                 session.wait(lambda: any(not pane['is_plugin'] for pane in session.panes()),
                              'The isolated Zellij session did not start')
@@ -235,7 +278,7 @@ def main():
                 raise
             finally:
                 session.close()
-    print('Monocle search, mouse input and dismissal passed. Multitask completed both pipeline steps. Native quit and cancellation passed.')
+    print('Monocle search and mouse input, Multitask pipeline, zjstatus, popup and status quit, and native cancellation passed.')
 
 
 if __name__ == '__main__':

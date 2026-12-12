@@ -2,7 +2,7 @@ Third-party licenses for the bundled confirm-quit build
 
 The adapted plugin source has its own accompanying MIT license. Dependencies
 retain the licenses identified below. This inventory conservatively includes
-all 132 non-development dependency packages reachable from the locked WASM
+all 137 non-development dependency packages reachable from the locked WASM
 build, including build-time packages; it does not assert that every package
 contributes code to the optimized artifact. Full license/notice texts are
 retained below, deduplicating only byte-identical files by their SHA-256.
@@ -744,14 +744,14 @@ yoke-derive 0.8.4
   Source: https://static.crates.io/crates/yoke-derive/yoke-derive-0.8.4.crate
   LICENSE: text SHA-256 f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2
 
-zellij-tile 0.45.1
+zellij-tile 0.46.1
   Declared license: MIT
-  Source: https://static.crates.io/crates/zellij-tile/zellij-tile-0.45.1.crate
+  Source: https://static.crates.io/crates/zellij-tile/zellij-tile-0.46.1.crate
   LICENSE.md: text SHA-256 9aa6c363b18a48eeecbffe13ff390c76ede2c90eb37ba17dfbbaffc42892d87d
 
-zellij-utils 0.45.1
+zellij-utils 0.46.1
   Declared license: MIT
-  Source: https://static.crates.io/crates/zellij-utils/zellij-utils-0.45.1.crate
+  Source: https://static.crates.io/crates/zellij-utils/zellij-utils-0.46.1.crate
   src/vendored/termwiz/LICENSE.md: text SHA-256 ca2543da60e461dd45b81dc2c0093466ce0ea2e0493265a0e782f6851f64f3ef
 
 zerofrom 0.1.8
@@ -784,7 +784,130 @@ zmij 1.0.23
   Source: https://static.crates.io/crates/zmij/zmij-1.0.23.crate
   LICENSE-MIT: text SHA-256 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3
 
+regex-automata 0.4.19
+  Declared license: MIT OR Apache-2.0
+  Source: https://static.crates.io/crates/regex-automata/regex-automata-0.4.19.crate
+  LICENSE-MIT: text SHA-256 6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb
+  LICENSE-APACHE: text SHA-256 a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2
+
+regex-syntax 0.8.12
+  Declared license: MIT OR Apache-2.0
+  Source: https://static.crates.io/crates/regex-syntax/regex-syntax-0.8.12.crate
+  LICENSE-MIT: text SHA-256 6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb
+  LICENSE-APACHE: text SHA-256 a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2
+  src/unicode_tables/LICENSE-UNICODE: text SHA-256 74db5baf44a41b1000312c673544b3374e4198af5605c7f9080a402cec42cfa3
+
+aho-corasick 1.1.5
+  Declared license: Unlicense OR MIT
+  Source: https://static.crates.io/crates/aho-corasick/aho-corasick-1.1.5.crate
+  LICENSE-MIT: text SHA-256 0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f
+  COPYING: text SHA-256 01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f
+  UNLICENSE: text SHA-256 7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c
+
+regex 1.13.2
+  Declared license: MIT OR Apache-2.0
+  Source: https://static.crates.io/crates/regex/regex-1.13.2.crate
+  LICENSE-MIT: text SHA-256 6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb
+  LICENSE-APACHE: text SHA-256 a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2
+
+unicode-segmentation 1.13.3
+  Declared license: MIT OR Apache-2.0
+  Source: https://static.crates.io/crates/unicode-segmentation/unicode-segmentation-1.13.3.crate
+  LICENSE-MIT: text SHA-256 7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0
+  LICENSE-APACHE: text SHA-256 a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2
+
 Full license and notice texts
+
+========================================================================
+Text SHA-256 7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c
+========================================================================
+This is free and unencumbered software released into the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or
+distribute this software, either in source code form or as a compiled
+binary, for any purpose, commercial or non-commercial, and by any
+means.
+
+In jurisdictions that recognize copyright laws, the author or authors
+of this software dedicate any and all copyright interest in the
+software to the public domain. We make this dedication for the benefit
+of the public at large and to the detriment of our heirs and
+successors. We intend this dedication to be an overt act of
+relinquishment in perpetuity of all present and future rights to this
+software under copyright law.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+For more information, please refer to <http://unlicense.org/>
+
+
+========================================================================
+Text SHA-256 74db5baf44a41b1000312c673544b3374e4198af5605c7f9080a402cec42cfa3
+========================================================================
+UNICODE, INC. LICENSE AGREEMENT - DATA FILES AND SOFTWARE
+
+Unicode Data Files include all data files under the directories
+http://www.unicode.org/Public/, http://www.unicode.org/reports/,
+http://www.unicode.org/cldr/data/, http://source.icu-project.org/repos/icu/, and
+http://www.unicode.org/utility/trac/browser/.
+
+Unicode Data Files do not include PDF online code charts under the
+directory http://www.unicode.org/Public/.
+
+Software includes any source code published in the Unicode Standard
+or under the directories
+http://www.unicode.org/Public/, http://www.unicode.org/reports/,
+http://www.unicode.org/cldr/data/, http://source.icu-project.org/repos/icu/, and
+http://www.unicode.org/utility/trac/browser/.
+
+NOTICE TO USER: Carefully read the following legal agreement.
+BY DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING UNICODE INC.'S
+DATA FILES ("DATA FILES"), AND/OR SOFTWARE ("SOFTWARE"),
+YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT.
+IF YOU DO NOT AGREE, DO NOT DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE
+THE DATA FILES OR SOFTWARE.
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2018 Unicode, Inc. All rights reserved.
+Distributed under the Terms of Use in http://www.unicode.org/copyright.html.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Unicode data files and any associated documentation
+(the "Data Files") or Unicode software and any associated documentation
+(the "Software") to deal in the Data Files or Software
+without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, and/or sell copies of
+the Data Files or Software, and to permit persons to whom the Data Files
+or Software are furnished to do so, provided that either
+(a) this copyright and permission notice appear with all copies
+of the Data Files or Software, or
+(b) this copyright and permission notice appear in associated
+Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT OF THIRD PARTY RIGHTS.
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS
+NOTICE BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL
+DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE,
+DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THE DATA FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder
+shall not be used in advertising or otherwise to promote the sale,
+use or other dealings in these Data Files or Software without prior
+written authorization of the copyright holder.
+
 
 ========================================================================
 Text SHA-256 01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f

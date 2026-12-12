@@ -7,7 +7,7 @@ publish = false
 license = "MIT"
 
 [dependencies]
-zellij-tile = "=0.45.1"
+zellij-tile = "=0.46.1"
 
 [profile.release]
 opt-level = "z"

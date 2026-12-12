@@ -17,7 +17,12 @@ try again. The [version list](../VERSIONS.md) gives the Zellij release used here
 
 The clone becomes your active configuration. On Linux and macOS it lives in
 `~/.config/zellij`. On Windows it lives in `%APPDATA%\Zellij\config`.
-**If that folder already contains files, move it to a backup location first.**
+If you already cloned this repository there, keep your checkout and skip the
+clone command. In PowerShell you can check it from any directory with
+`& "$env:APPDATA\Zellij\config\launcher\zj.cmd" doctor`. The source config
+should be `%APPDATA%\Zellij\config\config.kdl`.
+
+**If that folder contains a different config, back it up before cloning.**
 To keep an existing config active and try this one elsewhere, follow the
 [custom directory instructions](INSTALLATION_OPTIONS.md#custom-config-directory).
 

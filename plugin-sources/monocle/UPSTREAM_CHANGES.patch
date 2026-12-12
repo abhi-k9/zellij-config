@@ -1,16 +1,24 @@
 diff --git a/Cargo.toml b/Cargo.toml
-index 2692c8c..5eff116 100644
+index 2692c8c..050d90a 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -5,7 +5,7 @@ authors = ["Aram Drevekenin <aram@poor.dev>"]
+@@ -5,10 +5,15 @@ authors = ["Aram Drevekenin <aram@poor.dev>"]
  edition = "2018"
  
  [dependencies]
 -zellij-tile = "0.41.2"
-+zellij-tile = "=0.45.1"
++zellij-tile = "=0.46.1"
  ignore = "0.4.23"
  fuzzy-matcher = "0.3.7"
  serde = { version = "1.0", features = ["derive"] }
+ serde_json = "1.0"
+ unicode-width = "0.2.0"
+ strip-ansi-escapes = "0.2.0"
++
++[profile.release]
++lto = true
++codegen-units = 1
++strip = true
 diff --git a/src/main.rs b/src/main.rs
 index bf5b11e..884cd2d 100644
 --- a/src/main.rs
@@ -27,3 +35,36 @@ index bf5b11e..884cd2d 100644
                  } else {
                      open_file(FileToOpen::new(PathBuf::from(path)), ctx);
                  }
+diff --git a/src/ui/controls_line.rs b/src/ui/controls_line.rs
+index 01f0728..92a79a9 100644
+--- a/src/ui/controls_line.rs
++++ b/src/ui/controls_line.rs
+@@ -60,28 +60,6 @@ impl ControlsLine {
+             format!("")
+         }
+     }
+-    pub fn render_empty_line(&self, max_width: usize) -> String {
+-        let loading_animation =
+-            LoadingAnimation::new(&self.scanning_indication, self.animation_offset);
+-        let mut to_render = String::new();
+-        if max_width >= loading_animation.full_len() {
+-            to_render.push_str(
+-                &self.render_padding(max_width.saturating_sub(loading_animation.full_len())),
+-            );
+-            to_render.push_str(&loading_animation.render_full_length());
+-        } else if max_width >= loading_animation.mid_len() {
+-            to_render.push_str(
+-                &self.render_padding(max_width.saturating_sub(loading_animation.mid_len())),
+-            );
+-            to_render.push_str(&loading_animation.render_mid_length());
+-        } else if max_width >= loading_animation.short_len() {
+-            to_render.push_str(
+-                &self.render_padding(max_width.saturating_sub(loading_animation.short_len())),
+-            );
+-            to_render.push_str(&loading_animation.render_short_length());
+-        }
+-        to_render
+-    }
+     fn render_padding(&self, padding: usize) -> String {
+         // TODO: color whole line
+         format!("{}\u{1b}[{}C", color_line_to_end(GRAY_LIGHT), padding)
