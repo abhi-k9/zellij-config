@@ -274,7 +274,7 @@ See [behavior, permissions and rebuilding](QUIT_CONFIRMATION.md).
 
 ### Close several panes together
 
-Zellij 0.45.1 includes visual pane selection and group actions. Mark the focused
+Zellij 0.46.1 includes visual pane selection and group actions. Mark the focused
 pane with `Alt+p`, move focus with `Alt+arrows`, and repeat to mark others.
 Alternatively, `Alt+left-click` toggles a pane's selection, or `Alt+left-drag`
 adds panes. Mouse selection needs the default `advanced_mouse_actions` enabled
@@ -323,13 +323,15 @@ Record the terminal host, actual Zellij version, and whether the executable is
 native Windows or runs inside WSL when comparing results. WSL uses its Linux
 executable, config paths and Unix launcher. Upstream has a similar
 [Windows Ctrl-key report](https://github.com/zellij-org/zellij/issues/5017);
-the [0.45.1 Windows input implementation](https://github.com/zellij-org/zellij/blob/v0.45.1/zellij-client/src/os_input_output_windows.rs#L12-L34)
-shows the platform-specific detection used for its input path.
+the [0.46.1 Windows input implementation](https://github.com/zellij-org/zellij/blob/v0.46.1/zellij-client/src/os_input_output_windows.rs#L12-L34)
+selects raw terminal input when either `WT_SESSION` or `TERM` is set. Windows
+Terminal sets `WT_SESSION` automatically.
 
 ## Plugins and permissions
 
 The four managed aliases are `zjstatus`, `monocle`, `multitask` and `confirm-quit`.
-`zjstatus` and `multitask` use upstream releases. Monocle uses the 0.45.1 plugin SDK, and `confirm-quit` is an adapted quit dialog. Versions,
+`zjstatus` and `multitask` use upstream releases. The repository builds Monocle
+and the adapted quit dialog with the Zellij 0.46.1 SDK. Versions,
 source commits, URLs and hashes are listed in
 [VERSIONS.md](../VERSIONS.md). They load on demand rather than in a background
 `load_plugins` block.
@@ -357,8 +359,10 @@ still shows `ERROR IN PLUGIN` when moving the pointer into Monocle, start a fres
 session after updating. See [Monocle troubleshooting](TROUBLESHOOTING.md#monocle-payload-error)
 for the source change and validation limits.
 
-The optional zjstatus layout uses state access for its bar. Its one-row permission
-prompt can be truncated: click the bar to focus it before responding. Set
+The pinned zjstatus build requests `ReadApplicationState`, `ChangeApplicationState`
+and `RunCommands` even when the Git widget is disabled. Grant these only if you
+trust the plugin. The one-row prompt can be truncated. Click the bar to focus it
+before responding, or use the default layout to keep the built-in bar. Set
 `pane_frames false` or toggle frames for that session with `Ctrl+p`, then `z` to
 avoid competing frame management. The clock defaults to UTC. Use
 `configure --timezone Europe/Paris` for another IANA timezone; see the

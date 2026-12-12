@@ -30,7 +30,7 @@ the original bar intact. See the [confirmation and build guide](QUIT_CONFIRMATIO
 
 Monocle's published v0.100.2 binary was later reproduced crashing on newer mouse
 payloads from Zellij 0.45.1. The repository now builds that plugin against the
-0.45.1 SDK, with source, dependency lock, notices and artifact hash retained.
+0.46.1 SDK, with source, dependency lock, notices and artifact hash retained.
 The [troubleshooting guide](TROUBLESHOOTING.md) also distinguishes terminal-query
 replies leaking into Fish from the smaller-client sizing rule after nesting;
 neither is addressed by adding layout padding or changing unrelated protocols.
@@ -163,7 +163,7 @@ interactive checks. Parser success alone does not establish those behaviors.
 
 Automatic bundled fallback requires the shared `zj` launcher, either checked in
 or installed as a helper copy. The
-[native loader](https://github.com/zellij-org/zellij/blob/v0.45.1/zellij-server/src/plugins/wasm_bridge.rs)
+[native loader](https://github.com/zellij-org/zellij/blob/v0.46.1/zellij-server/src/plugins/wasm_bridge.rs)
 does not provide an HTTPS-to-bundled-file fallback. Launcher sessions use an
 immutable startup config snapshot: source edits apply to a new session rather
 than being watched live. With preferences, named layout generations are retained

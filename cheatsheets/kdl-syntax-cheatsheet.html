@@ -128,7 +128,7 @@
       <tr><td><span class="k-bool">true</span> &nbsp; <span class="k-bool">false</span></td><td>booleans <span class="badge active">zellij v1 style</span></td></tr>
       <tr><td><span class="k-bool">null</span></td><td>the null value (rare in zellij)</td></tr>
     </table>
-    <div class="lead" style="border-top:1px solid var(--overlay)"><strong style="color:var(--red)">Watch out — KDL v2:</strong> the newer KDL 2.0 spec writes these as <code>#true</code> / <code>#false</code> / <code>#null</code> and raw strings as <code>#"..."#</code>. Zellij 0.45.1 does <strong>not</strong> accept them — its config and layout parser is <strong>KDL v1 only</strong>, and v2 syntax is a parse error (verified; even with a <code>kdl-version 2</code> marker). Write bare <code>true</code>/<code>false</code> and <code>r"…"</code> raw strings.</div>
+    <div class="lead" style="border-top:1px solid var(--overlay)"><strong style="color:var(--red)">Watch out — KDL v2:</strong> the newer KDL 2.0 spec writes these as <code>#true</code> / <code>#false</code> / <code>#null</code> and raw strings as <code>#"..."#</code>. Zellij 0.46.1 does <strong>not</strong> accept them — its config and layout parser is <strong>KDL v1 only</strong>, and v2 syntax is a parse error (verified; even with a <code>kdl-version 2</code> marker). Write bare <code>true</code>/<code>false</code> and <code>r"…"</code> raw strings.</div>
   </div>
 
   <!-- ═══════════════════════ COMMENTS ═══════════════════════ -->
@@ -139,7 +139,7 @@
       <tr><td><span class="k-com">/* block */</span></td><td>spans multiple lines</td></tr>
       <tr><td><span class="k-dash">/-</span> <span class="k-node">node</span></td><td><strong>slashdash</strong>: disable the <em>next whole thing</em></td></tr>
     </table>
-    <div class="lead"><strong>Slashdash <span class="k-dash">/-</span></strong> comments out the next node, value, property, or entire <code>{ }</code> block — structure-aware, no matching <code>*/</code> to chase. Zellij 0.45.1 accepts it in config and layouts: <code>layout { /- pane; pane; }</code> disables the first pane. The disabled fragment still needs valid KDL structure; use <code>//</code> for free-form notes.</div>
+    <div class="lead"><strong>Slashdash <span class="k-dash">/-</span></strong> comments out the next node, value, property, or entire <code>{ }</code> block — structure-aware, no matching <code>*/</code> to chase. Zellij 0.46.1 accepts it in config and layouts: <code>layout { /- pane; pane; }</code> disables the first pane. The disabled fragment still needs valid KDL structure; use <code>//</code> for free-form notes.</div>
     <table>
       <tr class="divider"><td colspan="2">Disable without deleting (in config.kdl)</td></tr>
       <tr><td colspan="2"><pre><span class="k-dash">/-</span><span class="k-node">scroll_buffer_size</span> <span class="k-num">50000</span>   <span class="k-com">// this option off (uses default)</span>
@@ -175,7 +175,7 @@
     <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>Structure &amp; Tokens</h2></div>
     <table>
       <tr><td><span class="k-punc">{ }</span></td><td>children block — indent is cosmetic, braces are real</td></tr>
-      <tr><td><span class="k-punc">;</span></td><td>ends a node; lets several share one line. <strong style="color:var(--red)">⚠ zellij:</strong> on one line a <code>}</code> does <em>not</em> end a node — end <strong>every</strong> node with <code>;</code>, including the last one and each closed block: <code>ui { pane_frames { rounded_corners true; }; }</code>. Without them the file (config <em>or</em> layout) fails to load. Across lines, newlines do this job — no <code>;</code> needed. (verified on 0.45.1)</td></tr>
+      <tr><td><span class="k-punc">;</span></td><td>ends a node; lets several share one line. <strong style="color:var(--red)">⚠ zellij:</strong> on one line a <code>}</code> does <em>not</em> end a node — end <strong>every</strong> node with <code>;</code>, including the last one and each closed block: <code>ui { pane_frames { rounded_corners true; }; }</code>. Without them the file (config <em>or</em> layout) fails to load. Across lines, newlines do this job — no <code>;</code> needed. (verified on 0.46.1)</td></tr>
       <tr><td><span class="k-punc">\</span></td><td>line continuation — wrap a long node</td></tr>
       <tr><td><span class="k-node">bare-ident</span></td><td>names/keys need no quotes if plain</td></tr>
     </table>
@@ -196,7 +196,7 @@
         <td style="width:50%;vertical-align:top;padding:8px 12px">
           <table>
             <tr><td><span class="badge warn">silent</span></td><td>Unknown top-level option names can be <strong>ignored without error</strong>. <code>serialize_pane_veiwport true</code> (note the typo) does nothing; layout/action/plugin parsing has its own rules and may reject unknown nodes.</td></tr>
-            <tr><td><span class="badge warn">v1</span></td><td>Write <code>true</code>/<code>false</code>, not <code>#true</code>. Copy-pasting v2 KDL from the web makes the whole file fail to parse on 0.45.1.</td></tr>
+            <tr><td><span class="badge warn">v1</span></td><td>Write <code>true</code>/<code>false</code>, not <code>#true</code>. Copy-pasting v2 KDL from the web makes the whole file fail to parse on 0.46.1.</td></tr>
             <tr><td><span class="badge warn">;</span></td><td>On <strong>one line</strong>, a closing <code>}</code> doesn't end a node — write <code>{ floating true; }</code>, not <code class="bad">{ floating true }</code>, and put <code>;</code> after each closed block too (<code>…}; }</code>). Otherwise the file won't load. Multi-line blocks need none.</td></tr>
             <tr><td><span class="badge active">live</span></td><td>Plain Zellij watches its loaded config, but some options require restart. The <code>zj</code> launcher loads a private snapshot: source/local JSON edits require a new session; reattaching an existing session keeps its snapshot.</td></tr>
           </table>
@@ -230,8 +230,8 @@
 </div><!-- .grid -->
 
 <footer>
-  <span>Printable API reference snapshot: Zellij 0.45.1. Current selected pins and explicit upgrades: VERSIONS.md.</span>
-  <span>KDL 1.0 dialect (zellij 0.45.1 reads v1 only — v2 syntax fails to parse) &nbsp;·&nbsp; spec: <code>kdl.dev</code></span>
+  <span>Printable API reference snapshot: Zellij 0.46.1. Current selected pins and explicit upgrades: VERSIONS.md.</span>
+  <span>KDL 1.0 dialect (zellij 0.46.1 reads v1 only — v2 syntax fails to parse) &nbsp;·&nbsp; spec: <code>kdl.dev</code></span>
   <span>Plain Zellij watches loaded config &nbsp;·&nbsp; new zj sessions render snapshots &nbsp;·&nbsp; Catppuccin Mocha</span>
 </footer>
 

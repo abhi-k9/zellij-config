@@ -23,9 +23,9 @@
     {
       "name": "monocle",
       "repository": "abhi-k9/zellij-config",
-      "tag": "074344acbf337369bf7b92c00f156e1395f67c45",
+      "tag": "7691510b995ca4374a74dc8d2f92f8ce3b72977d",
       "asset": "monocle.wasm",
-      "sha256": "536a4780ebaf1c47c3847cee1f4c88aea25882063631aaa3f26447bbdd372357",
+      "sha256": "1480f38f54cde3275d88abaab3137400cb816b13bd44f94c63d7e4eeebc148c6",
       "license": "MIT",
       "license_path": "plugin-sources/monocle/LICENSE.md",
       "source": "bundled",
@@ -44,10 +44,10 @@
       "name": "confirm-quit",
       "source": "bundled",
       "repository": "abhi-k9/zellij-config",
-      "tag": "b31a9838b1de7fd0e5b090c4d0bae486e1b2c8b9",
+      "tag": "7691510b995ca4374a74dc8d2f92f8ce3b72977d",
       "artifact_path": "plugin-sources/confirm-quit/confirm-quit.wasm",
       "asset": "confirm-quit.wasm",
-      "sha256": "abe8ede8b75ef9abaa032fdc24d1e430a19cb09f975b49d833c3753b770c5041",
+      "sha256": "9a8d2b03e9d18d2ee41a814e61bcb69499e9550fd22279ef6e6e84f764395c60",
       "license": "MIT",
       "license_path": "plugin-sources/confirm-quit/LICENSE"
     }

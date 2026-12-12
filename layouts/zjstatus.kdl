@@ -13,14 +13,14 @@
 //              pane_frames is explicitly set. On Windows use python / zj.cmd.
 //
 //  ⚠ FIRST RUN — GRANT PERMISSION. On first launch zjstatus asks to allow
-//  ReadApplicationState and ChangeApplicationState, shown as a prompt
+//  ReadApplicationState, ChangeApplicationState and RunCommands, even with
+//  the Git widget disabled. Only approve a build you trust. The prompt is
 //  IN the one-row bar — so it looks truncated, e.g. just `…Allow? (y/n)` or even
 //  only `/n)`. Pressing y from your shell won't work (the keystroke goes to the
 //  shell). CLICK on the status bar to focus it (mouse_mode is on), then press y.
 //  The bar renders after the required grants. A changed plugin location can
 //  prompt again when pinned bytes or runtime paths change. The optional local
-//  git_status setting additionally needs git on PATH and RunCommands permission;
-//  it is disabled by default.
+//  git_status setting additionally needs git on PATH.
 //
 //  ⚠ FRAMES — zjstatus manages pane frames itself (hide_frame_for_single_pane),
 //  and its docs require pane_frames OFF globally or zellij and zjstatus fight over

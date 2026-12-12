@@ -16,6 +16,14 @@ as freshly repeated by each documentation review.
 
 ---
 
+## Unreleased — plugins for Zellij 0.46.1
+
+- Rebuild Monocle and confirm-quit with the matching 0.46.1 SDK and refresh
+  their dependency locks, notices and artifact pins.
+- Exercise first-use permission, repeated cancellation and affirmative quit
+  in isolated Linux sessions for both popup and status styles.
+- Refresh the Windows input, keyboard preset and theme guidance for 0.46.1.
+
 ## Unreleased — launcher and recovery checks
 
 - Reuse a single parse of the source config during launch preparation. Apply

@@ -139,9 +139,9 @@ python tools/manage.py configure --config-dir . --layout zjstatus --timezone UTC
 ```
 
 This saves gitignored `.zellij-config-local.json` and coordinates pane frames
-for zjstatus. If its permission prompt is truncated, click the bar to focus it
-before responding; grant only the permissions needed for your chosen features.
-The Git widget stays off by default.
+for zjstatus. Click the bar to focus its one-line permission prompt. The
+plugin asks for `RunCommands` even with the Git widget off by default. If
+you prefer to avoid that permission, keep the built-in bar in the default layout.
 
 Preferences apply through `zj` to **new sessions**. Reattaching keeps the existing
 session's settings, and plain `zellij` ignores the local JSON. This command

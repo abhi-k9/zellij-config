@@ -189,13 +189,11 @@ enable. The shared config does not install or auto-select those applications.
 The `theme` preference selects Zellij's theme. The optional zjstatus layout keeps
 its own Mocha palette; changing the Zellij theme does not recolor that palette.
 
-At the portability review, zjstatus `v0.25.0`, Monocle `v0.100.2` and multitask
-`v0.45.1` matched the published stable releases and freshly downloaded bytes.
-That historical result established artifact identity, not every interactive
-plugin's compatibility. Monocle's published binary later reproduced a mouse
-payload crash on Zellij 0.45.1; the current inventory uses a source build against
-that SDK. `monocle` and `confirm-quit` require reviewed rebuilds, while the version
-updater checks the two upstream release plugins. See [current pins](../VERSIONS.md)
+The release updater checks zjstatus and Multitask. Monocle's published
+`v0.100.2` binary crashed on newer mouse events, so this repository builds
+Monocle and the adapted quit dialog with the Zellij 0.46.1 SDK. Changing the
+host pin leaves those two builds unchanged. Rebuild them explicitly when
+updating the SDK. See [current pins](../VERSIONS.md)
 and [Monocle troubleshooting](TROUBLESHOOTING.md#monocle-payload-error).
 
 ## Migration and validation checklist

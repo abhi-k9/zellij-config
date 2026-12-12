@@ -33,7 +33,7 @@ published artifact is used across platforms.
 
 [Upstream PR #20](https://github.com/imsnif/monocle/pull/20) identifies this API
 mismatch and updates the SDK and affected file-opening calls. This repository
-ships a compatible source build using the exact Zellij 0.45.1 SDK and the two
+ships a compatible source build using the exact Zellij 0.46.1 SDK and the two
 required file-opening-call changes. Its refreshed dependency lock also avoids
 the upstream lock's affected `crossbeam-channel` 0.5.14. The
 [source and build instructions](../plugin-sources/monocle/README.md) identify the
@@ -125,7 +125,10 @@ and the [session-manager shortcut](https://github.com/zellij-org/zellij/blob/v0.
 On Linux, `python3 tools/smoke_plugin_compatibility.py` exercises the compatible
 Monocle through the offline launcher, including mouse events and real search
 results. It also grants Multitask permission in the disposable session and checks
-the output of a two-step task. CI runs this separately from parser and checksum checks.
+the output of a two-step task. Separate sessions exercise first-use permission,
+`n`, `Esc` and affirmative quit with the popup over the compact bar and the
+one-line prompt over a live zjstatus bar. The test also cancels Zellij's native
+dialog. CI runs these tests separately from parser and checksum checks.
 
 The old Monocle mouse crash and nested-client geometry were reproduced with the
 0.45.1 binary in disposable Linux PTY sessions. Injecting an OSC 11 reply into

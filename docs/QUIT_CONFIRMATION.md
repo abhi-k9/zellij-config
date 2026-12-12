@@ -91,7 +91,7 @@ serialization.
 [qdelettre/zellij-confirm at 9d15b816523b92d98bcff0d921030ff26a044abf](https://github.com/qdelettre/zellij-confirm/tree/9d15b816523b92d98bcff0d921030ff26a044abf),
 with the original MIT notice preserved. Its auditable source and build inputs
 live in [plugin-sources/confirm-quit](../plugin-sources/confirm-quit/README.md).
-It uses the exact `zellij-tile` 0.45.1 SDK, locked Cargo dependencies, Rust 1.95.0
+It uses the exact `zellij-tile` 0.46.1 SDK, locked Cargo dependencies, Rust 1.95.0
 and the `wasm32-wasip1` target. Rust is needed only for rebuilding, not for use.
 
 The dialog's own source is MIT-licensed; its dependencies retain their separate
