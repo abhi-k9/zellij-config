@@ -44,7 +44,7 @@ On Windows use `python build.py`. The helper runs
 `cargo build --locked --release --target wasm32-wasip1` with project and Cargo
 cache paths normalized through `CARGO_ENCODED_RUSTFLAGS`, then prints the WASM's
 SHA-256. It preserves proxy and CA settings. `Cargo.lock` pins registry sources
-and checksums; `Cargo.toml` pins `zellij-tile` exactly to 0.45.1.
+and checksums. `Cargo.toml` pins `zellij-tile` exactly to 0.46.1.
 An explicit `--target-dir` keeps build output in this directory's `target/`
 even when the environment or a global Cargo configuration selects another path.
 

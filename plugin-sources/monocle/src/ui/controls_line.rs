@@ -60,28 +60,6 @@ impl ControlsLine {
             format!("")
         }
     }
-    pub fn render_empty_line(&self, max_width: usize) -> String {
-        let loading_animation =
-            LoadingAnimation::new(&self.scanning_indication, self.animation_offset);
-        let mut to_render = String::new();
-        if max_width >= loading_animation.full_len() {
-            to_render.push_str(
-                &self.render_padding(max_width.saturating_sub(loading_animation.full_len())),
-            );
-            to_render.push_str(&loading_animation.render_full_length());
-        } else if max_width >= loading_animation.mid_len() {
-            to_render.push_str(
-                &self.render_padding(max_width.saturating_sub(loading_animation.mid_len())),
-            );
-            to_render.push_str(&loading_animation.render_mid_length());
-        } else if max_width >= loading_animation.short_len() {
-            to_render.push_str(
-                &self.render_padding(max_width.saturating_sub(loading_animation.short_len())),
-            );
-            to_render.push_str(&loading_animation.render_short_length());
-        }
-        to_render
-    }
     fn render_padding(&self, padding: usize) -> String {
         // TODO: color whole line
         format!("{}\u{1b}[{}C", color_line_to_end(GRAY_LIGHT), padding)
