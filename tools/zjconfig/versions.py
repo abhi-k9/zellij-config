@@ -11,7 +11,7 @@ import zipfile
 from urllib.parse import quote
 
 from .common import ConfigError, FileLock, atomic_write, fetch_bytes, github_release, json_bytes, load_versions, plugin_url
-from .kdl import plugin_locations, replace_plugin_locations
+from .kdl import ConfigDocument
 
 
 def checksums(pins: dict) -> bytes:
@@ -70,7 +70,10 @@ def documentation(pins: dict) -> bytes:
 
 
 def release_asset(release: dict, name: str) -> dict:
-    found = [asset for asset in release['assets'] if asset['name'] == name]
+    assets = release.get('assets')
+    if not isinstance(assets, list) or not all(isinstance(asset, dict) for asset in assets):
+        raise ConfigError(f'Invalid release asset list for {name}')
+    found = [asset for asset in assets if asset.get('name') == name]
     if len(found) != 1:
         raise ConfigError(f'Release must contain exactly one {name} asset')
     return found[0]
@@ -85,12 +88,14 @@ def published_digest(asset: dict, override: str | None = None) -> str:
         if digest and digest != 'sha256:' + override:
             raise ConfigError('Supplied checksum disagrees with the published digest')
         return override
-    if not re.fullmatch(r'sha256:[0-9a-f]{64}', digest):
+    if not isinstance(digest, str) or not re.fullmatch(r'sha256:[0-9a-f]{64}', digest):
         raise ConfigError('Upstream has no published SHA-256; supply a trusted --sha256 NAME=HEX value')
     return digest[7:]
 
 
 def verified_asset(asset: dict, expected: str) -> bytes:
+    if not isinstance(asset.get('browser_download_url'), str):
+        raise ConfigError(f'Invalid download URL for {asset["name"]}')
     data = fetch_bytes(asset['browser_download_url'])
     if hashlib.sha256(data).hexdigest() != expected:
         raise ConfigError(f'Checksum mismatch for {asset["name"]}')
@@ -148,20 +153,24 @@ def update(root: Path, selections: dict[str, str], zellij_tag: str | None,
         changes: dict[Path, bytes] = {}
         config = root / 'config.kdl'
         original_config = config.read_bytes()
-        text = original_config.decode('utf-8')
-        if plugin_locations(text) != sorted(plugin_url(pin) for pin in pins['plugins']):
+        document = ConfigDocument(original_config.decode('utf-8'))
+        if document.locations != sorted(plugin_url(pin) for pin in pins['plugins']):
             raise ConfigError('Source config pins differ from versions.json; reconcile them before updating')
+        replacements = {}
         for plugin in pins['plugins']:
             if plugin['name'] not in selections:
                 continue
             release = github_release(plugin['repository'], selections[plugin['name']])
             tag = release['tag_name']
+            asset = release_asset(release, plugin['asset'])
+            override = overrides.get(plugin['name'])
             if tag == plugin['tag']:
+                if (override or asset.get('digest')) and published_digest(asset, override) != plugin['sha256']:
+                    raise ConfigError(f'Checksum changed for pinned {plugin["name"]} {tag}; review the release')
                 print(f'{plugin["name"]}: already pinned to {tag}')
                 continue
             old_url = plugin_url(plugin)
-            asset = release_asset(release, plugin['asset'])
-            digest = published_digest(asset, overrides.get(plugin['name']))
+            digest = published_digest(asset, override)
             data = verified_asset(asset, digest)
             if not data.startswith(b'\0asm\x01\0\0\0'):
                 raise ConfigError('Downloaded plugin is not WebAssembly v1')
@@ -171,15 +180,19 @@ def update(root: Path, selections: dict[str, str], zellij_tag: str | None,
             if license_terms(notice) != license_terms(previous_notice.read_bytes()):
                 raise ConfigError(f'Review the changed license for {plugin["name"]} before updating')
             plugin['tag'], plugin['sha256'] = tag, digest
-            text = replace_plugin_locations(text, {old_url: plugin_url(plugin)})
+            replacements[old_url] = plugin_url(plugin)
             changes[root / 'plugins' / plugin['asset']] = data
             changes[root / 'licenses' / (plugin['name'] + '.txt')] = notice
+        text = document.replace_locations(replacements)
         if zellij_tag:
             release = github_release('zellij-org/zellij', zellij_tag)
             old_tag = pins['zellij']['tag']
             pins['zellij']['tag'] = release['tag_name']
-            for name in pins['zellij']['assets']:
-                pins['zellij']['assets'][name] = published_digest(release_asset(release, name))
+            for name, previous in pins['zellij']['assets'].items():
+                digest = published_digest(release_asset(release, name))
+                if old_tag == release['tag_name'] and digest != previous:
+                    raise ConfigError(f'Checksum changed for pinned {name} {old_tag}; review the release')
+                pins['zellij']['assets'][name] = digest
             text = text.replace('targeting ' + old_tag, 'targeting ' + release['tag_name'])
         if json_bytes(pins) == original:
             print('All selected pins are already current; no files changed.')

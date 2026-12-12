@@ -5,8 +5,9 @@ RealBinaryTests separately exercise the installed binary without opening a TUI.
 """
 from __future__ import annotations
 
-import hashlib
 import base64
+import hashlib
+import http.client
 import io
 import json
 import os
@@ -24,7 +25,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from zjconfig import check, cli, common, install, kdl, launcher, plugin_files, runtime, versions
+from zjconfig import check, cli, common, install, kdl, launcher, plugin_files, preferences, runtime, versions
 
 
 class Workspace(unittest.TestCase):
@@ -116,6 +117,17 @@ class InstallerTests(Workspace):
         with self.assertRaisesRegex(common.ConfigError, 'Snapshot plugin checksum'):
             self.setup_config(restore=True)
         self.assertEqual((self.target / 'config.kdl').read_bytes(), active)
+
+    def test_restore_rejects_redirected_snapshot_ledger(self):
+        self.setup_config()
+        self.setup_config()
+        ledger = install.snapshots(self.target)[-1][3] / '.zellij-config-versions.json'
+        ledger.unlink()
+        self.link(ledger, ROOT / 'versions.json')
+        (self.target / 'active').touch()
+        with self.assertRaisesRegex(common.ConfigError, 'Unsafe deployment ledger'):
+            self.setup_config(restore=True)
+        self.assertTrue((self.target / 'active').is_file())
         self.assertFalse(list(self.base.glob('config.stage-*')))
 
     def test_file_symlink_never_overwrites_dotfiles(self):
@@ -342,13 +354,18 @@ class InstallerTests(Workspace):
 
 
 class KDLTests(unittest.TestCase):
+    def test_edits_keep_original_offsets_and_reject_conflicts(self):
+        self.assertEqual(kdl.apply_edits('abcde', [(3, 4, 'D'), (0, 1, 'aa')]), 'aabcDe')
+        with self.assertRaisesRegex(common.ConfigError, 'overlapping'):
+            kdl.apply_edits('abcde', [(2, 5, 'x'), (1, 3, 'y')])
+
     def test_replace_only_active_locations_including_raw_and_escaped_values(self):
         text = ('// "https://example.com/a"\nplugins {\n'
                 '  /- dead location="https://example.com/a"\n'
                 '  active location=r#"https://example.com/a"#\n'
                 '  escaped location="https:\\/\\/example.com/a"\n}\n')
         target = 'file:/path with "quote"/雪.wasm'
-        changed = kdl.replace_plugin_locations(text, {'https://example.com/a': target})
+        changed = kdl.ConfigDocument(text).replace_locations({'https://example.com/a': target})
         self.assertEqual(kdl.plugin_locations(changed), [target])
         self.assertIn('/- dead location="https://example.com/a"', changed)
         self.assertTrue(changed.startswith('// "https://example.com/a"'))
@@ -554,6 +571,52 @@ class RuntimeTests(Workspace):
         file = Path(args[1])
         return args, file, kdl.plugin_locations(file.read_text(encoding='utf-8'))
 
+    def test_deployment_uses_its_own_pins_and_preserves_unrelated_versions_file(self):
+        self.old()
+        unrelated = self.target / 'versions.json'
+        unrelated.write_bytes(b'{"other": "application"}')
+        self.setup_config()
+        config = self.target / 'config.kdl'
+        _, generated, locations = self.prepare(config, offline=True)
+        pins = common.load_versions(ROOT)['plugins']
+        self.assertEqual(set(locations), {
+            'file:' + (generated.parent / (pin['sha256'] + '.bundled.wasm')).as_posix()
+            for pin in pins})
+        self.assertEqual(launcher.locations(config), sorted(common.plugin_url(pin) for pin in pins))
+        self.assertEqual(unrelated.read_bytes(), b'{"other": "application"}')
+
+    def test_manifest_switch_during_download_requires_retry(self):
+        root, config, _, data = self.managed()
+
+        def deploy(*args, **kwargs):
+            shutil.copy2(root / 'versions.json', root / '.zellij-config-versions.json')
+            return data
+
+        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=deploy), \
+                self.assertRaisesRegex(common.ConfigError, 'changed during plugin preparation'):
+            self.prepare(config)
+        self.assertFalse(list((self.base / 'state').rglob('*.kdl')))
+
+    def test_interrupted_http_response_falls_back_to_verified_bundle(self):
+        _, config, pin, data = self.managed()
+        with mock.patch.object(common.urllib.request, 'build_opener') as builder:
+            response = builder.return_value.open.return_value.__enter__.return_value
+            response.read.side_effect = http.client.IncompleteRead(b'partial')
+            _, generated, _ = self.prepare(config)
+        self.assertEqual((generated.parent / (pin['sha256'] + '.bundled.wasm')).read_bytes(), data)
+
+    def test_preference_recheck_enforces_size_limit_after_download(self):
+        root, config, _, data = self.managed()
+
+        def change_preferences(*args, **kwargs):
+            (root / preferences.LOCAL_FILE).write_bytes(b' ' * (preferences.MAX_LOCAL_BYTES + 1))
+            return data
+
+        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=change_preferences), \
+                self.assertRaisesRegex(common.ConfigError, '64 KiB'):
+            self.prepare(config)
+        self.assertFalse(list((self.base / 'state').rglob('*.kdl')))
+
     def test_relative_state_directory_emits_absolute_resource_paths(self):
         _, config, _, _ = self.managed()
         previous = os.getcwd()
@@ -679,8 +742,9 @@ class RuntimeTests(Workspace):
         pins = common.read_json(root / 'versions.json')
         pins['plugins'][0]['tag'] = 'vNewTag'
         (root / 'versions.json').write_bytes(common.json_bytes(pins))
-        config.write_text(kdl.replace_plugin_locations(config.read_text(encoding='utf-8'),
-                          {previous: common.plugin_url(pins['plugins'][0])}), encoding='utf-8')
+        document = kdl.ConfigDocument(config.read_text(encoding='utf-8'))
+        updated = document.replace_locations({previous: common.plugin_url(pins['plugins'][0])})
+        config.write_text(updated, encoding='utf-8')
         with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data) as fetch:
             self.prepare(config, now=101)
         fetch.assert_called_once()
@@ -783,6 +847,26 @@ class CheckerTests(Workspace):
         with self.assertRaisesRegex(common.ConfigError, 'Broken local link'):
             check.check(root, static=True)
 
+    def test_local_fragments_include_same_page_duplicates_and_html_ids(self):
+        root = self.clone()
+        page = root / 'docs/links.md'
+        page.write_text('## A `test`!\n## A `test`!\n[Second](#a-test-1)\n'
+                        '[First](links.md#%61-test)\n'
+                        '[HTML](../cheatsheets/verification-checklist.html#item-13)\n'
+                        '```sh\n# Example\n[Ignore](#absent)\n```\n', encoding='utf-8')
+        check.check(root, static=True)
+        before = page.read_text(encoding='utf-8')
+        for url in ['#example', 'INSTALL.md#old-guide', '../cheatsheets/verification-checklist.html#absent']:
+            page.write_text(before + f'[Broken]({url})\n', encoding='utf-8')
+            with self.subTest(url=url), self.assertRaisesRegex(common.ConfigError, 'Broken local fragment'):
+                check.check(root, static=True)
+
+    def test_source_wasm_must_match_the_deployed_copy(self):
+        root = self.clone()
+        (root / 'plugin-sources/monocle/monocle.wasm').write_bytes(b'wrong build')
+        with self.assertRaisesRegex(common.ConfigError, 'source artifact checksum mismatch'):
+            check.check(root, static=True)
+
     def test_malformed_version_field_types_fail_cleanly(self):
         for value in [None, [], {'schema': 1, 'plugins': [None]},
                       {'schema': 1, 'plugins': [{'name': []}]}]:
@@ -807,6 +891,43 @@ class CheckerTests(Workspace):
 
 
 class VersionTests(Workspace):
+    def test_invalid_release_responses_are_inconclusive(self):
+        for response in [None, [], {}, {'tag_name': 5}, {'tag_name': 'v1\n'}]:
+            with self.subTest(response=response), mock.patch.object(common, 'fetch_bytes',
+                    return_value=common.json_bytes(response)):
+                result = launcher.scan(ROOT / 'config.kdl')
+                self.assertEqual(result.code, 2)
+                self.assertTrue(result.incomplete)
+        with mock.patch.object(common, 'fetch_bytes', return_value=b'{"tag_name":"v2"}'), \
+                self.assertRaisesRegex(common.ConfigError, 'requested tag'):
+            common.github_release('owner/repo', 'v1')
+        for assets in [None, [None], [{}]]:
+            with self.subTest(assets=assets), self.assertRaises(common.ConfigError):
+                versions.release_asset({'assets': assets}, 'test.wasm')
+
+    def test_same_release_tag_cannot_silently_change_digests(self):
+        root = self.clone()
+        before = (root / 'versions.json').read_bytes()
+        pins = common.load_versions(root)
+        pin, _, release = self.release(root, pins['plugins'][0]['tag'])
+        host = pins['zellij']
+        host_release = {'tag_name': host['tag'], 'assets': [
+            {'name': name, 'digest': 'sha256:' + '0' * 64} for name in host['assets']]}
+        with mock.patch.object(versions, 'fetch_bytes') as download:
+            with mock.patch.object(versions, 'github_release', return_value=host_release), \
+                    self.assertRaisesRegex(common.ConfigError, 'Checksum changed'):
+                versions.update(root, {}, 'latest')
+            with mock.patch.object(versions, 'github_release', return_value=release):
+                selected = {pin['name']: 'latest'}
+                with self.assertRaisesRegex(common.ConfigError, 'Checksum changed'):
+                    versions.update(root, selected, None)
+                release['assets'][0]['digest'] = 'sha256:' + pin['sha256']
+                with self.assertRaisesRegex(common.ConfigError, 'disagrees'):
+                    versions.update(root, selected, None, overrides={pin['name']: '0' * 64})
+                versions.update(root, selected, None)
+            download.assert_not_called()
+        self.assertEqual((root / 'versions.json').read_bytes(), before)
+
     def release(self, root, tag='v999'):
         pin = common.load_versions(root)['plugins'][0]
         data = b'\0asm\x01\0\0\0new release bytes'
@@ -1022,6 +1143,19 @@ class NativeBackgroundTests(Workspace):
 
 
 class RealBinaryTests(Workspace):
+    @unittest.skipUnless(shutil.which('zellij'), 'Real Zellij required')
+    def test_cli_restore_with_damaged_checkout_ignores_ancestor_pins(self):
+        root = self.clone()
+        self.old()
+        self.setup_config(root)
+        for name in ['versions.json', 'config.kdl', 'plugins.sha256']:
+            (root / name).unlink()
+        (self.base / 'versions.json').write_bytes(b'{}')
+        result = subprocess.run([sys.executable, str(root / 'tools/manage.py'), 'install',
+                                 '--restore', '--config-dir', str(self.target)], capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.target / 'config.kdl').read_text(), '// ORIGINAL CONFIG\n')
+
     def test_direct_git_clone_and_offline_runtime_without_setup(self):
         binary = shutil.which('zellij')
         if not binary or not shutil.which('git'):

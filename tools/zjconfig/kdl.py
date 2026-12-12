@@ -212,26 +212,51 @@ def parse(text: str) -> list[Node]:
     return nodes()
 
 
-def plugin_locations(text: str) -> list[str]:
-    roots = parse(text)
-    return sorted({node.properties['location'] for root in roots if root.name == 'plugins'
-                   for node in root.children if 'location' in node.properties})
+Edit = tuple[int, int, str]
 
 
-def replace_plugin_locations(text: str, mapping: dict[str, str]) -> str:
-    """Edit only active alias location values, preserving comments and other KDL."""
-    edits = []
-    for root in parse(text):
-        if root.name != 'plugins':
-            continue
-        for node in root.children:
-            location = node.properties.get('location')
+def apply_edits(text: str, edits: list[Edit]) -> str:
+    """Apply disjoint source spans in one pass without shifting later offsets."""
+    parts = []
+    cursor = 0
+    for start, end, replacement in sorted(edits):
+        if start < cursor or end < start or end > len(text):
+            raise ConfigError('Invalid or overlapping KDL edits')
+        parts.extend([text[cursor:start], replacement])
+        cursor = end
+    parts.append(text[cursor:])
+    return ''.join(parts)
+
+
+class ConfigDocument:
+    """Keep alias offsets paired with the exact source used to select plugins."""
+
+    def __init__(self, text: str):
+        self.text = text
+        self.roots = parse(text)
+        self._aliases = [node for root in self.roots if root.name == 'plugins'
+                         for node in root.children if 'location' in node.properties]
+
+    @property
+    def locations(self) -> list[str]:
+        return sorted({node.properties['location'] for node in self._aliases})
+
+    def location_edits(self, mapping: dict[str, str]) -> list[Edit]:
+        edits = []
+        for node in self._aliases:
+            location = node.properties['location']
             if location in mapping:
                 start, end = node.property_spans['location']
                 edits.append((start, end, quote(mapping[location])))
-    for start, end, replacement in sorted(edits, reverse=True):
-        text = text[:start] + replacement + text[end:]
-    return text
+        return edits
+
+    def replace_locations(self, mapping: dict[str, str]) -> str:
+        """Edit only active alias location values, preserving comments and other KDL."""
+        return apply_edits(self.text, self.location_edits(mapping))
+
+
+def plugin_locations(text: str) -> list[str]:
+    return ConfigDocument(text).locations
 
 
 def quote(value: str) -> str:

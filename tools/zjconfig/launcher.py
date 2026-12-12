@@ -15,10 +15,13 @@ import sys
 import time
 import urllib.parse
 
-from .common import ConfigError, FileLock, atomic_write, github_release, json_bytes, plugin_url, read_json, spawn_detached, validate_versions, zellij_executable
 from .arguments import global_options
+from .common import (
+    ConfigError, FileLock, atomic_write, deployment_ledger, github_release, json_bytes,
+    plugin_url, read_json, spawn_detached, validate_versions, zellij_executable,
+)
 from .install import default_directory
-from .kdl import plugin_locations
+from .kdl import ConfigDocument, plugin_locations
 
 
 def config_file(arguments: list[str]) -> Path:
@@ -41,8 +44,8 @@ def locations(file: Path) -> list[str]:
     file = file.resolve()
     found = plugin_locations(file.read_text(encoding='utf-8'))
     # Verified local installs retain their exact upstream pins for update checks.
-    ledger = file.parent / '.zellij-config-versions.json'
-    if ledger.is_file() and not ledger.is_symlink():
+    ledger = deployment_ledger(file.parent)
+    if ledger is not None:
         pins = validate_versions(read_json(ledger))
         mapping = {'file:' + (file.parent / 'plugins' / pin['asset']).as_posix(): plugin_url(pin)
                    for pin in pins.get('plugins', [])}
@@ -74,10 +77,7 @@ def scan(file: Path, urls: list[str] | None = None) -> Scan:
             continue
         repository, pin = '/'.join(parts[:2]), urllib.parse.unquote(parts[4])
         try:
-            release = github_release(repository)
-            latest = release['tag_name']
-            if not isinstance(latest, str) or not latest:
-                raise ConfigError('Release has no tag name')
+            latest = github_release(repository)['tag_name']
             result.checked += 1
             if latest == pin:
                 result.lines.append(f'  {parts[1]:16} {pin:10} current')
@@ -202,12 +202,12 @@ def doctor(arguments: list[str]) -> int:
     print(f'Zellij executable: {executable}')
     print(f'Source config: {file}')
     try:
-        text = file.read_text(encoding='utf-8')
+        document = ConfigDocument(file.read_text(encoding='utf-8'))
         settings = read_settings(file.parent)
-        _, selected = managed_plugins(file, text, plugin_manifest(file))
+        _, selected = managed_plugins(file, document, plugin_manifest(file))
         # Native passthrough uses the platform config directory for resources.
         resource_file = file if selected or settings else default_directory().resolve() / 'config.kdl'
-        source = layout_source(text, arguments, resource_file)
+        source = layout_source(document.roots, arguments, resource_file)
         print(f'Layout source directory: {source}')
         layouts = source
         if settings:

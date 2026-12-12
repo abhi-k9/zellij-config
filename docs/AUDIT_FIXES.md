@@ -137,9 +137,11 @@ Ordinary tests use deterministic network fixtures. Live latest-release requests
 are a separate optional manual smoke job. CI has timeouts and cancellation of
 superseded runs, pinned action commits, locked npm dependencies, hash-locked Ruff
 wheels, verified actionlint, root README lint and HTML validation.
-Local Markdown/HTML target files are checked without network access; the checker
-does not verify heading fragments or remote URLs. Restore also
-checks snapshot plugin hashes and works when the current source pins are damaged.
+The offline checker resolves local files, simple Markdown heading fragments
+and cheat-sheet HTML IDs. It skips external URLs. It also compares the two
+bundled builds in `plugin-sources/` with the hashes used for `plugins/`.
+Restore checks snapshot plugin hashes and works when the current source pins
+are damaged.
 Upgrade regressions cover write rollback, edits during downloads and changed
 license terms. Physical path normalization covers macOS temporary-directory
 aliases, Windows short paths and configs reached through directory symlinks.

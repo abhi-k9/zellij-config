@@ -91,6 +91,27 @@ class ConfigurationTests(Workspace):
         self.assertIsNone(preferences.read_settings(source)['session_name'])
         self.assertFalse(preferences.read_settings(source)['attach_to_session'])
 
+    def test_configure_checks_active_layout_dir_for_both_preview_and_save(self):
+        source = self.source()
+        layouts = self.base / 'shared layouts'
+        layouts.mkdir()
+        config = source / 'config.kdl'
+        with config.open('a', encoding='utf-8') as stream:
+            stream.write('\nlayout_dir ' + kdl.quote(layouts.as_posix()) + '\n')
+        for extra in [['--dry-run'], []]:
+            self.assertEqual(self.configure(source, '--layout', 'dev', *extra), 1)
+            self.assertFalse((source / preferences.LOCAL_FILE).exists())
+        (source / 'layouts/dev.kdl').rename(layouts / 'dev.kdl')
+        for extra in [['--dry-run'], []]:
+            self.assertEqual(self.configure(source, '--layout', 'dev', *extra), 0)
+        args = runtime.prepare(config, [], self.base / 'state', offline=True)
+        text = Path(args[1]).read_text(encoding='utf-8')
+        snapshot = Path(next(n.arguments[0] for n in kdl.parse(text) if n.name == 'layout_dir'))
+        self.assertEqual([p.name for p in snapshot.iterdir()], ['dev.kdl'])
+        (snapshot / 'dev.swap.kdl').write_text('layout {}\n', encoding='utf-8')
+        with self.assertRaisesRegex(common.ConfigError, 'snapshot changed'):
+            runtime.prepare(config, [], self.base / 'state', offline=True)
+
     def test_runtime_profiles_keep_config_directory_and_immutable_layout_pairs(self):
         source = self.source()
         config = source / 'config.kdl'
@@ -122,6 +143,21 @@ class ConfigurationTests(Workspace):
         self.assertNotIn('command_git_branch_command', (newer / 'zjstatus.kdl').read_text())
         self.assertEqual((layouts / 'zjstatus.kdl').read_bytes(), old_layout)
         self.assertEqual(config.read_bytes(), before)
+
+    def test_runtime_combines_alias_and_preference_edits_in_one_config_parse(self):
+        source = self.source()
+        self.assertEqual(self.configure(source, '--profile', 'classic', '--quit-confirmation', 'status'), 0)
+        config = source / 'config.kdl'
+        marker = '// full config parse marker'
+        with config.open('a', encoding='utf-8') as stream:
+            stream.write('\n' + marker + '\n')
+        with mock.patch.object(kdl, 'tokens', wraps=kdl.tokens) as tokenize:
+            args = runtime.prepare(config, [], self.base / 'state', offline=True)
+        self.assertEqual(sum(marker in call.args[0] for call in tokenize.call_args_list), 1)
+        rendered = Path(args[1]).read_text(encoding='utf-8')
+        self.assertIn('display_style "status"', rendered)
+        self.assertIn('session_name "main"', rendered)
+        self.assertEqual(rendered.count('location="file:'), len(common.load_versions(source)['plugins']))
 
     def test_preferences_apply_without_managed_plugins(self):
         source = self.source()

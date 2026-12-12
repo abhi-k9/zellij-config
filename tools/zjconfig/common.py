@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import errno
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -193,6 +194,18 @@ def load_versions(root: Path) -> dict:
     return validate_versions(read_json(root / 'versions.json'))
 
 
+def deployment_ledger(directory: Path) -> Path | None:
+    """Only regular, local ledgers can supply deployment or snapshot pins."""
+    path = directory / '.zellij-config-versions.json'
+    try:
+        mode = path.lstat().st_mode
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(mode):
+        raise ConfigError(f'Unsafe deployment ledger: {path}')
+    return path
+
+
 def validate_versions(pins: dict) -> dict:
     """Check the identifiers, paths and digests used to construct URLs and local filenames."""
     if (not isinstance(pins, dict) or type(pins.get('schema')) is not int
@@ -288,7 +301,7 @@ def fetch_bytes(url: str, limit: int = 128 * 1024 * 1024, *, timeout=10, budget=
         except urllib.error.HTTPError as error:
             if error.code < 500 or attempt + 1 == attempts:
                 raise ConfigError(f'HTTP {error.code} fetching {url}') from error
-        except (OSError, urllib.error.URLError) as error:
+        except (OSError, http.client.HTTPException) as error:
             if attempt + 1 == attempts:
                 raise ConfigError(f'Could not download {url}: {error}') from error
         time.sleep(0.25)
@@ -297,4 +310,10 @@ def fetch_bytes(url: str, limit: int = 128 * 1024 * 1024, *, timeout=10, budget=
 
 def github_release(repository: str, tag: str = 'latest') -> dict:
     endpoint = 'latest' if tag == 'latest' else 'tags/' + urllib.parse.quote(tag, safe='')
-    return json.loads(fetch_bytes(f'https://api.github.com/repos/{repository}/releases/{endpoint}', 4 * 1024 * 1024))
+    release = json.loads(fetch_bytes(f'https://api.github.com/repos/{repository}/releases/{endpoint}', 4 * 1024 * 1024))
+    if (not isinstance(release, dict) or not isinstance(release.get('tag_name'), str)
+            or not release['tag_name'].strip() or any(ord(c) < 32 for c in release['tag_name'])):
+        raise ConfigError(f'Invalid release tag from {repository}')
+    if tag != 'latest' and release['tag_name'] != tag:
+        raise ConfigError(f'Release tag from {repository} differs from the requested tag')
+    return release

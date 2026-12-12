@@ -99,7 +99,8 @@ default layout; an earlier `-n dev` command does not change that default. Saved
 sessions can retain their previous structure after a restart; see
 [recovery limits](CONFIGURATION.md#session-recovery-clipboard-and-terminal-behavior).
 
-To quit, save your work, then press **Ctrl+o, then q**. The **Quit Zellij?** dialog
+With the default settings, save your work, then press **Ctrl+o, then q** to quit.
+The **Quit Zellij?** dialog
 requires `y`; `n` or `Esc` cancels, and Enter does not confirm. On first use, grant
 its `ChangeApplicationState` permission, then answer the separate quit question.
 The current client closes; the session and its programs stop only if no other
@@ -111,6 +112,10 @@ Prefer a single confirmation line above the status bar? From the checkout, run
 (`python` on Windows), then start a fresh `zj` session. Use `popup` to restore the
 default dialog. Status mode additionally asks for `ReadApplicationState` so it
 can position the line; approving permissions still does not confirm Quit.
+
+If you opt into the [native dialog](QUIT_CONFIRMATION.md#maintenance-and-native-alternatives),
+**Quit ends the session for everyone attached**. Choose Detach to keep programs
+running.
 
 ## Save personal choices
 

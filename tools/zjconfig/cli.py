@@ -17,17 +17,22 @@ import sys
 from .common import ConfigError, FileLock, atomic_write, configuration_lock, json_bytes
 
 
-def root_directory() -> Path:
-    """Find the pins shipped with either a source checkout or a copied helper."""
-    for parent in Path(__file__).resolve().parents:
-        if (parent / 'versions.json').is_file():
-            return parent
-    raise ConfigError('Cannot find versions.json alongside the helper package')
+def root_directory(*, restore=False) -> Path:
+    """Resolve tools/zjconfig or .zellij-config/zjconfig without searching ancestors."""
+    helper = Path(__file__).resolve().parent.parent
+    root = helper.parent if helper.name == 'tools' else helper
+    if not restore and not (root / 'versions.json').is_file():
+        raise ConfigError('Cannot find versions.json alongside the helper package')
+    return root
 
 
-def require_repository(root: Path, command: str) -> None:
+def require_repository(root: Path, command: str, *, restore=False) -> None:
     """Installed launch helpers carry pins, but no editable source inventory."""
-    if not all((root / name).is_file() for name in ['config.kdl', 'tools/manage.py', 'setup.sh', 'plugins.sha256']):
+    # Recovery uses the snapshot's ledger even if the checkout's inventory is damaged.
+    required = ['tools/manage.py']
+    if not restore:
+        required.extend(['config.kdl', 'setup.sh', 'plugins.sha256'])
+    if not all((root / name).is_file() for name in required):
         raise ConfigError(f'{command} requires the full zellij-config source checkout; '
                           'run tools/manage.py from that checkout. Installed helpers do not include repository sources.')
 
@@ -46,7 +51,8 @@ def configure(options) -> int:
     """Persist only user-owned preferences; zj renders the managed KDL later."""
     from .install import default_directory
     from .kdl import parse, quote
-    from .preferences import LOCAL_FILE, MAX_LOCAL_BYTES, read_settings, render_config, render_layout, settings_snapshot, validate_settings
+    from .preferences import LOCAL_FILE, MAX_LOCAL_BYTES, read_settings, render_config, settings_snapshot, validate_settings
+    from .runtime import layout_source, rendered_layouts
     directory = (options.config_dir or default_directory()).expanduser().resolve()
     quote(str(directory))
     config = directory / 'config.kdl'
@@ -79,12 +85,11 @@ def configure(options) -> int:
         # Render and check helper-level syntax without Zellij or network access.
         # This does not validate theme availability, Zellij option semantics or
         # the interactive behavior of commands in a selected layout.
-        parse(render_config(config.read_text(encoding='utf-8'), effective))
-        for layout in (directory / 'layouts').glob('*.kdl'):
-            parse(render_layout(layout.read_text(encoding='utf-8'), layout.name, effective))
-        if effective['layout'] in ['dev', 'zjstatus', 'minimal'] and not (directory / 'layouts' / (effective['layout'] + '.kdl')).is_file():
-            raise ConfigError(f'Layout {effective["layout"]} is missing from {directory / "layouts"}')
-        return raw, effective
+        roots = parse(render_config(config.read_text(encoding='utf-8'), effective))
+        source = layout_source(roots, ['--config-dir', str(directory)], config)
+        for layout in rendered_layouts(source, effective).values():
+            parse(layout)
+        return raw
 
     if options.reset:
         if options.dry_run:
@@ -100,7 +105,7 @@ def configure(options) -> int:
         print(json_bytes(read_settings(directory) or validate_settings({'schema': 1})).decode(), end='')
         return 0
     if options.dry_run:
-        raw, _ = candidate()
+        raw = candidate()
         print(f'Would write {file}:')
         print(json_bytes(raw).decode(), end='')
         print('No files, locks or downloads created.')
@@ -110,7 +115,7 @@ def configure(options) -> int:
     with configuration_lock(directory), FileLock(directory / '.zj-preferences.lock'):
         if file.is_symlink():
             raise ConfigError(f'Refusing a local preferences symlink: {file}')
-        raw, _ = candidate()
+        raw = candidate()
         atomic_write(file, json_bytes(raw))
     print(f'Saved {file}; restart the session through zj to apply preferences.')
     return 0
@@ -168,9 +173,10 @@ def main(argv=None) -> int:
 
     signal.signal(signal.SIGTERM, interrupted)
     try:
-        root = root_directory()
+        restore = options.command == 'install' and options.restore
+        root = root_directory(restore=restore)
         if options.command not in ['launch', 'configure']:
-            require_repository(root, options.command)
+            require_repository(root, options.command, restore=restore)
         if options.command == 'install':
             from .install import default_binary_directory, install, install_launcher
             if options.launcher_only:

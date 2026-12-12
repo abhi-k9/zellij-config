@@ -10,9 +10,12 @@ import subprocess
 import shutil
 import time
 
-from .common import ConfigError, FileLock, atomic_write, json_bytes, plugin_url, private_tempdir, read_json, validate_versions, zellij_executable
 from .arguments import global_options
-from .kdl import parse, plugin_locations, quote, replace_plugin_locations
+from .common import (
+    ConfigError, FileLock, atomic_write, deployment_ledger, json_bytes, plugin_url,
+    private_tempdir, read_json, validate_versions, zellij_executable,
+)
+from .kdl import ConfigDocument, Node, quote
 from .plugin_files import acquire, verified
 
 
@@ -76,9 +79,9 @@ def resource_directory(arguments: list[str], file: Path) -> Path:
     return Path(selected).expanduser().resolve() if selected else file.parent
 
 
-def layout_source(text: str, arguments: list[str], file: Path) -> Path:
+def layout_source(roots: list[Node], arguments: list[str], file: Path) -> Path:
     source = resource_directory(arguments, file) / 'layouts'
-    configured = [node for node in parse(text) if node.name == 'layout_dir']
+    configured = [node for node in roots if node.name == 'layout_dir']
     if configured and configured[-1].arguments:
         source = Path(configured[-1].arguments[0]).expanduser().resolve()
     return source
@@ -89,29 +92,34 @@ def runtime_directory(file: Path, state: Path) -> Path:
     return state.resolve() / ('runtime-' + key)
 
 
-def layout_generation(source: Path, directory: Path, settings: dict) -> tuple[Path, dict[str, bytes]]:
-    """Compute the layout path from rendered names and bytes. doctor can predict it without writing."""
+def rendered_layouts(source: Path, settings: dict) -> dict[str, str]:
+    """Use the same named layout inventory for configure, doctor and launch."""
     from .preferences import render_layout
     rendered = {}
     for path in sorted(source.glob('*.kdl')):
         if path.is_file():
-            rendered[path.name] = render_layout(path.read_text(encoding='utf-8'), path.name, settings).encode('utf-8')
-    if settings['layout'] in ['dev', 'zjstatus', 'minimal'] and settings['layout'] + '.kdl' not in rendered:
+            rendered[path.name] = render_layout(path.read_text(encoding='utf-8'), path.name, settings)
+    # Zellij can supply its own default layout when a custom tree has none.
+    if settings['layout'] != 'default' and settings['layout'] + '.kdl' not in rendered:
         raise ConfigError(f'Layout {settings["layout"]} is missing from {source}')
+    return rendered
+
+
+def layout_generation(source: Path, directory: Path, settings: dict) -> tuple[Path, dict[str, bytes]]:
+    """Compute the layout path from rendered names and bytes. doctor can predict it without writing."""
+    rendered = {name: text.encode('utf-8') for name, text in rendered_layouts(source, settings).items()}
     identity = hashlib.sha256(json_bytes({name: hashlib.sha256(data).hexdigest()
                                          for name, data in rendered.items()})).hexdigest()
     destination = directory / ('layouts-' + identity)
     return destination, rendered
 
 
-def snapshot_layouts(text: str, arguments: list[str], file: Path, directory: Path, settings: dict) -> str:
+def snapshot_layouts(source: Path, directory: Path, settings: dict) -> Path:
     """Snapshot available named KDL resources; retain older content generations.
 
     layout_dir selects the snapshot without rewriting explicit layout-file argv.
     Pair completeness is enforced by the repository checker, not by this copy.
     """
-    from .preferences import set_root_nodes
-    source = layout_source(text, arguments, file)
     destination, rendered = layout_generation(source, directory, settings)
     if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
         raise ConfigError(f'Unsafe runtime layout directory: {destination}')
@@ -125,11 +133,13 @@ def snapshot_layouts(text: str, arguments: list[str], file: Path, directory: Pat
             if stage.exists():
                 shutil.rmtree(stage)
     else:
+        if {path.name for path in destination.glob('*.kdl')} != rendered.keys():
+            raise ConfigError(f'Runtime layout snapshot changed: {destination}')
         for name, data in rendered.items():
             path = destination / name
             if path.is_symlink() or not path.is_file() or path.read_bytes() != data:
                 raise ConfigError(f'Runtime layout snapshot changed: {path}')
-    return set_root_nodes(text, {'layout_dir': 'layout_dir ' + quote(destination.as_posix())})
+    return destination
 
 
 def store_if_changed(path: Path, data: bytes) -> None:
@@ -149,14 +159,17 @@ def retry_later(path: Path, pin: dict, now: int) -> bool:
 
 
 def plugin_manifest(file: Path) -> Path | None:
-    return next((path for path in [file.parent / 'versions.json',
-                                      file.parent / '.zellij-config-versions.json']
-                     if path.is_file() and not path.is_symlink()), None)
+    # Setup preserves unrelated target files, including a user's versions.json.
+    ledger = deployment_ledger(file.parent)
+    if ledger is not None:
+        return ledger
+    source = file.parent / 'versions.json'
+    return source if source.is_file() and not source.is_symlink() else None
 
 
-def managed_plugins(file: Path, text: str, manifest: Path | None):
+def managed_plugins(file: Path, document: ConfigDocument, manifest: Path | None):
     pins = validate_versions(read_json(manifest)) if manifest else {'plugins': []}
-    active = set(plugin_locations(text)) if manifest else set()
+    active = set(document.locations) if manifest else set()
     selected = []
     for pin in pins['plugins']:
         # A checkout uses pinned URLs. Setup rewrites the same pins to local paths.
@@ -173,11 +186,10 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
     Preferences can apply without a manifest. No real Zellij parsing happens
     here; the installer/checker provide that separate validation step.
     """
-    from .preferences import LOCAL_FILE, settings_snapshot, render_config
+    from .preferences import render_document, settings_bytes, settings_snapshot
     now = int(time.time()) if now is None else now
     file = file.resolve()
-    settings_file = file.parent / LOCAL_FILE
-    settings, settings_bytes = settings_snapshot(file.parent)
+    settings, original_settings = settings_snapshot(file.parent)
     if settings is not None and settings['quit_confirmation'] == 'native':
         version = subprocess.run([zellij_executable(), '--version'], capture_output=True,
                                  text=True, check=True, timeout=5).stdout.strip()
@@ -190,8 +202,8 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
     manifest = plugin_manifest(file)
     if manifest is None and settings is None:
         return arguments
-    text = file.read_text(encoding='utf-8')
-    pins, selected = managed_plugins(file, text, manifest)
+    document = ConfigDocument(file.read_text(encoding='utf-8'))
+    pins, selected = managed_plugins(file, document, manifest)
     if not selected and settings is None:
         return arguments
     quote(str(file))  # Reject control characters before creating state.
@@ -258,10 +270,13 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
             return data, origin, attempted
 
         if missing:
-            # Threads perform only reads/downloads. The lock owner publishes
-            # verified results serially; at most three network requests run.
-            with ThreadPoolExecutor(max_workers=min(3, len(missing))) as pool:
-                resolved = list(pool.map(resolve, missing))
+            # Only parallelize multiple reads/downloads. The lock owner
+            # publishes verified results serially.
+            if len(missing) == 1:
+                resolved = [resolve(missing[0])]
+            else:
+                with ThreadPoolExecutor(max_workers=min(3, len(missing))) as pool:
+                    resolved = list(pool.map(resolve, missing))
             for (pin, aliases, destination, retry, _), (data, origin, attempted) in zip(missing, resolved):
                 if origin == 'download':
                     atomic_write(destination, data)
@@ -278,16 +293,18 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
                     print(f'zj: {pin["name"]}: using verified bundled {kind}', flush=True)
                 for alias in aliases:
                     replacements[alias] = 'file:' + chosen.as_posix()
-        configured = replace_plugin_locations(text, replacements)
-        if settings is not None:
-            configured = render_config(configured, settings)
-            configured = snapshot_layouts(configured, arguments, file, directory, settings)
+        if settings is None:
+            configured = document.replace_locations(replacements)
+        else:
+            source = layout_source(document.roots, arguments, file)
+            layouts = snapshot_layouts(source, directory, settings)
+            configured = render_document(document, settings, layout_dir=layouts, locations=replacements)
         rendered = configured.encode('utf-8')
         # Source config, pins and local preferences can change during downloads.
-        current_settings = settings_file.read_bytes() if settings_file.is_file() else None
-        if (file.read_text(encoding='utf-8') != text
+        if (file.read_text(encoding='utf-8') != document.text
+                or plugin_manifest(file) != manifest
                 or (manifest is not None and validate_versions(read_json(manifest)) != pins)
-                or current_settings != settings_bytes):
+                or settings_bytes(file.parent) != original_settings):
             raise ConfigError('Config or pins changed during plugin preparation; rerun zj')
         # Keep generations immutable: another launch must not switch the active
         # session's plugin selection or replace the config it watches.
