@@ -13,21 +13,11 @@ pub struct ResultsOfSearch {
 }
 
 impl ResultsOfSearch {
-    pub fn new(search_term: String, search_results: Vec<SearchResult>) -> Self {
-        ResultsOfSearch {
-            search_term,
-            search_results,
-        }
-    }
-    pub fn limit_search_results(mut self, max_results: usize) -> Self {
-        self.search_results
-            .sort_by(|a, b| b.score().cmp(&a.score()));
-        self.search_results = if self.search_results.len() > max_results {
-            self.search_results.drain(..max_results).collect()
-        } else {
-            self.search_results.drain(..).collect()
-        };
-        self
+    pub fn new(search_term: String, mut search_results: Vec<SearchResult>) -> Self {
+        search_results.sort_by_key(|entry| std::cmp::Reverse(entry.score()));
+        search_results.truncate(100);
+        search_results.shrink_to_fit();
+        ResultsOfSearch { search_term, search_results }
     }
 }
 
@@ -139,8 +129,8 @@ impl SearchResult {
     }
     fn render_file_result(
         &self,
-        path: &String,
-        indices: &Vec<usize>,
+        path: &str,
+        indices: &[usize],
         is_selected: bool,
         is_below_search_result: bool,
         max_width: usize,
@@ -163,10 +153,10 @@ impl SearchResult {
     }
     fn render_line_in_file_result(
         &self,
-        path: &String,
-        line: &String,
+        path: &str,
+        line: &str,
         line_number: usize,
-        indices: &Vec<usize>,
+        indices: &[usize],
         is_selected: bool,
         is_below_search_result: bool,
         max_width: usize,
@@ -178,7 +168,7 @@ impl SearchResult {
         if is_selected {
             let file_name_line = self.render_line_with_indices(
                 path,
-                &vec![],
+                &[],
                 max_width.saturating_sub(3),
                 Some(GREEN),
             );
@@ -198,7 +188,7 @@ impl SearchResult {
             )
         } else {
             let file_name_line =
-                self.render_line_with_indices(path, &vec![], max_width.saturating_sub(3), None);
+                self.render_line_with_indices(path, &[], max_width.saturating_sub(3), None);
             let line_in_file =
                 self.render_line_with_indices(line, indices, max_width_of_line_in_file, None);
             let line_number_prefix = bold(&line_number_prefix_text);
@@ -211,8 +201,8 @@ impl SearchResult {
     }
     fn render_line_with_indices(
         &self,
-        line_to_render: &String,
-        indices: &Vec<usize>,
+        line_to_render: &str,
+        indices: &[usize],
         max_width: usize,
         foreground_color: Option<u8>,
     ) -> String {
@@ -227,116 +217,58 @@ impl SearchResult {
             None => styled_text_background(GRAY_LIGHT, &bold(&underline(c))),
         };
 
-        let truncate_positions =
-            self.truncate_line_with_indices(line_to_render, indices, max_width);
-        let truncate_start_position = truncate_positions.map(|p| p.0).unwrap_or(0);
-        let truncate_end_position = truncate_positions
-            .map(|p| p.1)
-            .unwrap_or(line_to_render.chars().count());
-
-        let left_truncate_sign = if truncate_start_position == 0 {
-            ""
+        // Matcher indices count characters. Only the viewport budget is in
+        // terminal columns. Start near the first match even for very long lines.
+        let safe_char = |c: char| if c.is_control() { ' ' } else { c };
+        let width = |c: char| safe_char(c).width().unwrap_or(0);
+        let first = indices.first().copied().unwrap_or(0);
+        let prefix_end = line_to_render.char_indices().nth(first)
+            .map(|(offset, _)| offset).unwrap_or(line_to_render.len());
+        let (prefix, suffix) = line_to_render.split_at(prefix_end);
+        let suffix_width: usize = suffix.chars().map(width).sum();
+        let fits = suffix_width <= max_width
+            && prefix.chars().map(width).sum::<usize>() <= max_width - suffix_width;
+        let context = if fits {
+            max_width
         } else {
-            ".."
+            max_width.saturating_sub(suffix_width + 2).max(max_width / 3)
         };
-        let right_truncate_sign = if truncate_end_position == line_to_render.chars().count() {
-            ""
-        } else {
-            ".."
-        };
-
-        let max_width_for_visible_portion = max_width.saturating_sub(left_truncate_sign.chars().count()).saturating_sub(right_truncate_sign.chars().count());
-        let mut visible_portion = String::new();
-        let mut visible_characters = String::new();
-        for (i, character) in line_to_render.chars().enumerate() {
-            if visible_characters.width() + character.width().unwrap_or(0) > max_width_for_visible_portion {
+        let mut start = first;
+        let mut before = 0;
+        for c in prefix.chars().rev() {
+            if before + width(c) > context {
                 break;
             }
-            if i >= truncate_start_position && i <= truncate_end_position {
-                if indices.contains(&i) {
-                    visible_portion.push_str(&index_character_style(&character.to_string()));
-                } else {
-                    visible_portion.push_str(&non_index_character_style(&character.to_string()));
-                }
-                visible_characters.push(character);
+            before += width(c);
+            start -= 1;
+        }
+
+        // Reserve the truncation markers only when the corresponding side
+        // is clipped. Avoid recursive retries for long queries in narrow panes.
+        let left = if start > 0 && max_width >= 6 { ".." } else { "" };
+        let available = max_width - left.len();
+        let right = if before + suffix_width > available && available >= 6 { ".." } else { "" };
+        let mut remaining = available - right.len();
+        let mut visible = String::new();
+        if !left.is_empty() {
+            visible.push_str(&non_index_character_style(left));
+        }
+        for (i, c) in line_to_render.chars().enumerate().skip(start) {
+            let columns = width(c);
+            if columns > remaining {
+                break;
+            }
+            remaining -= columns;
+            let text = safe_char(c).to_string();
+            if indices.binary_search(&i).is_ok() {
+                visible.push_str(&index_character_style(&text));
+            } else {
+                visible.push_str(&non_index_character_style(&text));
             }
         }
-        if truncate_positions.is_some() {
-            format!(
-                "{}{}{}",
-                non_index_character_style(left_truncate_sign),
-                visible_portion,
-                non_index_character_style(right_truncate_sign)
-            )
-        } else {
-            visible_portion
+        if !right.is_empty() {
+            visible.push_str(&non_index_character_style(right));
         }
-    }
-    fn truncate_line_with_indices(
-        &self,
-        line_to_render: &String,
-        indices: &Vec<usize>,
-        max_width: usize,
-    ) -> Option<(usize, usize)> {
-        let first_index = indices.get(0).copied().unwrap_or(0);
-        let last_index = indices
-            .last()
-            .copied()
-            .unwrap_or_else(|| std::cmp::min(line_to_render.chars().count(), max_width));
-        if line_to_render.width() <= max_width {
-            // there's enough room, no need to truncate
-            None
-        } else if last_index.saturating_sub(first_index) < max_width {
-            // truncate around the indices
-            let mut width_remaining = max_width
-                .saturating_sub(1)
-                .saturating_sub(last_index.saturating_sub(first_index));
-
-            let mut string_start_position = first_index;
-            let mut string_end_position = last_index;
-
-            let mut i = 0;
-            loop {
-                if i >= width_remaining {
-                    break;
-                }
-                if string_start_position > 0 && string_end_position < line_to_render.width()
-                {
-                    let take_from_start = i % 2 == 0;
-                    if take_from_start {
-                        string_start_position -= 1;
-                        if string_start_position == 0 {
-                            width_remaining += 2; // no need for truncating dots
-                        }
-                    } else {
-                        string_end_position += 1;
-                        if string_end_position == line_to_render.width() {
-                            width_remaining += 2; // no need for truncating dots
-                        }
-                    }
-                } else if string_end_position < line_to_render.width() {
-                    string_end_position += 1;
-                    if string_end_position == line_to_render.width() {
-                        width_remaining += 2; // no need for truncating dots
-                    }
-                } else if string_start_position > 0 {
-                    string_start_position -= 1;
-                    if string_start_position == 0 {
-                        width_remaining += 2; // no need for truncating dots
-                    }
-                } else {
-                    break;
-                }
-                i += 1;
-            }
-            Some((string_start_position, string_end_position))
-        } else if !indices.is_empty() {
-            // no room for all indices, remove the last one and try again
-            let mut new_indices = indices.clone();
-            new_indices.pop();
-            self.truncate_line_with_indices(line_to_render, &new_indices, max_width)
-        } else {
-            Some((first_index, last_index))
-        }
+        visible
     }
 }
