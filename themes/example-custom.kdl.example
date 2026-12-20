@@ -16,9 +16,6 @@
 //  the selected resource directory's themes/ folder. The optional zjstatus bar
 //  has its own colors and does not inherit this palette.
 //
-//  (Verified on 0.45.1: copied as my-custom.kdl it renders — e.g. the focused
-//  pane's frame turns pink.)
-//
 //  Each color is RGB: three numbers 0–255, space-separated.
 //  Theme components are documented at:
 //    https://zellij.dev/documentation/themes.html
@@ -64,7 +61,7 @@ themes {
             emphasis_2 245 194 231
             emphasis_3 249 226 175
         }
-        // ⚠ REQUIRED FIELDS (verified on zellij 0.45.1): every component you
+        // ⚠ REQUIRED FIELDS: every component you
         // include must set `base` AND all four `emphasis_0`..`emphasis_3` —
         // a shorthand like `frame_selected { base 245 194 231; }` fails with
         // "Missing theme color: emphasis_0". `background` is optional.

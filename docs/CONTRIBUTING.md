@@ -1,4 +1,4 @@
-# Developing this fork
+# Contributing to the Zellij config
 
 ## Run the checks from a fresh checkout
 
@@ -68,9 +68,25 @@ companion [default.swap.kdl](../layouts/default.swap.kdl) with **Alt+[** and **A
 | Platform or argument handling | [Wrappers](../launcher/) and [root option reader](../tools/zjconfig/arguments.py) | [Wrapper tests](../tests/test_entrypoints.py), [path precedence](../tests/test_portability.py) and [subcommand arguments](../tests/test_concurrency_and_arguments.py) |
 | Install, restore or copy launchers | [Installer](../tools/zjconfig/install.py) stages the tree, validates it and publishes it under the target lock. [Filesystem primitives](../tools/zjconfig/common.py) implement the locks and file replacement. | [Regression fixtures](../tests/test_regressions.py) exercise recovery, and [concurrency tests](../tests/test_concurrency_and_arguments.py) run competing writers. |
 | Change a plugin or Zellij pin | [versions.json](../versions.json) supplies the pins. The [updater](../tools/zjconfig/versions.py) generates `VERSIONS.md` and `plugins.sha256`. | Follow the [upgrade guide](../VERSIONS.md) and run the full check. |
-| Change a bundled Rust plugin | Each plugin directory has its own source, pinned toolchain and build helper. [Quit dialog](../plugin-sources/confirm-quit/README.md) · [Monocle](../plugin-sources/monocle/README.md) | Run the plugin's `build.py --check` to compare a rebuild to the shipped bytes. For host behavior, see the [Linux terminal smoke test](../tools/smoke_plugin_compatibility.py) and the plugin's manual checks. |
+| Change a bundled Rust plugin | Both build scripts use the [shared builder](../plugin-sources/build_plugin.py) and each plugin’s locked dependencies. [Quit dialog](../plugin-sources/confirm-quit/README.md) · [Monocle](../plugin-sources/monocle/README.md) | Run the plugin's `build.py --check` to compare a rebuild to the shipped bytes. For host behavior, see the [Linux terminal smoke test](../tools/smoke_plugin_compatibility.py) and the plugin's manual checks. |
 
 To iterate on one area, use unittest discovery with a filename pattern, for
 example `python3 -m unittest discover -s tests -p "test_preferences.py" -v`.
 For the lint commands and native CI matrix, see
 [validation and debugging](CONFIGURATION.md#validation-and-debugging).
+
+## Release checklist
+
+- [ ] Review `git ls-files` and `git diff --check`. Exclude local settings,
+  backups, credentials, build directories and machine-specific paths.
+- [ ] Run `python3 tools/manage.py versions check`. Compare host and plugin
+  releases, checksums, supported platforms and permissions. Check both Rust
+  lockfiles against RustSec for the WASM target and run `npm audit`.
+- [ ] Rebuild both plugins with `build.py --check`. Check the vendored patch
+  against its upstream commit and review changed license terms and notices.
+- [ ] Compare active settings and keys to `zellij setup --dump-config` and
+  `zellij setup --dump-keybinds default`. Check each layout with its swap file.
+  Update the guides, cheat sheets and [terminal checklist](../cheatsheets/verification-checklist.html).
+- [ ] Run the repository check, regression suite and linters above. On Linux,
+  run `python3 tools/smoke_plugin_compatibility.py` with the selected Zellij.
+  Inspect the native CI results and record any untested terminal behavior.

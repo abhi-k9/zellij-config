@@ -67,7 +67,7 @@
 
 <header>
   <h1>Verification Checklist <span style="font-size:11px;font-weight:500;color:var(--muted)">— run these on your own machine</span></h1>
-  <div class="meta">Zellij 0.46.1<br>Tier 2 (hardware-dependent)</div>
+  <div class="meta">Zellij 0.46.1<br>Terminal and hardware checks</div>
 </header>
 
 <!-- Each checkbox is named by its item title via aria-labelledby, so screen
@@ -75,7 +75,7 @@
 <div class="intro">
   Automated checks cover configuration parsing and helper regressions against
   the selected Zellij binary. They do not establish interactive behavior for
-  your terminal. <code>CHANGELOG.md</code> records validation and limitations.
+  your terminal.
   <strong>Run these checks on your own machine</strong> — they need a real
   terminal, GUI, clipboard, or a reboot. Tick each once confirmed; investigate
   configuration, application and terminal capabilities when a check fails.
@@ -113,7 +113,7 @@
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>mouse_mode true</code>, <code>focus_follows_mouse false</code>, <code>mouse_click_through false</code>, <code>advanced_mouse_actions</code> + <code>mouse_scroll_resize</code> (both default true, not set)</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">Open two panes (<kbd>Alt+n</kbd>). (a) Click a pane → it focuses. (b) Move the mouse over the other pane <em>without clicking</em>. (c) Drag the border between the two panes, then hold <kbd>Ctrl</kbd> and scroll the wheel over a pane. (d) Wheel-scroll a pane.</span></div>
-    <div class="row pass"><span class="lbl">Pass</span><span class="val">(a) one click focuses; (b) focus does <em>not</em> follow the mouse on hover; (c) both the border drag and Ctrl+scroll resize the panes (Ctrl+drag is only needed for <em>floating</em> panes, where a plain drag moves them); (d) the wheel scrolls the pane and, since 0.45, the status bar switches to Scroll mode (<code>scroll_mode_sync</code>, default on).</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">(a) one click focuses; (b) focus does <em>not</em> follow the mouse on hover; (c) both the border drag and Ctrl+scroll resize the panes (Ctrl+drag is only needed for <em>floating</em> panes, where a plain drag moves them); (d) the wheel scrolls the pane and the status bar switches to Scroll mode (<code>scroll_mode_sync</code>, default on).</span></div>
   </div>
 </div>
 
@@ -256,7 +256,7 @@
 
 <footer>
   <span>Zellij 0.46.1 · See VERSIONS.md for current pins and upgrades.</span>
-  <span>Historical checks and versions are recorded in <code>CHANGELOG.md</code>.</span>
+  <span>See <a href="../docs/TROUBLESHOOTING.md">Troubleshooting</a> for common failures.</span>
   <span>Catppuccin Mocha · print me &amp; tick as you go</span>
 </footer>
 </body>

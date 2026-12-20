@@ -91,7 +91,7 @@ serialization.
 [qdelettre/zellij-confirm at 9d15b816523b92d98bcff0d921030ff26a044abf](https://github.com/qdelettre/zellij-confirm/tree/9d15b816523b92d98bcff0d921030ff26a044abf),
 with the original MIT notice preserved. Its auditable source and build inputs
 live in [plugin-sources/confirm-quit](../plugin-sources/confirm-quit/README.md).
-It uses the exact `zellij-tile` 0.46.1 SDK, locked Cargo dependencies, Rust 1.95.0
+It uses the exact `zellij-tile` 0.46.1 SDK, locked Cargo dependencies, Rust 1.100.1
 and the `wasm32-wasip1` target. Rust is needed only for rebuilding, not for use.
 
 The dialog's own source is MIT-licensed; its dependencies retain their separate
@@ -100,7 +100,8 @@ and corresponding source archives for the MPL-2.0 dependencies `colored` and
 `option-ext`, documented in the [MPL source record](../plugin-sources/confirm-quit/mpl-sources/README.md).
 The original MIT and dependency notices are combined in
 [licenses/confirm-quit.txt](../licenses/confirm-quit.txt) for redistribution and
-normal setup deployment.
+normal setup deployment. Keep the [Rust notices](../licenses/rust-std.COPYRIGHT.txt)
+with them. Setup deploys both files.
 
 The inventory entry in [versions.json](../versions.json) has `source: "bundled"`,
 an immutable artifact commit/path and a SHA-256. `zj` and setup always verify and

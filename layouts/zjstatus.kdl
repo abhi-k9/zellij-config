@@ -1,59 +1,12 @@
-// ═══════════════════════════════════════════════════════════════════════════
-//  zjstatus layout — a rich status bar (mode · session · tabs · optional git ·
-//  clock) in place of the built-in compact-bar. OPT-IN; the default layout is
-//  unaffected.
+// Try zj -s demo -n zjstatus with a fresh name. To save the layout, run
+// python3 tools/manage.py configure --config-dir . --layout zjstatus
+// then start a new session through zj. This defaults pane_frames to false
+// to avoid flicker. For a one-off session, use Ctrl+p, z to turn frames off.
 //
-//  TRY IT:     zellij -s zjs -n zjstatus
-//  ADOPT IT:   in config.kdl set  default_layout "zjstatus"  and handle frames
-//              (see ⚠ FRAMES — set pane_frames false, or use Ctrl+p z per session).
-//              Then plain `zellij` uses this bar.
-//  LOCAL CHOICE: `python3 tools/manage.py configure --config-dir . --layout zjstatus`
-//              saves preferences instead of editing shared KDL. Start through
-//              zj to apply them; it defaults frames off for this layout unless
-//              pane_frames is explicitly set. On Windows use python / zj.cmd.
-//
-//  ⚠ FIRST RUN — GRANT PERMISSION. On first launch zjstatus asks to allow
-//  ReadApplicationState, ChangeApplicationState and RunCommands, even with
-//  the Git widget disabled. Only approve a build you trust. The prompt is
-//  IN the one-row bar — so it looks truncated, e.g. just `…Allow? (y/n)` or even
-//  only `/n)`. Pressing y from your shell won't work (the keystroke goes to the
-//  shell). CLICK on the status bar to focus it (mouse_mode is on), then press y.
-//  The bar renders after the required grants. A changed plugin location can
-//  prompt again when pinned bytes or runtime paths change. The optional local
-//  git_status setting additionally needs git on PATH.
-//
-//  ⚠ FRAMES — zjstatus manages pane frames itself (hide_frame_for_single_pane),
-//  and its docs require pane_frames OFF globally or zellij and zjstatus fight over
-//  frames each event cycle (flicker). Besides the local-preference choice above,
-//  plain Zellij users can handle it in either of these ways:
-//    1. config.kdl → pane_frames false (keep pane_frame_style "full" +
-//       rounded_corners — they still style the frames zjstatus toggles ON when a
-//       tab has >1 pane). Clean borderless single pane, rounded frames on split.
-//       Downside: it's global, so your other (compact-bar) layouts lose frames too.
-//    2. Leave pane_frames true globally and just press Ctrl+p then z
-//       (TogglePaneFrames) after launching zjstatus — flips frames for that
-//       session only, no config edit, reverts when the session ends.
-//  There is NO per-layout way to set it (verified on 0.45.1): `pane_frames false`
-//  INSIDE the layout {} block makes the layout fail to load, and placed after
-//  the block (where layouts may carry config, as zellij's built-in welcome
-//  layout does for session_serialization) it parses but is silently ignored. Nor can config
-//  auto-detect zjstatus — options aren't conditional. The zj preferences helper
-//  coordinates this setting when it renders a selected zjstatus layout.
-//
-//  TWO TABS, same as default.kdl: "main" (work / nvim) and "shell" (the safety
-//  net). If exiting a resurrected application closes its pane, "shell" keeps
-//  the session alive while that tab remains. See default.kdl for the limits.
-//
-//  Keep the tab blocks MULTI-LINE (as below). A one-line block like
-//  `tab name="x" { pane }` makes the whole layout fail to load, because zellij
-//  doesn't treat `}` as ending a node on the same line — write `{ pane; }` if you
-//  want one line. (That parse error was once misread as zjstatus refusing
-//  explicit tabs; it doesn't. Verified on 0.45.1: both tabs render in the bar,
-//  and survive a crash + reattach.)
-//
-//  Requires the zjstatus alias (pinned v0.25.0 in config.kdl; zellij ≥ 0.45.0).
-//  The bar's rendering is visual — confirm it on your machine (see the checklist).
-// ═══════════════════════════════════════════════════════════════════════════
+// On first use the one-row permission prompt may be clipped. The bar asks
+// for ReadApplicationState, ChangeApplicationState and RunCommands even
+// with Git disabled. If you trust the plugin, click the bar and press y.
+// Keep the shell tab open to retain a session after closing the work pane.
 
 layout {
     default_tab_template {
@@ -122,12 +75,9 @@ layout {
         }
     }
 
-    // "main": your working tab — run nvim (or anything full-screen) here.
     tab name="main" focus=true {
         pane
     }
-    // "shell": the safety-net tab — keeps the session alive if you `:qa` out of a
-    // lone (resurrected) nvim in "main". Also handy for git/commands.
     tab name="shell" {
         pane
     }

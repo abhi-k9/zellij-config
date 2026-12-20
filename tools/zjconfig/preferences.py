@@ -6,6 +6,7 @@ nodes, leaving documented examples and plugin pins untouched.
 from __future__ import annotations
 
 import json
+import stat
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -99,9 +100,12 @@ def read_settings(directory: Path) -> dict | None:
 def settings_bytes(directory: Path) -> bytes | None:
     """Apply the same file and size checks on initial reads and pre-publication checks."""
     file = Path(directory) / LOCAL_FILE
-    if file.is_symlink():
-        raise ConfigError(f'Refusing a local preferences symlink: {file}')
     try:
+        mode = file.lstat().st_mode
+        if stat.S_ISLNK(mode):
+            raise ConfigError(f'Refusing a local preferences symlink: {file}')
+        if not stat.S_ISREG(mode):
+            raise ConfigError(f'Local preferences must be a regular file: {file}')
         with file.open('rb') as stream:
             data = stream.read(MAX_LOCAL_BYTES + 1)
     except FileNotFoundError:
@@ -120,7 +124,7 @@ def settings_snapshot(directory: Path) -> tuple[dict | None, bytes | None]:
         return None, None
     try:
         raw = json.loads(data.decode('utf-8'), object_pairs_hook=_unique_object)
-    except (json.JSONDecodeError, UnicodeError) as error:
+    except (ValueError, RecursionError) as error:
         raise ConfigError(f'Invalid local preferences JSON in {directory / LOCAL_FILE}: {error}') from error
     return validate_settings(raw), data
 
@@ -283,9 +287,9 @@ def render_document(document: ConfigDocument, settings: dict, *, layout_dir: Pat
 
 def render_layout(text: str, name: str, settings: dict) -> str:
     """Adjust the named zjstatus widget only; other layout content passes through."""
-    settings = validate_settings(settings)
     if name.removesuffix('.kdl') != 'zjstatus':
         return text
+    settings = validate_settings(settings)
     for root in parse(text):
         if root.name != 'layout':
             continue

@@ -235,18 +235,23 @@ def install_zellij(root: Path, binary_dir: Path) -> Path:
     url = f"https://github.com/zellij-org/zellij/releases/download/{quote(pins['zellij']['tag'], safe='')}/{name}"
     data = verified_asset({'name': name, 'browser_download_url': url}, pins['zellij']['assets'][name])
     executable = 'zellij.exe' if system == 'Windows' else 'zellij'
-    if system == 'Windows':
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            members = [info for info in archive.infolist() if Path(info.filename).name == executable]
-            if len(members) != 1 or members[0].file_size > 150 * 1024 * 1024:
-                raise ConfigError('Invalid Zellij archive member')
-            payload = archive.read(members[0])
-    else:
-        with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
-            member = archive.getmember('zellij')
-            if not member.isfile() or member.size > 150 * 1024 * 1024:
-                raise ConfigError('Invalid Zellij archive member')
-            payload = archive.extractfile(member).read()
+    try:
+        if system == 'Windows':
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                members = [info for info in archive.infolist() if not info.is_dir() and Path(info.filename).name == executable]
+                if len(members) != 1 or members[0].file_size > 150 * 1024 * 1024:
+                    raise ConfigError('Invalid Zellij archive member')
+                payload = archive.read(members[0])
+        else:
+            with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
+                members = [member for member in archive if member.name == 'zellij']
+                if len(members) != 1 or not members[0].isfile() or members[0].size > 150 * 1024 * 1024:
+                    raise ConfigError('Invalid Zellij archive member')
+                payload = archive.extractfile(members[0]).read()
+    except (tarfile.TarError, zipfile.BadZipFile, EOFError) as error:
+        raise ConfigError(f'Invalid Zellij release archive: {name}') from error
+    if not payload:
+        raise ConfigError('Empty Zellij executable in release archive')
     binary_dir = binary_dir.expanduser().resolve()
     binary_dir.mkdir(parents=True, exist_ok=True)
     with FileLock(binary_dir / '.zj-binary.lock'):

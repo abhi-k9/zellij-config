@@ -36,7 +36,7 @@ impl State {
         )
     }
     pub fn render_search_results(&self) -> String {
-        let mut space_for_results = self.display_rows.saturating_sub(3); // title and both controls lines
+        let mut space_for_results = self.rows_for_results();
         let mut to_render = String::new();
         for (i, search_result) in self.displayed_search_results.1.iter().enumerate() {
             let result_height = search_result.rendered_height();
@@ -49,7 +49,7 @@ impl State {
             let is_below_search_result = i > index_of_selected_result;
             let rendered_result =
                 search_result.render(self.display_columns, is_selected, is_below_search_result);
-            to_render.push_str(&format!("{}", rendered_result));
+            to_render.push_str(&rendered_result);
             to_render.push('\n')
         }
         to_render

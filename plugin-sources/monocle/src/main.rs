@@ -38,7 +38,6 @@ struct State {
 
 impl ZellijPlugin for State {
     fn load(&mut self, config: BTreeMap<String, String>) {
-        self.loading = true;
         self.kiosk_mode = config.get("kiosk").map(|k| k == "true").unwrap_or(false);
         if let Some(search_type) = config.get("search_filter") {
             match search_type.as_str() {
@@ -108,9 +107,7 @@ impl ZellijPlugin for State {
                 self.handle_key(key);
                 should_render = true;
             }
-            _ => {
-                eprintln!("Unknown event: {}", event.to_string());
-            }
+            _ => {}
         }
         should_render
     }
@@ -152,21 +149,25 @@ impl State {
             _ => self.append_to_search_term(key),
         }
     }
-    pub fn update_file_name_search_results(&mut self, mut results_of_search: ResultsOfSearch) {
+    pub fn update_file_name_search_results(&mut self, results_of_search: ResultsOfSearch) {
         if self.search_term == results_of_search.search_term {
-            self.file_name_search_results = results_of_search.search_results.drain(..).collect();
+            self.file_name_search_results = results_of_search.search_results;
             self.update_displayed_search_results();
         }
     }
-    pub fn update_file_contents_search_results(&mut self, mut results_of_search: ResultsOfSearch) {
+    pub fn update_file_contents_search_results(&mut self, results_of_search: ResultsOfSearch) {
         if self.search_term == results_of_search.search_term {
-            self.file_contents_search_results =
-                results_of_search.search_results.drain(..).collect();
+            self.file_contents_search_results = results_of_search.search_results;
             self.update_displayed_search_results();
         }
     }
     pub fn change_size(&mut self, rows: usize, cols: usize) {
-        self.display_rows = rows;
+        if self.display_rows != rows {
+            self.display_rows = rows;
+            if !self.search_term.is_empty() {
+                self.update_displayed_search_results();
+            }
+        }
         self.display_columns = cols;
     }
     pub fn progress_animation(&mut self) {
@@ -251,22 +252,23 @@ impl State {
     }
     fn toggle_search_filter(&mut self) {
         self.search_filter.progress();
-        self.send_search_query();
+        self.update_displayed_search_results();
     }
     fn clear_state(&mut self) {
         self.file_name_search_results.clear();
         self.file_contents_search_results.clear();
         self.displayed_search_results = (0, vec![]);
         self.search_term.clear();
+        let _ = std::fs::remove_file(CURRENT_SEARCH_TERM);
     }
     fn append_to_search_term(&mut self, key: KeyWithModifier) {
         match key.bare_key {
-            BareKey::Char(character) => {
+            BareKey::Char(character) if !character.is_control() => {
                 self.search_term.push(character);
             }
             BareKey::Backspace => {
                 self.search_term.pop();
-                if self.search_term.len() == 0 {
+                if self.search_term.is_empty() {
                     self.clear_state();
                 }
             }
@@ -303,26 +305,25 @@ impl State {
             self.clear_state();
             return;
         }
-        let mut search_results_of_interest = match self.search_filter {
-            SearchType::NamesAndContents => {
-                let mut all_search_results = self.file_name_search_results.clone();
-                all_search_results.append(&mut self.file_contents_search_results.clone());
-                all_search_results.sort_by(|a, b| b.score().cmp(&a.score()));
-                all_search_results
-            }
-            SearchType::Names => self.file_name_search_results.clone(),
-            SearchType::Contents => self.file_contents_search_results.clone(),
-        };
+        // Rank references and copy only rows that fit on screen.
+        let mut results = vec![];
+        if !matches!(self.search_filter, SearchType::Contents) {
+            results.extend(self.file_name_search_results.iter());
+        }
+        if !matches!(self.search_filter, SearchType::Names) {
+            results.extend(self.file_contents_search_results.iter());
+        }
+        results.sort_by_key(|result| std::cmp::Reverse(result.score()));
         let mut height_taken_up_by_results = 0;
         let mut displayed_search_results = vec![];
-        for search_result in search_results_of_interest.drain(..) {
+        for search_result in results {
             if height_taken_up_by_results + search_result.rendered_height()
                 > self.rows_for_results()
             {
                 break;
             }
             height_taken_up_by_results += search_result.rendered_height();
-            displayed_search_results.push(search_result);
+            displayed_search_results.push(search_result.clone());
         }
         let new_index = self
             .selected_search_result_entry()

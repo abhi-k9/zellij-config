@@ -32,13 +32,17 @@ for CLI, JSON and direct KDL examples.
 ## Build and verify
 
 Install Rust through the official Rust toolchain installer and Python 3.10+.
-The checked-in `rust-toolchain.toml` selects Rust 1.95.0 and `wasm32-wasip1`.
-From this directory, run:
+The checked-in `rust-toolchain.toml` selects Rust 1.100.1 and `wasm32-wasip1`.
+From this directory in the full checkout, run:
 
 ```sh
 python3 build.py
 python3 build.py --check
 ```
+
+The check compares the [shared Rust notices](../../licenses/rust-std.COPYRIGHT.txt)
+with the pinned compiler’s `COPYRIGHT-library.html`. Include that file with
+redistributed WASM copies, alongside the plugin and dependency notices.
 
 On Windows use `python build.py`. The helper runs
 `cargo build --locked --release --target wasm32-wasip1` with project and Cargo
@@ -52,11 +56,12 @@ Compare the hash with the bundled pin before replacing its binary. Source
 changes require rebuilding and updating the pin together. Do not use an arbitrary
 upstream `latest` artifact for this adapted plugin. A matching hash establishes
 identity; it does not substitute for a real Zellij smoke test.
-`--check` requires the rebuilt bytes to match any existing colocated
+`--check` requires the rebuilt bytes to match both the colocated
 `confirm-quit.wasm` and the containing repository's `plugins/confirm-quit.wasm`.
-It fails if no bundled copy is available or any comparison differs.
+It fails if either copy is missing or differs.
 It also verifies the bundled MPL source archives against `Cargo.lock` and their
-`mpl-sources/SHA256SUMS` inventory.
+`mpl-sources/SHA256SUMS` inventory. The dependency names and versions in the
+notices must match the locked WASM dependency tree, including build dependencies.
 
 ## Dependency notices and source availability
 

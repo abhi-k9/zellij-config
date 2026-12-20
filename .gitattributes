@@ -16,5 +16,6 @@ plugin-sources/*/THIRD_PARTY_LICENSES.txt -text whitespace=-blank-at-eof,-blank-
 plugin-sources/*/notice-supplements/*.txt -text whitespace=-blank-at-eof
 licenses/confirm-quit.txt -text whitespace=-blank-at-eof,-blank-at-eol
 licenses/monocle.txt -text whitespace=-blank-at-eof,-blank-at-eol
+licenses/rust-std.COPYRIGHT.txt -text whitespace=-blank-at-eof,-blank-at-eol linguist-generated=true
 # Unified-diff context lines use a meaningful space even for an empty line.
 plugin-sources/monocle/UPSTREAM_CHANGES.patch whitespace=-blank-at-eol

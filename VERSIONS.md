@@ -7,9 +7,9 @@ Zellij: **v0.46.1**. These pins select artifacts; CI records validation.
 | Plugin | Tag / source commit | Artifact | SHA-256 |
 | --- | --- | --- | --- |
 | zjstatus | v0.25.0 | https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm | `282ceab219e56e1908c9fac33907241fe6c3e1ef7d85faab3e5f438cef87b8fe` |
-| monocle | 7691510b995ca4374a74dc8d2f92f8ce3b72977d | https://raw.githubusercontent.com/abhi-k9/zellij-config/7691510b995ca4374a74dc8d2f92f8ce3b72977d/plugin-sources/monocle/monocle.wasm | `1480f38f54cde3275d88abaab3137400cb816b13bd44f94c63d7e4eeebc148c6` |
+| monocle | 4eccc83f586c0680aee0c16e5157e3d279f2a278 | https://raw.githubusercontent.com/abhi-k9/zellij-config/4eccc83f586c0680aee0c16e5157e3d279f2a278/plugin-sources/monocle/monocle.wasm | `a7e4b45003c5eecb346ba7845d47a1c991eca5cf5f2b7d6784f3558e7041f1b6` |
 | multitask | v0.46.0 | https://github.com/leakec/multitask/releases/download/v0.46.0/multitask.wasm | `b8c548c31dc80ee2b36b5ee1015744e4d117dc5d61d69bea9e65ae8405f2dfb6` |
-| confirm-quit | 7691510b995ca4374a74dc8d2f92f8ce3b72977d | https://raw.githubusercontent.com/abhi-k9/zellij-config/7691510b995ca4374a74dc8d2f92f8ce3b72977d/plugin-sources/confirm-quit/confirm-quit.wasm | `9a8d2b03e9d18d2ee41a814e61bcb69499e9550fd22279ef6e6e84f764395c60` |
+| confirm-quit | 4eccc83f586c0680aee0c16e5157e3d279f2a278 | https://raw.githubusercontent.com/abhi-k9/zellij-config/4eccc83f586c0680aee0c16e5157e3d279f2a278/plugin-sources/confirm-quit/confirm-quit.wasm | `59d6d369ab22dacaebad8673404cbe3c39742e035a9653ba88f0a840f289121a` |
 
 Entries with `source: "bundled"` are repository-built plugins pinned to an
 immutable artifact commit, not GitHub releases. Launch/setup use the verified

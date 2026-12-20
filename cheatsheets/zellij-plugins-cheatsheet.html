@@ -81,7 +81,7 @@
 <body>
 
 <header>
-  <h1>Zellij Plugins &amp; Themes — Cheat Sheet <span style="font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0">v0.45</span></h1>
+  <h1>Zellij Plugins &amp; Themes — Cheat Sheet <span style="font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0">v0.46.1</span></h1>
   <span class="meta">
     <span style="color:var(--teal)">activated</span> = on in our config &nbsp;·&nbsp;
     <span style="color:var(--yellow)">aliased</span> = registered, opt-in to launch &nbsp;·&nbsp;
@@ -101,7 +101,7 @@
       <td><code>file:~/path.wasm</code></td><td>Local .wasm file</td>
     </tr>
     <tr>
-      <td><code>https://…/x.wasm</code></td><td>Plain Zellij downloads/caches it on first use. Pin a release tag or immutable artifact commit, not mutable <code>latest</code>. For managed release aliases, <code>zj</code> verifies hashes and falls back to bundled files; repository-built <code>monocle</code> and <code>confirm-quit</code> use verified bundled bytes. Set <code>ZJ_OFFLINE=1</code> to skip startup downloads; see README, <em>Downloads and offline fallback</em>.</td>
+      <td><code>https://…/x.wasm</code></td><td>Plain Zellij downloads/caches it on first use. Pin a release tag or immutable artifact commit, not mutable <code>latest</code>. For managed release aliases, <code>zj</code> verifies hashes and falls back to bundled files; repository-built <code>monocle</code> and <code>confirm-quit</code> use verified bundled bytes. Set <code>ZJ_OFFLINE=1</code> to skip startup downloads; see the <a href="../docs/QUICK_START.md#start-without-a-network-connection">offline guide</a>.</td>
       <td>Alias</td><td>Short name you register in <code>plugins {}</code> to use anywhere</td>
     </tr>
     <tr class="divider"><td colspan="4">Declaration &amp; usage</td></tr>
@@ -138,7 +138,7 @@ keybinds {
     <tr class="divider"><td colspan="4">Manager UIs</td></tr>
     <tr>
       <td><kbd>Ctrl+o</kbd> <kbd>p</kbd></td><td>Plugin manager — install/manage from inside zellij</td>
-      <td><kbd>Ctrl+o</kbd> <kbd>l</kbd></td><td>Layout manager (apply layout to running session) <span class="badge" style="color:var(--peach);border:1px solid rgba(250,179,135,.3);background:rgba(250,179,135,.1)">new 0.44</span></td>
+      <td><kbd>Ctrl+o</kbd> <kbd>l</kbd></td><td>Layout manager (apply layout to running session)</td>
     </tr>
   </table>
 </div>
@@ -174,7 +174,7 @@ keybinds {
     </tr>
     <tr>
       <td><code>zellij:layout-manager</code></td>
-      <td>Apply a layout to a running session <span class="badge" style="color:var(--peach);border:1px solid rgba(250,179,135,.3);background:rgba(250,179,135,.1)">new 0.44</span> — <kbd>Ctrl+o</kbd> <kbd>l</kbd></td>
+      <td>Apply a layout to a running session — <kbd>Ctrl+o</kbd> <kbd>l</kbd></td>
       <td><code>zellij:about</code></td>
       <td>Version / credits — <kbd>Ctrl+o</kbd> <kbd>a</kbd></td>
     </tr>
@@ -266,6 +266,9 @@ keybinds {
     <tr><td>Type</td><td>Live fuzzy search filenames + content</td></tr>
     <tr><td><kbd class="teal">↑/↓</kbd></td><td>Move selection</td></tr>
     <tr><td><kbd class="teal">Enter</kbd></td><td>Open in <code>$EDITOR</code> in a new pane</td></tr>
+    <tr><td><kbd>Tab</kbd></td><td>Open a terminal in the result’s parent directory</td></tr>
+    <tr><td><kbd>Ctrl+r</kbd></td><td>Cycle between filenames, contents and both</td></tr>
+    <tr><td><kbd>Ctrl+f</kbd></td><td>Toggle floating panes for opened results</td></tr>
     <tr><td><kbd class="teal">Esc</kbd></td><td>Clear the query, then press Esc again to hide Monocle</td></tr>
   </table>
 </div>
@@ -329,7 +332,7 @@ keybinds {
     }
 }
 // ⚠ A single top-level  unbind "Ctrl g"  does NOT work — the default binds
-//   Ctrl+g in both blocks, so unbind it inside each (verified on 0.45.1).</pre></td></tr>
+//   Ctrl+g in both blocks, so unbind it inside each.</pre></td></tr>
     <tr class="divider"><td colspan="2">Why not fresh2dev/zellij-autolock</td></tr>
     <tr><td colspan="2" class="note">Autolock depends on correctly identifying the focused application, including resurrected panes. This config keeps a manual toggle so locking does not depend on application detection. Any editor integration needs its own native recovery checks.</td></tr>
     <tr class="divider"><td colspan="2">If manual gets old</td></tr>
@@ -460,13 +463,13 @@ tab name="logs" split_direction="vertical" {
         Full list: <code>zellij.dev/documentation/theme-list.html</code>
       </td>
     </tr>
-    <tr class="divider"><td colspan="4">Auto light/dark <span class="badge" style="color:var(--peach);border:1px solid rgba(250,179,135,.3);background:rgba(250,179,135,.1)">0.44.2+</span></td></tr>
+    <tr class="divider"><td colspan="4">Auto light/dark</td></tr>
     <tr>
       <td colspan="4"><pre>// In config.kdl — switches with your terminal's color scheme
 theme_dark  "catppuccin-mocha"
 theme_light "catppuccin-latte"</pre></td>
     </tr>
-    <tr><td colspan="4" class="note">Remove the static <code>theme</code> for automatic switching with CSI 2031. Zellij 0.46.1 starts dark until the terminal reports a mode. <code>explicit_theme_hue "dark"</code> / <code>"light"</code> (0.45.1) <strong>pins</strong> one side and ignores the terminal's reports — an override, not a fallback.</td></tr>
+    <tr><td colspan="4" class="note">Remove the static <code>theme</code> for automatic switching with CSI 2031. Zellij 0.46.1 starts dark until the terminal reports a mode. <code>explicit_theme_hue "dark"</code> / <code>"light"</code> <strong>pins</strong> one side and ignores the terminal's reports — an override, not a fallback.</td></tr>
     <tr class="divider"><td colspan="4">Custom themes (<code>themes/*.kdl</code>)</td></tr>
     <tr>
       <td colspan="4"><pre>themes {
@@ -481,7 +484,7 @@ theme_light "catppuccin-latte"</pre></td>
     }
 }
 // ⚠ Each component you include needs base + emphasis_0..3 (background is
-//   optional) — `frame_selected { base …; }` alone fails to parse on 0.45.1.
+//   optional) — `frame_selected { base …; }` alone fails to parse.
 //   Full working file: themes/example-custom.kdl.example — copy it to
 //   themes/my-custom.kdl (a .kdl.example file is ignored), then in config.kdl:
 //     theme "my-custom"</pre></td>

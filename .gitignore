@@ -11,12 +11,10 @@ Thumbs.db
 /zellij.backup-*/
 /plugins/*.part
 
-# Local validation/tooling output, including logs from older helper versions.
-/tidy.log
-/setup.err
-/offline.log
-/download.log
-/old.out
+# Local validation and tooling output.
+/*.log
+/*.err
+/*.out
 __pycache__/
 *.pyc
 node_modules/

@@ -13,27 +13,32 @@ from urllib.parse import unquote, urlsplit
 from .common import ConfigError, load_versions, plugin_url, sha256, zellij_executable
 from .install import validate
 from .kdl import parse, plugin_locations
+from .plugin_files import distribution_notices
 from .versions import checksums, documentation
 
 
 REQUIRED = [
-    'README.md', 'VERSIONS.md', 'CHANGELOG.md', 'docs/CONFIGURATION.md', 'config.kdl',
+    'README.md', 'VERSIONS.md', 'docs/CONFIGURATION.md', 'config.kdl',
     'docs/INSTALL.md', 'docs/INSTALLATION_OPTIONS.md', 'docs/CONTRIBUTING.md',
     'themes/example-custom.kdl.example', 'versions.json', 'plugins.sha256',
     'setup.sh', 'setup.ps1', 'check.sh', 'tools/manage.py',
     'launcher/zj', 'launcher/zj.cmd', 'launcher/zj.ps1',
     'hooks/pre-commit', '.github/workflows/check.yml', 'THIRD_PARTY_NOTICES.md',
     'ci-tools.json', 'tools/lint_workflow.py', 'requirements-dev.txt',
-    'tools/smoke_plugin_compatibility.py',
-    'package.json', 'package-lock.json', 'pyproject.toml', 'tests/test_regressions.py',
-    'tests/test_portability.py', 'tests/test_preferences.py', 'tests/test_entrypoints.py',
+    'tools/smoke_plugin_compatibility.py', 'plugin-sources/build_plugin.py',
+    '.gitattributes', '.gitignore', '.markdownlint.jsonc', 'package.json', 'package-lock.json', 'pyproject.toml',
+    'tests/test_regressions.py', 'tests/test_portability.py', 'tests/test_preferences.py', 'tests/test_entrypoints.py',
     'tests/test_robustness.py', 'tests/test_concurrency_and_arguments.py',
-    'docs/AUDIT_FIXES.md', 'docs/GENERALIZATION.md', 'tests/test_configuration.py',
+    'docs/GENERALIZATION.md', 'tests/test_configuration.py',
     'docs/QUICK_START.md', 'docs/QUIT_CONFIRMATION.md', 'docs/TROUBLESHOOTING.md',
     'tests/test_bundled_plugins.py', 'plugin-sources/confirm-quit/LICENSE',
+    'plugin-sources/monocle/.cargo/config.toml',
+    'plugin-sources/confirm-quit/notice-supplements/include-dir-LICENSE.txt',
+    'plugin-sources/confirm-quit/notice-supplements/prost-LICENSE.txt',
     *['plugin-sources/' + plugin + '/' + name for plugin in ['confirm-quit', 'monocle']
       for name in ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'src/main.rs',
-                   'THIRD_PARTY_LICENSES.txt', 'README.md', 'build.py', plugin + '.wasm']],
+                   'THIRD_PARTY_LICENSES.txt', 'README.md', 'build.py', plugin + '.wasm',
+                   'mpl-sources/README.md', 'mpl-sources/SHA256SUMS']],
     *['plugin-sources/monocle/' + name for name in
       ['LICENSE.md', 'UPSTREAM_CHANGES.patch', 'src/backend_workers.rs', 'src/search_results.rs',
        'src/ui/mod.rs', 'src/ui/controls_line.rs', 'src/ui/loading_animation.rs',
@@ -123,18 +128,20 @@ def check(root: Path, static=False) -> None:
     actual_assets = {path.name for path in (root / 'plugins').glob('*.wasm')}
     if expected_assets != actual_assets:
         raise ConfigError('The bundled plugin inventory differs from versions.json')
+    notices = distribution_notices(root, pins)
     for pin in pins['plugins']:
         if sha256(root / 'plugins' / pin['asset']) != pin['sha256']:
             raise ConfigError(f'Bundled plugin checksum mismatch: {pin["asset"]}')
-        notice = (root / 'licenses' / (pin['name'] + '.txt')).read_text(encoding='utf-8')
-        if 'Copyright' not in notice or 'Permission is hereby granted, free of charge' not in notice:
-            raise ConfigError(f'Missing upstream MIT notice: {pin["name"]}')
         if pin.get('source') == 'bundled':
             if 'artifact_path' in pin and sha256(root / pin['artifact_path']) != pin['sha256']:
                 raise ConfigError(f'Bundled source artifact checksum mismatch: {pin["artifact_path"]}')
             source_license = root / pin['license_path']
             expected_notice = source_license.read_bytes() + b'\n' + (source_license.parent / 'THIRD_PARTY_LICENSES.txt').read_bytes()
-            if (root / 'licenses' / (pin['name'] + '.txt')).read_bytes() != expected_notice:
+            for supplement in (source_license.parent / 'notice-supplements').glob('*.txt'):
+                data = supplement.read_bytes()
+                if not data or data not in expected_notice:
+                    raise ConfigError(f'Missing bundled license supplement: {supplement.name}')
+            if notices[pin['name'] + '.txt'] != expected_notice:
                 raise ConfigError(f'Bundled build license notices drifted: {pin["name"]}')
     for path in [*(root / 'layouts').glob('*.kdl'), *(root / 'themes').glob('*.kdl')]:
         parse(path.read_text(encoding='utf-8'))
@@ -162,8 +169,9 @@ def check(root: Path, static=False) -> None:
             links.append((path, destination.strip('<>')))
     for source, destination in links:
         local_link(root, source, destination, anchors)
-    for path in (root / 'tools').rglob('*.py'):
-        ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
+    for pattern in ['tools/**/*.py', 'tests/**/*.py', 'plugin-sources/*.py', 'plugin-sources/*/build.py']:
+        for path in root.glob(pattern):
+            ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
     print('Inventory, active KDL pins, checksums, licenses, generated docs, local links, HTML and Python syntax passed.')
     if static:
         print('Static checks only; Zellij config/layout/theme validation was explicitly omitted.')

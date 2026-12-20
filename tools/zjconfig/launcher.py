@@ -17,10 +17,9 @@ import urllib.parse
 
 from .arguments import global_options
 from .common import (
-    ConfigError, FileLock, atomic_write, deployment_ledger, github_release, json_bytes,
-    plugin_url, read_json, spawn_detached, validate_versions, zellij_executable,
+    ConfigError, FileLock, atomic_write, default_directory, deployment_ledger, github_release, json_bytes,
+    plugin_url, read_json, spawn_detached, valid_repository, validate_versions, zellij_executable,
 )
-from .install import default_directory
 from .kdl import ConfigDocument, plugin_locations
 
 
@@ -68,16 +67,32 @@ class Scan:
 
 def scan(file: Path, urls: list[str] | None = None) -> Scan:
     result = Scan(lines=[f'Plugin pins in {file}:'])
+    latest_tags = {}
     for location in locations(file) if urls is None else urls:
-        parsed = urllib.parse.urlsplit(location)
-        parts = parsed.path.strip('/').split('/')
-        if (parsed.scheme != 'https' or parsed.hostname != 'github.com' or len(parts) != 6
-                or parts[2:4] != ['releases', 'download']):
-            result.lines.append(f'  {location}: no GitHub release pin to check')
-            continue
-        repository, pin = '/'.join(parts[:2]), urllib.parse.unquote(parts[4])
+        # Custom URLs may contain credentials, local paths or terminal control
+        # characters. Never echo them or store them in the notification cache.
         try:
-            latest = github_release(repository)['tag_name']
+            parsed = urllib.parse.urlsplit(location)
+        except ValueError:
+            result.incomplete = True
+            result.lines.append('  Invalid plugin URL')
+            continue
+        parts = parsed.path.strip('/').split('/')
+        repository = '/'.join(parts[:2])
+        if (parsed.scheme != 'https' or parsed.netloc.lower() != 'github.com' or len(parts) != 6
+                or parts[2:4] != ['releases', 'download']
+                or not valid_repository(repository)):
+            result.lines.append('  Skipped a plugin without a GitHub release pin')
+            continue
+        pin = urllib.parse.unquote(parts[4])
+        if not pin or not pin.isprintable():
+            result.incomplete = True
+            result.lines.append(f'  {repository}: invalid release tag')
+            continue
+        try:
+            if repository not in latest_tags:
+                latest_tags[repository] = github_release(repository)['tag_name']
+            latest = latest_tags[repository]
             result.checked += 1
             if latest == pin:
                 result.lines.append(f'  {parts[1]:16} {pin:10} current')
@@ -97,13 +112,13 @@ def state_directory() -> Path:
     if os.environ.get('ZJ_STATE_DIR'):
         return Path(os.environ['ZJ_STATE_DIR']).expanduser()
     if os.name == 'nt':
-        return Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData/Local')) / 'zellij-config'
-    return Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'zellij-config'
+        return Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData/Local') / 'zellij-config'
+    return Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'zellij-config'
 
 
 def scan_cache(file: Path, urls: list[str]) -> tuple[Path, Path]:
     # Include the active URLs so changing a pin makes a new scan due immediately.
-    key = hashlib.sha256(json_bytes([str(file.resolve()), urls])).hexdigest()
+    key = hashlib.sha256(json_bytes(['v2', str(file.resolve()), urls])).hexdigest()
     directory = state_directory()
     if directory.is_symlink():
         raise ConfigError('Refusing a symlink for the update state directory')
@@ -119,6 +134,13 @@ def cache_data(stamp: Path) -> dict:
         return {}
 
 
+def scan_due(data: dict, now: int) -> bool:
+    """Expired, corrupt and implausibly distant timestamps must allow a refresh."""
+    deadline = data.get('next')
+    interval = 86400 if data.get('complete') is False else 2592000
+    return type(deadline) is not int or not now < deadline <= now + interval
+
+
 def cached_scan(file: Path, urls: list[str], now: int | None = None) -> Scan | None:
     """Cache this scan's result; incomplete scans retry sooner than complete ones.
 
@@ -128,7 +150,7 @@ def cached_scan(file: Path, urls: list[str], now: int | None = None) -> Scan | N
     stamp, lock = scan_cache(file, urls)
     with FileLock(lock):
         data = cache_data(stamp)
-        if isinstance(data.get('next'), int) and now < data['next']:
+        if not scan_due(data, now):
             return None
         result = scan(file, urls)
         wait = 86400 if result.code == 2 else 2592000
@@ -145,18 +167,17 @@ def background_updates(file: Path, urls: list[str], now=None) -> Scan | None:
     try:
         with FileLock(lock):
             data = cache_data(stamp)
-            result = None
             notice = data.get('notice')
             if isinstance(notice, dict) and not data.get('shown'):
                 lines = notice.get('lines')
-                if (isinstance(lines, list) and all(isinstance(line, str) for line in lines)
+                if (isinstance(lines, list) and all(isinstance(line, str) and line.isprintable() for line in lines)
                         and isinstance(notice.get('checked'), int)
                         and isinstance(notice.get('different'), bool)
                         and isinstance(notice.get('incomplete'), bool)):
                     result = Scan(**{key: notice[key] for key in ['lines', 'checked', 'different', 'incomplete']})
                 data['shown'] = True
                 atomic_write(stamp, json_bytes(data))
-            due = not isinstance(data.get('next'), int) or now >= data['next']
+            due = scan_due(data, now)
             pending = isinstance(data.get('worker_until'), int) and now < data['worker_until'] <= now + 600
             if due and not pending:
                 # Reserve before spawning; rapid launches don't create a worker

@@ -12,31 +12,11 @@ import tempfile
 import time
 
 from .common import (
-    ConfigError, FileLock, atomic_write, configuration_lock, deployment_ledger, json_bytes,
+    ConfigError, FileLock, atomic_write, configuration_lock, default_directory, deployment_ledger, json_bytes,
     load_versions, plugin_url, private_tempdir, read_json, sha256, validate_versions, zellij_executable,
 )
 from .kdl import ConfigDocument, quote
-from .plugin_files import acquire
-
-
-def default_directory() -> Path:
-    """Choose the config-directory default, preserving existing Unix legacy roots.
-
-    Explicit installer --config-dir is handled by install(); ZELLIJ_CONFIG_FILE
-    selects a launcher config file and does not change this deployment target.
-    """
-    if os.environ.get('ZELLIJ_CONFIG_DIR'):
-        return Path(os.environ['ZELLIJ_CONFIG_DIR']).expanduser()
-    home = Path.home()
-    if os.name == 'nt':
-        return Path(os.environ.get('APPDATA', home / 'AppData/Roaming')) / 'Zellij/config'
-    legacy = home / '.config/zellij'
-    if legacy.is_dir():
-        return legacy
-    if __import__('sys').platform == 'darwin':
-        platform = home / 'Library/Application Support/org.Zellij-Contributors.Zellij'
-        return platform if platform.is_dir() else legacy
-    return Path(os.environ.get('XDG_CONFIG_HOME', home / '.config')) / 'zellij'
+from .plugin_files import acquire, distribution_notices
 
 
 def remove(path: Path) -> None:
@@ -81,6 +61,18 @@ def validate_kdl(directory: Path, zellij: str) -> None:
             raise ConfigError(f'Zellij rejected {layout or directory / "config.kdl"}:\n{result.stdout}{result.stderr}')
 
 
+def copy_private_tree(source: Path, stage: Path) -> None:
+    """Copy entries without letting copytree apply source permissions to the private root."""
+    for entry in source.iterdir():
+        dest = stage / entry.name
+        if entry.is_symlink():
+            dest.symlink_to(os.readlink(entry), target_is_directory=entry.is_dir())
+        elif entry.is_dir():
+            shutil.copytree(entry, dest, symlinks=True)
+        else:
+            shutil.copy2(entry, dest)
+
+
 def materialize(directory: Path) -> None:
     """Copy a managed directory link's contents, without following nested links."""
     if directory.is_symlink():
@@ -109,7 +101,9 @@ def snapshots(target: Path) -> list[tuple[int, int, Path, Path]]:
             found.append((stamp, int(legacy[2] or 0), entry, entry))
             continue
         metadata = entry / 'snapshot.json'
-        if metadata.is_file() and not metadata.is_symlink():
+        if metadata.is_symlink():
+            raise ConfigError(f'Invalid snapshot metadata: {metadata}')
+        if metadata.is_file():
             try:
                 data = read_json(metadata)
             except ValueError as error:
@@ -206,7 +200,7 @@ def publish(target: Path, stage: Path) -> Path | None:
 
 
 def default_binary_directory() -> Path:
-    return (Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData/Local')) / 'Programs/zellij-config/bin'
+    return (Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData/Local') / 'Programs/zellij-config/bin'
             if os.name == 'nt' else Path.home() / '.local/bin')
 
 
@@ -222,6 +216,7 @@ def install_launcher(root: Path, binary_dir: Path, *, published_dir: Path | None
         stage = private_tempdir(binary_dir, '.zj-helper-')
         helper = binary_dir / '.zellij-config'
         old = stage / 'old'
+        retain_stage = False
         try:
             new = stage / 'new'
             new.mkdir()
@@ -233,15 +228,7 @@ def install_launcher(root: Path, binary_dir: Path, *, published_dir: Path | None
             if helper.exists() and not all((helper / name).is_file() for name in
                                            ['manage.py', 'zjconfig/cli.py', 'versions.json']):
                 raise ConfigError(f'Unrelated file or directory at the launcher helper path: {helper}')
-            try:
-                if helper.exists():
-                    os.replace(helper, old)
-                os.replace(new, helper)
-            except BaseException:
-                # A signal can arrive just after either rename completes.
-                if old.exists() and not helper.exists():
-                    os.replace(old, helper)
-                raise
+            wrappers = []
             for name in ['zj', 'zj.cmd', 'zj.ps1']:
                 destination = binary_dir / name
                 if destination.exists() or destination.is_symlink():
@@ -257,9 +244,38 @@ def install_launcher(root: Path, binary_dir: Path, *, published_dir: Path | None
                     if not managed:
                         print(f'Kept an existing unrelated launcher: {published_dir / name}')
                         continue
-                atomic_write(destination, (root / 'launcher' / name).read_bytes(), 0o755)
+                    shutil.copy2(destination, stage / (name + '.previous'))
+                atomic_write(stage / name, (root / 'launcher' / name).read_bytes(), 0o755)
+                wrappers.append(destination)
+            try:
+                if helper.exists():
+                    os.replace(helper, old)
+                os.replace(new, helper)
+                for destination in wrappers:
+                    os.replace(stage / destination.name, destination)
+            except BaseException:
+                # A signal may arrive after a rename but before it returns.
+                # Missing staged files identify completed replacements.
+                try:
+                    for destination in reversed(wrappers):
+                        if (stage / destination.name).exists():
+                            continue
+                        previous = stage / (destination.name + '.previous')
+                        if previous.exists():
+                            os.replace(previous, destination)
+                        else:
+                            destination.unlink(missing_ok=True)
+                    if not new.exists():
+                        os.replace(helper, new)
+                    if old.exists():
+                        os.replace(old, helper)
+                except BaseException as error:
+                    retain_stage = True
+                    raise ConfigError(f'Launcher rollback needs manual recovery in {stage}: {error}') from error
+                raise
         finally:
-            remove(stage)
+            if not retain_stage:
+                remove(stage)
     if binary_dir == published_dir:
         print(f'Installed launcher helpers in {binary_dir}; add that directory to PATH if needed.')
 
@@ -306,12 +322,7 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
                 # plugins. The source checkout's machine settings are not copied.
                 from .preferences import read_settings
                 read_settings(target)
-                notices = {}
-                for pin in pins['plugins']:
-                    notice = (root / 'licenses' / (pin['name'] + '.txt')).read_bytes()
-                    if b'Copyright' not in notice or b'Permission is hereby granted, free of charge' not in notice:
-                        raise ConfigError(f'Missing required MIT notice for {pin["name"]}')
-                    notices[pin['name'] + '.txt'] = notice
+                notices = distribution_notices(root, pins)
             stage = private_tempdir(target.parent, target.name + '.stage-')
             try:
                 if restore:
@@ -323,7 +334,7 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
                     if not choices:
                         raise ConfigError(f'No snapshots found for {target}')
                     selected = choices[-1]
-                    shutil.copytree(selected[3], stage, symlinks=True, dirs_exist_ok=True)
+                    copy_private_tree(selected[3], stage)
                     ledger = deployment_ledger(stage)
                     if ledger is not None:
                         recorded = validate_versions(read_json(ledger))
@@ -333,7 +344,7 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
                     print(f'Restoring snapshot: {selected[2]}')
                 else:
                     if target.exists():
-                        shutil.copytree(target, stage, symlinks=True, dirs_exist_ok=True)
+                        copy_private_tree(target, stage)
                     for directory in ['layouts', 'themes', 'plugins']:
                         materialize(stage / directory)
                     for directory in ['layouts', 'themes']:

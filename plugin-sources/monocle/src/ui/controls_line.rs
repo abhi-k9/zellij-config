@@ -61,7 +61,6 @@ impl ControlsLine {
         }
     }
     fn render_padding(&self, padding: usize) -> String {
-        // TODO: color whole line
         format!("{}\u{1b}[{}C", color_line_to_end(GRAY_LIGHT), padding)
     }
 }

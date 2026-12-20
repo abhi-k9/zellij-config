@@ -23,7 +23,8 @@ class DirectoryTests(Workspace):
         # Replace module references instead of os.name globally: pathlib must
         # continue using paths supported by the actual host running the tests.
         selected = SimpleNamespace(name=name, environ=environment)
-        with mock.patch.object(install, 'os', selected), mock.patch.object(launcher, 'os', selected), \
+        with mock.patch.object(common, 'os', selected), mock.patch.object(install, 'os', selected), \
+                mock.patch.object(launcher, 'os', selected), \
                 mock.patch.object(Path, 'home', return_value=home), mock.patch.object(sys, 'platform', platform), \
                 mock.patch.dict(os.environ, {'HOME': str(home), 'USERPROFILE': str(home)}):
             yield home
@@ -43,6 +44,17 @@ class DirectoryTests(Workspace):
             self.assertEqual(install.default_binary_directory(), home / '.local/bin')
         with self.platform(ZELLIJ_CONFIG_DIR='~/custom config') as home:
             self.assertEqual(install.default_directory(), home / 'custom config')
+
+    def test_empty_xdg_variables_use_home_defaults(self):
+        with self.platform(XDG_CONFIG_HOME='', XDG_STATE_HOME='') as home:
+            self.assertEqual(install.default_directory(), home / '.config/zellij')
+            self.assertEqual(launcher.state_directory(), home / '.local/state/zellij-config')
+
+    def test_empty_appdata_variables_use_home_defaults(self):
+        with self.platform(name='nt', platform='win32', APPDATA='', LOCALAPPDATA='') as home:
+            self.assertEqual(common.default_directory(), home / 'AppData/Roaming/Zellij/config')
+            self.assertEqual(launcher.state_directory(), home / 'AppData/Local/zellij-config')
+            self.assertEqual(install.default_binary_directory(), home / 'AppData/Local/Programs/zellij-config/bin')
 
     def test_macos_existing_and_fresh_config_roots(self):
         with self.platform(platform='darwin', XDG_CONFIG_HOME=str(self.base / 'ignored')) as home:
