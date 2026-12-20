@@ -12,7 +12,9 @@ Normal setup deployment writes these notices to `third-party-licenses/` beside
 the deployed config. Launcher-only installation copies helper code and pin
 metadata; it does not deploy plugin binaries or their notices. A direct checkout
 keeps the original notices in `licenses/`. Keep those files with redistributed
-plugin copies.
+plugin copies. Both Rust builds also require the same
+[standard library notices](licenses/rust-std.COPYRIGHT.txt). Keep that file
+alongside each plugin notice. Setup verifies its digest and deploys it once.
 
 | Component | Upstream | Verbatim notice |
 | --- | --- | --- |
@@ -39,10 +41,6 @@ included in `licenses/monocle.txt`, and its corresponding MPL sources are
 recorded in [mpl-sources](plugin-sources/monocle/mpl-sources/README.md). Setup
 copies this complete combined notice alongside the plugin too. The source build
 is pinned to an immutable artifact commit and is not an upstream release.
-
-`zellij-forgot` is no longer bundled or referenced by the active config because
-its pinned upstream version supplied no established redistribution license.
-`Ctrl+o`, then `h` opens Zellij's built-in configuration/keybinding screen.
 
 Zellij itself is installed separately from its official release. This repository
 pins its artifact hashes and provides an optional verified downloader.

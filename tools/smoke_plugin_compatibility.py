@@ -68,7 +68,8 @@ class SmokeSession:
         self.project = directory / 'project'
         self.project.mkdir()
         (self.project / 'fixture-search.txt').write_text(
-            'needle-content-xyzw nottyped-suffix-98765\n', encoding='utf-8')
+            # Wide characters before the match force horizontal clipping.
+            '界' * 160 + ' needle-content-xyzw nottyped-suffix-98765\n', encoding='utf-8')
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             os.chdir(self.project)

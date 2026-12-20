@@ -7,10 +7,11 @@ import io
 import os
 import subprocess
 import sys
+import unittest
 from unittest import mock
 
 from test_regressions import ROOT, Workspace
-from zjconfig import cli, common, install, kdl, launcher, preferences
+from zjconfig import check, cli, common, install, kdl, launcher, plugin_files, preferences, runtime, versions
 
 
 class RobustnessTests(Workspace):
@@ -26,6 +27,69 @@ class RobustnessTests(Workspace):
         self.assertEqual((self.bin / 'zj.cmd/keep').read_bytes(), b'keep')
         self.assertEqual((self.bin / 'zj.ps1').read_bytes(), (ROOT / 'launcher/zj.ps1').read_bytes())
         self.assertTrue((self.bin / '.zellij-config/manage.py').is_file())
+
+    def test_interrupted_wrapper_update_rolls_back_helpers_and_wrappers(self):
+        self.bin.mkdir()
+        helper = self.bin / '.zellij-config'
+        (helper / 'zjconfig').mkdir(parents=True)
+        for name in ['manage.py', 'zjconfig/cli.py', 'versions.json']:
+            (helper / name).write_bytes(b'previous')
+        wrapper = self.bin / 'zj'
+        wrapper.write_bytes(b'# zellij-config launcher (previous)')
+        replace = os.replace
+
+        def interrupt_after_rename(src, dest):
+            replace(src, dest)
+            if dest == self.bin / 'zj.cmd':
+                raise KeyboardInterrupt
+
+        with mock.patch.object(os, 'replace', side_effect=interrupt_after_rename), self.assertRaises(KeyboardInterrupt):
+            install.install_launcher(ROOT, self.bin)
+        self.assertEqual((helper / 'manage.py').read_bytes(), b'previous')
+        self.assertEqual(wrapper.read_bytes(), b'# zellij-config launcher (previous)')
+        self.assertFalse((self.bin / 'zj.cmd').exists())
+        self.assertFalse((self.bin / 'zj.ps1').exists())
+
+    def test_unrecorded_license_supplement_fails_the_check(self):
+        root = self.clone()
+        path = root / 'plugin-sources/confirm-quit/notice-supplements/prost-LICENSE.txt'
+        path.write_bytes(b'changed license terms')
+        with self.assertRaisesRegex(common.ConfigError, 'supplement'):
+            check.check(root, static=True)
+
+    def test_install_checks_and_deploys_shared_standard_library_notice(self):
+        source = self.clone()
+        notice = source / 'licenses/rust-std.COPYRIGHT.txt'
+        self.setup_config(source)
+        installed = self.target / 'third-party-licenses' / notice.name
+        self.assertEqual(installed.read_bytes(), notice.read_bytes())
+        notice.write_bytes(b'incomplete')
+        with self.assertRaisesRegex(common.ConfigError, 'license notices drifted'):
+            self.setup_config(source)
+        self.assertEqual(installed.read_bytes(), (ROOT / 'licenses' / notice.name).read_bytes())
+
+    def test_invalid_release_archives_never_install_a_binary(self):
+        for system in ['Linux', 'Windows']:
+            with self.subTest(system=system), mock.patch.object(versions.platform, 'system', return_value=system), \
+                    mock.patch.object(versions.platform, 'machine', return_value='amd64'), \
+                    mock.patch.object(versions, 'verified_asset', return_value=b'broken'), \
+                    self.assertRaisesRegex(common.ConfigError, 'archive'):
+                versions.install_zellij(ROOT, self.bin)
+        self.assertFalse(self.bin.exists())
+
+    @unittest.skipUnless(hasattr(os, 'mkfifo'), 'POSIX named pipes')
+    def test_plugin_cache_never_opens_a_named_pipe(self):
+        path = self.base / 'cached.wasm'
+        os.mkfifo(path)
+        with self.assertRaisesRegex(common.ConfigError, 'Invalid plugin file'):
+            plugin_files.verified_file(path, {})
+        runtime.store_if_changed(path, b'repaired')
+        self.assertEqual(path.read_bytes(), b'repaired')
+
+    def test_deeply_nested_cache_does_not_block_launch(self):
+        stamp = self.base / 'cache.json'
+        stamp.write_bytes(b'[' * 3000 + b']' * 3000)
+        self.assertEqual(launcher.cache_data(stamp), {})
 
     def test_dangling_slashdash_is_a_configuration_error(self):
         for text in ['/-', 'node /-', 'plugins { item /-']:
@@ -114,3 +178,60 @@ else:
                                 capture_output=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('雪'.encode('utf-8'), result.stdout)
+
+    def test_update_scan_keeps_private_urls_and_control_sequences_out_of_notices(self):
+        config = self.base / 'config.kdl'
+        urls = ['https://user:secret@github.com/org/repo/releases/download/v1/name.wasm',
+                'https://example.invalid/plugin.wasm?key=secret',
+                'https://github.com/org/repo/releases/download/%1B%5B2J/name.wasm',
+                'https://github.com/../repo/releases/download/v1/name.wasm',
+                'https://github.com/org/repo/releases/download/v1/one.wasm',
+                'https://github.com/org/repo/releases/download/v2/two.wasm']
+        with mock.patch.object(launcher, 'state_directory', return_value=self.base), \
+                mock.patch.object(launcher, 'github_release', return_value={'tag_name': 'v2'}) as fetch:
+            result = launcher.cached_scan(config, urls, now=100)
+            fetch.assert_called_once_with('org/repo')
+            self.assertEqual(result.checked, 2)
+            self.assertTrue(result.different)
+            self.assertTrue(result.incomplete)
+            self.assertNotIn('secret', ''.join(result.lines))
+            self.assertTrue(all(line.isprintable() for line in result.lines))
+            self.assertNotIn(b'secret', next(self.base.glob('*.json')).read_bytes())
+
+    def test_bad_cache_deadline_cannot_suppress_updates_indefinitely(self):
+        config = self.base / 'config.kdl'
+        with mock.patch.object(launcher, 'state_directory', return_value=self.base), \
+                mock.patch.object(launcher, 'spawn_detached') as spawn:
+            stamp, _ = launcher.scan_cache(config, [])
+            stamp.write_bytes(common.json_bytes({'next': 10**14}))
+            launcher.background_updates(config, [], now=100)
+            spawn.assert_called_once()
+            self.assertIsNotNone(launcher.cached_scan(config, [], now=101))
+
+    def test_case_colliding_plugin_paths_are_rejected_on_every_platform(self):
+        for field in ['name', 'asset']:
+            pins = common.load_versions(ROOT)
+            pins['plugins'][1][field] = pins['plugins'][0][field].capitalize()
+            with self.subTest(field=field), self.assertRaisesRegex(common.ConfigError, 'duplicate'):
+                common.validate_versions(pins)
+
+    def test_deeply_nested_json_reports_a_preference_error(self):
+        (self.base / preferences.LOCAL_FILE).write_bytes(b'[' * 3000 + b']' * 3000)
+        with self.assertRaises(common.ConfigError):
+            preferences.read_settings(self.base)
+
+    @unittest.skipUnless(hasattr(os, 'mkfifo'), 'POSIX named pipes')
+    def test_preference_pipe_is_rejected_before_open(self):
+        os.mkfifo(self.base / preferences.LOCAL_FILE)
+        with self.assertRaisesRegex(common.ConfigError, 'regular file'):
+            preferences.read_settings(self.base)
+
+    @unittest.skipIf(os.name == 'nt', 'POSIX directory modes')
+    def test_setup_and_restore_keep_private_staging_permissions(self):
+        self.old()
+        self.target.chmod(0o755)
+        self.setup_config()
+        self.assertEqual(self.target.stat().st_mode & 0o777, 0o700)
+        self.setup_config(restore=True)
+        self.assertEqual(self.target.stat().st_mode & 0o777, 0o700)
+        self.assertIn('ORIGINAL CONFIG', (self.target / 'config.kdl').read_text())

@@ -1,21 +1,5 @@
-// ═══════════════════════════════════════════════════════════════════════════
-//  Swap layouts for dev.kdl — what Alt+[ / Alt+] cycle through.
-//
-//  zellij pairs a layout NAME.kdl with an optional NAME.swap.kdl next to it.
-//  Its built-in layouts come with one; a custom layout without it has none, so
-//  Alt+[ / Alt+] silently do nothing (the status bar shows "BASE"). Verified on
-//  0.45.1: without this file, nothing; with it, Alt+] cycles
-//  VERTICAL → HORIZONTAL → STACKED → HALF-STACKED, in every tab.
-//
-//  Contents: zellij's own swap layouts for its built-in "compact" layout,
-//  dumped with  `zellij setup --dump-swap-layout compact`  (zellij 0.45.1).
-//  The template below only has to match the layout's bar so zellij can tell
-//  the bar apart from your panes; it never adds a second bar.
-//  When you upgrade zellij, re-dump it if the built-in swap layouts changed.
-//  Keep the named layout/swap pair together: repository checks require both.
-//  zj snapshots these layout files when local preferences are active; existing
-//  sessions retain their generation rather than following later source edits.
-// ═══════════════════════════════════════════════════════════════════════════
+// Pair with dev.kdl for Alt+[ and Alt+]. Based on Zellij’s compact swap layouts.
+// Keep this template’s status bar in sync with the matching layout.
 
 tab_template name="ui" {
    children

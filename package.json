@@ -2,9 +2,14 @@
   "name": "zellij-config-tooling",
   "private": true,
   "scripts": {
-    "lint:markdown": "markdownlint README.md VERSIONS.md THIRD_PARTY_NOTICES.md docs/*.md CHANGELOG.md plugin-sources/*/README.md plugin-sources/*/mpl-sources/README.md"
+    "lint:markdown": "markdownlint README.md VERSIONS.md THIRD_PARTY_NOTICES.md docs/*.md plugin-sources/*/README.md plugin-sources/*/mpl-sources/README.md"
   },
   "devDependencies": {
-    "markdownlint-cli": "0.49.1"
+    "markdownlint-cli": "0.50.1"
+  },
+  "overrides": {
+    "micromark-extension-math": {
+      "katex": "0.19.1"
+    }
   }
 }

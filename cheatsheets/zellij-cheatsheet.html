@@ -67,7 +67,6 @@
   .badge{font-size:9px;font-weight:700;border-radius:3px;padding:0 4px;
     vertical-align:middle;margin-left:3px;text-transform:uppercase;letter-spacing:.3px}
   .active{color:var(--teal);border:1px solid rgba(148,226,213,.3);background:rgba(148,226,213,.1)}
-  .new   {color:var(--peach);border:1px solid rgba(250,179,135,.3);background:rgba(250,179,135,.1)}
   pre{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10px;color:var(--text);
     line-height:1.7;white-space:pre}
   footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--overlay);
@@ -89,10 +88,9 @@
 <body>
 
 <header>
-  <h1>Zellij — Cheat Sheet <span style="font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0">v0.45</span></h1>
+  <h1>Zellij — Cheat Sheet <span style="font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0">v0.46.1</span></h1>
   <span class="meta">
     <span style="color:var(--teal)">teal</span> = activated in our config &nbsp;·&nbsp;
-    <span style="color:var(--peach)">peach</span> = new in 0.44 / 0.45 &nbsp;·&nbsp;
     <kbd style="font-size:9.5px">Esc</kbd>/<kbd style="font-size:9.5px">Enter</kbd> returns to Normal &nbsp;·&nbsp;
     Companion sheet: <code>zellij-plugins-cheatsheet.html</code>
   </span>
@@ -164,11 +162,11 @@
     <tr><td><kbd>Alt+[</kbd></td><td>Previous swap layout</td></tr>
     <tr><td><kbd>Alt+]</kbd></td><td>Next swap layout</td></tr>
     <tr><td colspan="2" class="note">Cycle vertical / horizontal / stacked / half-stacked arrangements (from <code>layouts/*.swap.kdl</code>); <code>auto_layout true</code> applies them as you open panes</td></tr>
-    <tr class="divider"><td colspan="2">Mouse <span class="badge new">enhanced 0.44</span></td></tr>
+    <tr class="divider"><td colspan="2">Mouse</td></tr>
     <tr><td>Click pane</td><td>Focus it (no input passes through — see below)</td></tr>
     <tr><td>Drag selection</td><td>Auto-copies to clipboard (<code>copy_on_select true</code>)</td></tr>
     <tr><td>Hover pane</td><td>Frame highlight + help text (<code>mouse_hover_effects</code>, default on)</td></tr>
-    <tr><td>Wheel</td><td>Scroll the pane — enters Scroll mode <span class="badge new">0.45</span> (<code>scroll_mode_sync false</code> restores the old behavior)</td></tr>
+    <tr><td>Wheel</td><td>Scroll the pane — enters Scroll mode (<code>scroll_mode_sync false</code> restores the old behavior)</td></tr>
     <tr><td>Shift+drag</td><td>Bypass zellij — terminal-native selection</td></tr>
   </table>
 </div>
@@ -215,7 +213,7 @@
     <tr><td><kbd class="green">s</kbd></td><td>Toggle sync — broadcast input to all panes in tab</td></tr>
     <tr><td><kbd class="green">b</kbd></td><td>Break focused pane out to new tab</td></tr>
     <tr><td><kbd class="green">]</kbd> / <kbd class="green">[</kbd></td><td>Break pane to next / prev tab</td></tr>
-    <tr><td colspan="2" class="note">Bell from an unfocused tab shows <code>[!]</code> on its name <span class="badge new">new 0.44</span></td></tr>
+    <tr><td colspan="2" class="note">Bell from an unfocused tab shows <code>[!]</code> on its name</td></tr>
   </table>
 </div>
 
@@ -262,7 +260,7 @@
     <tr><td><kbd class="mauve">w</kbd></td><td>Open session manager (switch / resurrect)</td></tr>
     <tr><td>In session manager: <kbd class="mauve">Ctrl+x</kbd></td><td>Disconnect all other clients of this session, keeping the current client and programs alive. Can clear a smaller nested client's viewport limit; collaborators will also detach. <kbd>Esc</kbd> closes the manager.</td></tr>
     <tr><td><kbd class="mauve">c</kbd></td><td>Open configuration screen</td></tr>
-    <tr><td><kbd class="mauve">l</kbd></td><td>Open layout manager <span class="badge new">new 0.44</span></td></tr>
+    <tr><td><kbd class="mauve">l</kbd></td><td>Open layout manager</td></tr>
     <tr><td><kbd class="mauve">p</kbd></td><td>Plugin manager (install/manage)</td></tr>
     <tr><td><kbd class="mauve">a</kbd></td><td>About screen</td></tr>
     <tr><td><kbd class="mauve">s</kbd></td><td>Share — web sharing (<code>zellij:share</code>)</td></tr>
@@ -328,6 +326,9 @@
     <tr><td><code>$ZELLIJ_SESSION_NAME</code></td><td>Current session name</td></tr>
     <tr><td><code>$ZELLIJ_CONFIG_DIR</code></td><td>Override config dir</td></tr>
     <tr><td><code>$ZJ_PYTHON</code> / <code>$ZJ_ZELLIJ_BIN</code></td><td>Literal interpreter / Zellij executable path for helpers</td></tr>
+    <tr><td><code>zj doctor</code></td><td>Check the selected config, executable and plugins</td></tr>
+    <tr><td><code>ZJ_OFFLINE=1</code></td><td>Use verified local plugins and skip startup update checks. Any nonempty value, including 0, enables it. Unset to reconnect.</td></tr>
+    <tr><td><code>ZJ_NO_UPDATE_CHECK=1</code></td><td>Skip automatic update checks while allowing plugin downloads</td></tr>
     <tr><td><code>$ZJ_STATE_DIR</code></td><td>Override the private helper state directory</td></tr>
     <tr><td colspan="2" class="note">From the checkout: <code>python3 tools/manage.py configure --config-dir . --profile classic</code> saves optional local preferences. Plain <code>zellij</code> ignores that JSON; <code>zj</code> renders a private config/layout snapshot. On Windows use <code>python</code> and <code>zj.cmd</code>; bare <code>zj</code> may select a policy-blocked PowerShell script. See <code>docs/CONFIGURATION.md</code>.</td></tr>
   </table>
@@ -411,7 +412,7 @@
     </tr>
     <tr>
       <td><code>simplified_ui true</code></td><td>ASCII-friendly bar — no Nerd Font needed (commented in ours)</td>
-      <td><code>theme_dark</code> / <code>theme_light</code></td><td>Omit static <code>theme</code> and set both for automatic switching · <code>explicit_theme_hue</code> <span class="badge new">0.45.1</span> pins dark/light and ignores the terminal</td>
+      <td><code>theme_dark</code> / <code>theme_light</code></td><td>Omit static <code>theme</code> and set both for automatic switching · <code>explicit_theme_hue</code> pins dark/light and ignores the terminal</td>
     </tr>
     <tr class="divider"><td colspan="4">Behavior</td></tr>
     <tr>
@@ -426,7 +427,7 @@
     <tr class="divider"><td colspan="4">Mouse &amp; clipboard</td></tr>
     <tr>
       <td style="color:var(--teal)"><code>mouse_hover_effects true</code></td>
-      <td style="color:var(--teal)">Frame highlight + help text on hover <span class="badge new">new 0.44</span></td>
+      <td style="color:var(--teal)">Frame highlight + help text on hover</td>
       <td><code>mouse_click_through false</code></td>
       <td>Click only focuses (no pass-through)</td>
     </tr>
@@ -451,7 +452,7 @@
     <tr class="divider"><td colspan="4">Misc</td></tr>
     <tr>
       <td><code>scroll_buffer_size 10000</code></td><td>Lines per pane (default; bump for big logs)</td>
-      <td><code>visual_bell true</code></td><td>Flash pane on BEL — fwd from unfocused tabs <span class="badge new">new 0.44</span></td>
+      <td><code>visual_bell true</code></td><td>Flash pane on BEL — fwd from unfocused tabs</td>
     </tr>
     <tr>
       <td><code>osc8_hyperlinks true</code></td><td>Clickable terminal hyperlinks</td>

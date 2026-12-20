@@ -45,8 +45,16 @@ For one shell, choose `minimal`. For a richer status bar, see the
 If you’re on a plane or your network blocks GitHub, `ZJ_OFFLINE=1` tells the
 launcher to use verified plugin files already on your machine and skip startup
 downloads and update checks. Install the tools and keep the entire checkout
-before disconnecting. The guide shows how to enable offline mode for your
-shell and clear it afterward. [Offline commands](docs/QUICK_START.md#start-without-a-network-connection)
+before disconnecting. Any nonempty value enables offline mode, including
+`0`. Clear the variable to resume normal startup.
+[Offline commands by shell](docs/QUICK_START.md#start-without-a-network-connection)
+
+## Update an existing installation
+
+From your config checkout, run `git status` to review local edits, then
+`git pull --ff-only`. Start a fresh session to use the new files. If you
+installed a separate copy, [rerun setup](docs/INSTALLATION_OPTIONS.md#deploy-a-separate-copy).
+The Zellij executable has its own [upgrade steps](VERSIONS.md).
 
 ## Customize and troubleshoot
 
@@ -62,7 +70,7 @@ For keybindings, plugins, backups and contributor checks, see the
 [configuration reference](docs/CONFIGURATION.md). Plugin credits and licenses
 are in the [third-party notices](THIRD_PARTY_NOTICES.md).
 
-## Developing this fork
+## Contributing
 
 To try a change from a separate checkout, trace a launch from the shell wrapper
 into Python, or find the tests for a specific module, start with the

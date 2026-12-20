@@ -14,7 +14,7 @@ import signal
 import subprocess
 import sys
 
-from .common import ConfigError, FileLock, atomic_write, configuration_lock, json_bytes
+from .common import ConfigError, FileLock, atomic_write, configuration_lock, default_directory, json_bytes
 
 
 def root_directory(*, restore=False) -> Path:
@@ -49,7 +49,6 @@ def assignments(values: list[str]) -> dict[str, str]:
 
 def configure(options) -> int:
     """Persist only user-owned preferences; zj renders the managed KDL later."""
-    from .install import default_directory
     from .kdl import parse, quote
     from .preferences import LOCAL_FILE, MAX_LOCAL_BYTES, read_settings, render_config, settings_snapshot, validate_settings
     from .runtime import layout_source, rendered_layouts

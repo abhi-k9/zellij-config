@@ -12,6 +12,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 import threading
@@ -22,6 +23,26 @@ import urllib.request
 
 class ConfigError(Exception):
     """An actionable error suitable for the command line."""
+
+
+def default_directory() -> Path:
+    """Choose the config-directory default, preserving existing Unix legacy roots.
+
+    Explicit installer --config-dir is handled by install(); ZELLIJ_CONFIG_FILE
+    selects a launcher config file and does not change this deployment target.
+    """
+    if os.environ.get('ZELLIJ_CONFIG_DIR'):
+        return Path(os.environ['ZELLIJ_CONFIG_DIR']).expanduser()
+    home = Path.home()
+    if os.name == 'nt':
+        return Path(os.environ.get('APPDATA') or home / 'AppData/Roaming') / 'Zellij/config'
+    legacy = home / '.config/zellij'
+    if legacy.is_dir():
+        return legacy
+    if sys.platform == 'darwin':
+        platform = home / 'Library/Application Support/org.Zellij-Contributors.Zellij'
+        return platform if platform.is_dir() else legacy
+    return Path(os.environ.get('XDG_CONFIG_HOME') or home / '.config') / 'zellij'
 
 
 def zellij_executable(which=None) -> str:
@@ -75,6 +96,8 @@ def spawn_detached(command: list[str]) -> None:
 
 
 def sha256(path: Path) -> str:
+    if not stat.S_ISREG(path.stat().st_mode):
+        raise ConfigError(f'Expected a regular file for hashing: {path}')
     digest = hashlib.sha256()
     with path.open('rb') as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b''):
@@ -83,8 +106,13 @@ def sha256(path: Path) -> str:
 
 
 def read_json(path: Path):
-    with path.open(encoding='utf-8') as stream:
-        return json.load(stream)
+    if not stat.S_ISREG(path.stat().st_mode):
+        raise ValueError(f'Expected a regular JSON file: {path}')
+    try:
+        with path.open(encoding='utf-8') as stream:
+            return json.load(stream)
+    except RecursionError as error:
+        raise ValueError(f'JSON nesting is too deep: {path}') from error
 
 
 def atomic_write(path: Path, data: bytes, mode: int = 0o600) -> None:
@@ -206,6 +234,12 @@ def deployment_ledger(directory: Path) -> Path | None:
     return path
 
 
+def valid_repository(value: str) -> bool:
+    parts = value.split('/')
+    return len(parts) == 2 and all(part not in ('.', '..') and re.fullmatch(r'[A-Za-z0-9_.-]+', part)
+                                   for part in parts)
+
+
 def validate_versions(pins: dict) -> dict:
     """Check the identifiers, paths and digests used to construct URLs and local filenames."""
     if (not isinstance(pins, dict) or type(pins.get('schema')) is not int
@@ -213,7 +247,7 @@ def validate_versions(pins: dict) -> dict:
         raise ConfigError('Unsupported versions.json schema')
 
     def text(value, label, pattern=None):
-        if (not isinstance(value, str) or not value or any(ord(c) < 32 for c in value)
+        if (not isinstance(value, str) or not value or not value.isprintable()
                 or (pattern and not re.fullmatch(pattern, value))):
             raise ConfigError(f'Invalid {label} in version metadata')
         return value
@@ -224,13 +258,14 @@ def validate_versions(pins: dict) -> dict:
             raise ConfigError('Invalid plugin metadata')
         name = text(plugin.get('name'), 'plugin name', r'[A-Za-z0-9_-]+')
         asset = text(plugin.get('asset'), 'plugin asset', r'[A-Za-z0-9_.-]+\.wasm')
-        if name in names:
+        if name.casefold() in names:
             raise ConfigError(f'Invalid or duplicate plugin name: {name}')
-        if asset in assets:
+        if asset.casefold() in assets:
             raise ConfigError(f'Invalid or duplicate plugin asset: {asset}')
         if 'source' in plugin and plugin['source'] != 'bundled':
             raise ConfigError(f'Unsupported plugin source: {name}')
-        text(plugin.get('repository'), 'GitHub repository', r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+')
+        if not valid_repository(text(plugin.get('repository'), 'GitHub repository')):
+            raise ConfigError('Invalid GitHub repository in version metadata')
         text(plugin.get('tag'), 'bundled source commit' if plugin.get('source') == 'bundled' else 'plugin tag',
              r'[0-9a-f]{40}' if plugin.get('source') == 'bundled' else None)
         if 'artifact_path' in plugin:
@@ -246,8 +281,8 @@ def validate_versions(pins: dict) -> dict:
             raise ConfigError('Invalid upstream license path')
         if plugin.get('license') != 'MIT':
             raise ConfigError(f'Review redistribution permission before bundling {name}')
-        names.add(name)
-        assets.add(asset)
+        names.add(name.casefold())
+        assets.add(asset.casefold())
     zellij = pins.get('zellij')
     if not isinstance(zellij, dict) or not isinstance(zellij.get('assets'), dict) or not zellij['assets']:
         raise ConfigError('Invalid Zellij metadata')
@@ -273,7 +308,10 @@ class HTTPSRedirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, fp, code, message, headers, newurl)
 
 
-def fetch_bytes(url: str, limit: int = 128 * 1024 * 1024, *, timeout=10, budget=45, attempts=2) -> bytes:
+MAX_DOWNLOAD_BYTES = 128 * 1024 * 1024
+
+
+def fetch_bytes(url: str, limit: int = MAX_DOWNLOAD_BYTES, *, timeout=10, budget=45, attempts=2) -> bytes:
     """Fetch HTTPS with size/retry limits and inherited proxy/system CA settings.
 
     Each attempt gets its own elapsed budget, checked between reads. A blocking
@@ -312,7 +350,7 @@ def github_release(repository: str, tag: str = 'latest') -> dict:
     endpoint = 'latest' if tag == 'latest' else 'tags/' + urllib.parse.quote(tag, safe='')
     release = json.loads(fetch_bytes(f'https://api.github.com/repos/{repository}/releases/{endpoint}', 4 * 1024 * 1024))
     if (not isinstance(release, dict) or not isinstance(release.get('tag_name'), str)
-            or not release['tag_name'].strip() or any(ord(c) < 32 for c in release['tag_name'])):
+            or not release['tag_name'].strip() or not release['tag_name'].isprintable()):
         raise ConfigError(f'Invalid release tag from {repository}')
     if tag != 'latest' and release['tag_name'] != tag:
         raise ConfigError(f'Release tag from {repository} differs from the requested tag')

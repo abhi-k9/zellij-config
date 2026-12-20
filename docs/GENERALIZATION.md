@@ -5,8 +5,7 @@ The shared files provide independent sessions, an F12 lock toggle that leaves
 with no Git command.
 The shared quit binding opens a [confirmation dialog](QUIT_CONFIRMATION.md);
 `Ctrl+o`, then `q` never quits until you answer its question with `y`.
-Platform application commands in commented examples remain opt-ins. The default layout
-still has `main` and `shell` tabs; these names do not force a session called
+The default layout has `main` and `shell` tabs; these names do not force a session called
 `main`. The `minimal` layout has a single shell and compact bar.
 
 ## Save choices outside shared KDL
@@ -22,10 +21,9 @@ python3 tools/manage.py configure --config-dir . --timezone Europe/Paris --layou
 ```
 
 `configure` saves preferences in `.zellij-config-local.json` in the chosen config
-directory. This gitignored file uses schema version 1; unknown fields, duplicate
-JSON keys, wrong types and control characters in strings are rejected. Symlinks
-are rejected and the file is limited to 64 KiB of encoded UTF-8, including JSON
-formatting. Both saved changes and dry runs check that limit before replacing an
+directory. Git ignores this file. Schema version 1 rejects unknown fields,
+duplicate JSON keys, wrong types and control characters in strings. Use a
+regular file. The 64 KiB limit includes UTF-8 encoding and JSON formatting. Both saved changes and dry runs check that limit before replacing an
 existing preference file; a rejected change leaves the previous choices intact.
 A missing file leaves the actual source KDL in control, including any manual source edits.
 CLI options are optional, and explicit preferences override the selected preset.

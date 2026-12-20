@@ -130,9 +130,6 @@ the output of a two-step task. Separate sessions exercise first-use permission,
 one-line prompt over a live zjstatus bar. The test also cancels Zellij's native
 dialog. CI runs these tests separately from parser and checksum checks.
 
-The old Monocle mouse crash and nested-client geometry were reproduced with the
-0.45.1 binary in disposable Linux PTY sessions. Injecting an OSC 11 reply into
-Fish reproduced the literal command-line text; that test does not reproduce the
-timing of Zellij's startup race. Windows GUI input and terminal-specific timing
-still need checks on the affected machine. Use the
+Check Windows input, clipboard access, nested sessions and terminal-specific
+timing on the affected machine. Use the
 [on-machine checklist](../cheatsheets/verification-checklist.html).

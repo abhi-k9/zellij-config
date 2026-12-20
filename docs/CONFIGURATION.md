@@ -12,23 +12,10 @@ template. Files use **KDL v1**, not KDL v2. Inline blocks need semicolons:
 
 ## Installation and updates
 
-Clone directly into the chosen config directory and start the checked-in
-`launcher/zj` (Unix) or `launcher/zj.cmd` (Windows, including PowerShell), as shown
-in the [installation guide](INSTALL.md). No setup step is needed. Python 3.10+ is
-required for the launcher/helpers. Plain Zellij can use the root config with
-HTTPS aliases; the launcher implements automatic bundled fallback.
-
-If PowerShell reports that `zj.ps1` cannot be loaded because running scripts is
-disabled, run `zj.cmd` explicitly. PowerShell can select `.ps1` when you type
-bare `zj`; the CMD wrapper runs the same Python helper without an execution-policy
-change. For the current session, `Set-Alias -Name zj -Value zj.cmd` keeps the short
-command. This alias does not survive closing PowerShell or opening a new terminal.
-Putting it in `$PROFILE` normally persists it, but that profile is itself a script
-subject to execution policy. With scripts disabled, keep using `zj.cmd` in new
-sessions. If `setup.ps1` is blocked, use
-`python tools/manage.py install --launcher-only` from the full source checkout,
-or `python tools/manage.py install` for a separate deployment. See the
-[Windows PowerShell workaround](INSTALL.md#windows-powershell-says-scripts-are-disabled).
+Follow the [installation guide](INSTALL.md) for your shell. The direct clone
+is ready to use. On Windows, use [`zj.cmd` if PowerShell blocks scripts](INSTALL.md#windows-powershell-says-scripts-are-disabled).
+Plain Zellij reads HTTPS aliases. The `zj` launcher adds verified fallback
+plugins and local preferences.
 
 The repository root contains `config.kdl`, `layouts/`, `themes/` and backup
 `plugins/`. `versions.json` selects the pinned artifacts; `plugins.sha256` and
@@ -55,35 +42,15 @@ after verifying its hash on every launch. A valid cached build needs no bundle
 reread or repeated startup notice; a missing or corrupt cache is rebuilt from
 the verified bundle without downloading.
 
-To change versions when you choose:
+To update a direct clone, follow the [README](../README.md#update-an-existing-installation).
+Refresh separately installed helpers or deployed copies using the same
+[installation options](INSTALLATION_OPTIONS.md).
 
-```sh
-python3 tools/manage.py versions check
-python3 tools/manage.py versions update --all
-python3 tools/manage.py versions update --plugin zjstatus=latest
-python3 tools/manage.py versions update --zellij latest
-./check.sh
-```
-
-Review the diff and install the selected Zellij executable if needed. A directly
-cloned checkout needs no reinstall. For a separately deployed copy, run setup
-again. The updater keeps pins, plugin bytes, notices and generated references
-together and refuses a new artifact without a published or independently supplied
-digest. If a published checksum changes under an already pinned tag, the
-updater stops and leaves the pins untouched. Review the release and the
-publisher's explanation before trusting replacement bytes. Changed license
-terms also require review.
-
-`versions check` skips release queries for the bundled `monocle` and
-`confirm-quit` builds; `versions update --all` selects only the two upstream
-release plugins and core pins. See the [Monocle build instructions](../plugin-sources/monocle/README.md)
-and the dialog's [rebuild and publication process](QUIT_CONFIRMATION.md#rebuild-and-publish-the-dialog).
-
-Selecting a Zellij tag records published binary hashes; downloading/installing
-that executable is a separate `install-zellij` command. Neither changing a pin
-nor accepting a published checksum proves compatibility with the config or
-plugins. Run the real checks and native smoke checks with the selected executable
-before using an upgrade in ongoing sessions.
+For maintainers, the [upgrade guide](../VERSIONS.md) covers release checks,
+digest verification and installing the selected Zellij binary. The updater
+stops if a pinned digest or license terms change. The two source builds have
+separate instructions for [Monocle](../plugin-sources/monocle/README.md)
+and [quit confirmation](QUIT_CONFIRMATION.md#rebuild-and-publish-the-dialog).
 
 ## Config directory selection
 
@@ -137,46 +104,10 @@ macOS installs use `~/.config/zellij`. Windows uses `%APPDATA%\Zellij\config`.
 use a relative `layout_dir`, run both commands and the launcher from the same
 working directory.
 
-For direct cloning, that platform-specific config directory is the repository
-root. For example, Linux uses `~/.config/zellij/config.kdl` and native Windows
-uses `%APPDATA%\Zellij\config\config.kdl`. Both place `layouts/`, `themes/`,
-`plugins/` and `launcher/` beside `config.kdl`. There is no additional internal
-`config/` folder. The Windows path's final `config` is still required as part of
-its default directory. See the [installation options](INSTALLATION_OPTIONS.md#custom-config-directory).
-
-For optional setup deployment, source and destination must be separate. Relative paths and trailing separators
-are normalized. Quotes, backslashes, spaces and Unicode are escaped correctly in
-generated KDL. Paths containing control characters are rejected before mutation.
-Use `--bin-dir` to choose the launcher directory or `--no-launcher` for config
-only. PowerShell equivalents are `-ConfigDir`, `-BinDir` and `-NoLauncher`.
-
-For a direct clone, `./setup.sh --launcher-only` installs just the `zj` helpers
-into `~/.local/bin`, leaving the configuration untouched. Choose another location
-with `--bin-dir /path/to/bin`, or preview with `--dry-run`. Python 3.10+ is needed
-for installation; Zellij is needed when launching. Windows uses `-LauncherOnly`
-and defaults to `%LOCALAPPDATA%\Programs\zellij-config\bin`.
-
-Installed helpers are copies, not links to the source checkout. Refresh them by
-rerunning launcher-only installation with the same `--bin-dir` after updating
-the checkout; it needs Python but not Zellij. The installed package supports
-launching and local configuration, while installation, repository checks, version
-management and binary installation require the full source checkout. Launcher-only
-installation cannot be combined with `--config-dir`, `--restore` or `--no-launcher`;
-choose the config when launching or configuring instead.
-
-Fish can execute `./setup.sh` and `zj` directly using their `#!/bin/sh`
-interpreter line. Do not source these scripts or invoke them with `fish`.
-Use `fish_add_path "$HOME/.local/bin"` after installing the helpers, or
-`fish_add_path "$HOME/.config/zellij/launcher"` for the direct-clone launcher.
-
-`ZJ_PYTHON` selects one literal Python interpreter path for every wrapper;
-`ZJ_ZELLIJ_BIN` selects one literal Zellij executable path for launch, setup and
-full checks. Neither accepts command arguments. Unix tries `python3` then
-`python`; Windows uses `py -3`/`python`. An unusable
-Windows Python alias can be bypassed with `ZJ_PYTHON`. `ZJ_STATE_DIR` overrides
-the private launcher state directory; otherwise platform state conventions apply.
-Use real script paths or installed helpers, since external symlink entry points
-are unsupported.
+See [installation options](INSTALLATION_OPTIONS.md) for separate deployments,
+launcher-only copies and custom paths. The
+[executable and state overrides](GENERALIZATION.md#executables-and-paths)
+apply to both installed and checkout launchers.
 
 ## Local preferences
 
@@ -407,7 +338,9 @@ GitHub release pins. These commands inspect plugin pins only. By contrast,
 `python3 tools/manage.py versions check` checks Zellij and plugins from the source
 manifest and returns success after a completed query even if tags differ.
 A different tag is not necessarily newer. Release checks do not change pins or
-configuration. Automatic notices update private cache files without prompting.
+configuration. Automatic notices use a private cache. Each scan requests the latest tag once
+per GitHub repository, even if several plugins share it. The report omits
+unrecognized URLs, which can contain private paths or access parameters.
 `ZJ_NO_UPDATE_CHECK=1`
 skips startup notices; `ZJ_OFFLINE=1` also skips plugin downloads. Both Windows wrappers use this same logic; tags and URLs
 are compared case-sensitively. Requests follow bounded HTTPS redirects with
@@ -559,5 +492,5 @@ See `.github/workflows/check.yml` for the exact commands and native CI matrix.
 Zellij can silently ignore unknown option names, so parser success is not proof
 that an arbitrary new option works. Compare it with the version's official
 options/source. Likewise, parsing does not prove interactive recovery, permission
-prompts or terminal rendering. See [the audit resolution map](../docs/AUDIT_FIXES.md)
-for executable regressions and the remaining native/interactive boundaries.
+prompts or terminal rendering. See the [contributor guide](CONTRIBUTING.md) for test coverage and the
+[terminal checklist](../cheatsheets/verification-checklist.html) for hands-on checks.

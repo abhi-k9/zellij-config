@@ -16,7 +16,7 @@ from .common import (
     private_tempdir, read_json, validate_versions, zellij_executable,
 )
 from .kdl import ConfigDocument, Node, quote
-from .plugin_files import acquire, verified
+from .plugin_files import acquire, verified_file
 
 
 def needs_plugins(arguments: list[str]) -> bool:
@@ -143,7 +143,7 @@ def snapshot_layouts(source: Path, directory: Path, settings: dict) -> Path:
 
 
 def store_if_changed(path: Path, data: bytes) -> None:
-    if path.is_symlink() or not path.exists() or path.read_bytes() != data:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size != len(data) or path.read_bytes() != data:
         atomic_write(path, data)
 
 
@@ -243,7 +243,7 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
                 if cached.is_symlink():
                     continue
                 try:
-                    verified(cached.read_bytes(), pin)
+                    verified_file(cached, pin)
                 except (OSError, ConfigError):
                     continue
                 for alias in aliases:
