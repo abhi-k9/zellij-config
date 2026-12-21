@@ -19,7 +19,7 @@ from .versions import checksums, documentation
 
 REQUIRED = [
     'README.md', 'VERSIONS.md', 'docs/CONFIGURATION.md', 'config.kdl',
-    'docs/INSTALL.md', 'docs/INSTALLATION_OPTIONS.md', 'docs/CONTRIBUTING.md',
+    'docs/INSTALL.md', 'docs/INSTALLATION_OPTIONS.md', 'docs/MIGRATE.md', 'docs/CONTRIBUTING.md',
     'themes/example-custom.kdl.example', 'versions.json', 'plugins.sha256',
     'setup.sh', 'setup.ps1', 'check.sh', 'tools/manage.py',
     'launcher/zj', 'launcher/zj.cmd', 'launcher/zj.ps1',

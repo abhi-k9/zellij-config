@@ -1,9 +1,9 @@
 # Install the Zellij config
 
-Clone this repository into Zellij’s config folder. The clone is your live
-config and includes the plugins and launcher. **Skip `setup.sh` and
-`setup.ps1`** for this installation. If you already use Zellij, you can
-keep your executable.
+**Recommended** — Use your package manager for `zellij` and a single Git
+checkout for the config, plugins and launcher. Skip `install-zellij`,
+`setup.sh` and `setup.ps1`. Already installed a binary or copied a launcher?
+[Switch to this setup without losing your files](MIGRATE.md).
 
 [Update](#update-the-checkout) · [Roll back an update](#roll-back-a-checkout-update) ·
 [Undo installation](#undo-a-direct-installation) · [Other installation options](INSTALLATION_OPTIONS.md)
@@ -14,16 +14,27 @@ Use a terminal outside Zellij. For **WSL**, do everything inside the Linux
 distribution, including installing the Linux tools. For **native Windows**,
 use PowerShell or Command Prompt in Windows Terminal.
 
-| Tool | Linux, WSL or macOS | Windows |
-| --- | --- | --- |
-| [Git](https://git-scm.com/downloads) to download and update the files | `git --version` | `git --version` |
-| [Python 3.10+](https://www.python.org/downloads/) for the launcher and installer | `python3 --version` | `py -3 --version` or `python --version` |
-| [Zellij](https://zellij.dev/documentation/installation) to run sessions | `zellij --version` | `zellij --version` |
+Check `git --version` and `python3 --version` (Windows `py -3 --version` or
+`python --version`). Install [Git](https://git-scm.com/downloads) and
+[Python 3.10+](https://www.python.org/downloads/) if missing.
 
-Install missing Git or Python first and reopen your terminal. If Windows has
-`python` but no `py`, replace `py -3` with `python` throughout. If Zellij is
-missing, continue to the clone step. Compare an existing version with
-[the release tested here](../VERSIONS.md).
+Use the **install** column once if you need Zellij. Keep using the same
+manager for updates. If your distribution doesn’t offer a suitable version,
+see [other installation options](INSTALLATION_OPTIONS.md#use-a-pinned-zellij-executable).
+
+| Platform | Install Zellij | Update later | Check the package |
+| --- | --- | --- | --- |
+| Arch Linux | `sudo pacman -Syu zellij` | `sudo pacman -Syu` | `pacman -Q zellij` |
+| Debian or Ubuntu, including WSL, if available | `sudo apt update` then `sudo apt install zellij` | `sudo apt update` then `sudo apt install --only-upgrade zellij` | `apt policy zellij` |
+| macOS with Homebrew | `brew install zellij` | `brew upgrade zellij` | `brew list --versions zellij` |
+| Windows with WinGet | `winget install --id Zellij.Zellij -e` | `winget upgrade --id Zellij.Zellij -e` | `winget list --id Zellij.Zellij -e` |
+
+On Arch, `-Syu` upgrades the whole system. On Debian or Ubuntu, check for
+an installation candidate with `apt policy zellij` first. Reopen your
+terminal and run `zellij --version`. Compare it with the
+[release tested in CI](../VERSIONS.md). Package versions can differ.
+
+## 2. Protect your existing config
 
 Check the destination below. If you already cloned this repo there, go to
 [update](#update-the-checkout). If you see a different config, either
@@ -41,7 +52,7 @@ These examples assume the standard paths. If you set `ZELLIJ_CONFIG_FILE` or
 `ZELLIJ_CONFIG_DIR`, or use an XDG or legacy macOS location, check
 [which config wins](CONFIGURATION.md#config-directory-selection) first.
 
-## 2. Clone and add the launcher to PATH
+## 3. Clone and add the launcher to PATH
 
 Choose **one** block. Stop if the clone fails. Each block opens the new
 checkout and makes the launcher available in this terminal. Keep the whole
@@ -60,7 +71,7 @@ export PATH="$HOME/.config/zellij/launcher:$PATH"
 ```fish
 git clone https://github.com/abhi-k9/zellij-config.git "$HOME/.config/zellij"
 cd "$HOME/.config/zellij"
-fish_add_path --path "$HOME/.config/zellij/launcher"
+fish_add_path --path --move "$HOME/.config/zellij/launcher"
 ```
 
 ### Windows PowerShell
@@ -79,51 +90,10 @@ cd /d "%APPDATA%\Zellij\config"
 set "PATH=%APPDATA%\Zellij\config\launcher;%PATH%"
 ```
 
-## 3. Install Zellij if needed
-
-**Already have the Zellij version you want? [Go to step 4](#4-verify-and-start).**
-
-Otherwise, run one block below from the checkout. `install-zellij` downloads
-the release in [`versions.json`](../versions.json) and checks its SHA-256.
-**Use an empty bin directory** because the command replaces any existing
-`zellij` or `zellij.exe` there. It leaves the config and launchers alone.
-
-These downloads cover Linux and macOS on x86-64 and ARM64, and native Windows
-on x86-64. See [upstream installation options](https://zellij.dev/documentation/installation)
-for other systems.
-
-**Bash or zsh**
-
-```sh
-python3 tools/manage.py install-zellij --bin-dir "$HOME/.local/opt/zellij/bin"
-export PATH="$HOME/.local/opt/zellij/bin:$PATH"
-```
-
-**fish**
-
-```fish
-python3 tools/manage.py install-zellij --bin-dir "$HOME/.local/opt/zellij/bin"
-fish_add_path --path "$HOME/.local/opt/zellij/bin"
-```
-
-**PowerShell**
-
-```powershell
-py -3 tools/manage.py install-zellij --bin-dir "$env:LOCALAPPDATA\Programs\Zellij\bin"
-$env:Path = "$env:LOCALAPPDATA\Programs\Zellij\bin;$env:Path"
-```
-
-**Command Prompt**
-
-```bat
-py -3 tools/manage.py install-zellij --bin-dir "%LOCALAPPDATA%\Programs\Zellij\bin"
-set "PATH=%LOCALAPPDATA%\Programs\Zellij\bin;%PATH%"
-```
-
 ## 4. Verify and start
 
 Run the first two commands below. Check that **Zellij executable** points to
-the binary you chose and **Source config** points to `config.kdl` inside
+the package-managed binary and **Source config** points to `config.kdl` inside
 the clone. Then change to your project directory and start a new session.
 Use a different name if `project` already exists.
 
@@ -141,21 +111,18 @@ detach. Use the last row to reattach. Continue with
 
 ### Keep the commands available in new terminals
 
-Save only the PATH changes you used.
+Save the launcher PATH change from step 3.
 
-- **Bash or zsh** — Put the `export PATH` lines in `~/.bashrc` or `~/.zshrc`,
+- **Bash or zsh** — Put the `export PATH` line in `~/.bashrc` or `~/.zshrc`,
   respectively.
-- **fish** — Put the `fish_add_path --path` lines in `~/.config/fish/config.fish`.
+- **fish** — Put the `fish_add_path --path --move` line in
+  `~/.config/fish/config.fish`.
 - **Windows** — In **Environment Variables → User variables → Path**, add
-  `%APPDATA%\Zellij\config\launcher` and, if you used step 3,
-  `%LOCALAPPDATA%\Programs\Zellij\bin` as separate entries.
+  `%APPDATA%\Zellij\config\launcher` ahead of any copied launcher.
 
-Reopen the terminal and run `zj doctor` (Windows `zj.cmd doctor`) again.
-If the launcher is missing or outdated, check `command -v zj` or
-`where.exe zj.cmd` on Windows. For a direct clone the path should point
-inside its `launcher/` folder. If the wrong Zellij version starts, check PATH order and
-[`ZJ_ZELLIJ_BIN`](GENERALIZATION.md#executables-and-paths). This override
-selects one executable for the launcher and setup. Plain `zellij` uses PATH.
+Reopen your terminal and run `zj doctor` (Windows `zj.cmd doctor`) again.
+If the paths look wrong or Zellij reports an unrecognized `doctor` subcommand,
+[check for older copies and overrides](MIGRATE.md#1-find-the-active-commands).
 
 ### Windows PowerShell says scripts are disabled
 
@@ -168,7 +135,7 @@ changing execution policy. For a temporary shortcut in PowerShell, run
 Use `zj doctor` (`zj.cmd doctor` on Windows) to find **Source config**.
 
 - **Direct clone** — The folder contains `.git` and `tools/manage.py`. Go
-  there using the `cd` or `Set-Location` line in [step 2](#2-clone-and-add-the-launcher-to-path)
+  there using the `cd` or `Set-Location` line in [step 3](#3-clone-and-add-the-launcher-to-path)
   or your custom checkout path.
 - **Deployed copy** — The folder contains `.zellij-config-versions.json`.
   Go to the original Git clone to update.
@@ -222,20 +189,17 @@ your saved branch) when you want to resume updates.
 Save work and close sessions using the binary before replacing it, especially
 on Windows. Git and setup leave Zellij itself unchanged.
 
-- **Package manager** — Use the same manager to upgrade or reinstall the
-  previous version if it’s available.
-- **`install-zellij`** — Save the current executable outside the bin directory
-  before replacing it. After updating the checkout, repeat the `install-zellij`
-  command in [step 3](#3-install-zellij-if-needed) with the same `--bin-dir`.
-  To revert, put the saved executable back, or repeat that command from the
-  [previous checkout revision](#roll-back-a-checkout-update) to get its pin.
+Use the **Update later** column in [step 1](#1-before-you-clone).
+For a rollback, use the same manager’s supported recovery process if the
+previous version is available. To test a specific release independently,
+use [an isolated pinned executable](INSTALLATION_OPTIONS.md#use-a-pinned-zellij-executable).
 
 Verify the result with `zj --version` or `zj.cmd --version`.
 
 ## Undo a direct installation
 
 From outside the checkout, move it aside to keep your work. If you backed up
-a previous config in step 1, put it back **only after** the first move succeeds.
+a previous config in step 2, put it back **only after** the first move succeeds.
 Use unused destination names. If you had no previous config, skip the last column.
 
 | Shell | Move the clone aside | Restore your original folder |
@@ -244,6 +208,5 @@ Use unused destination names. If you had no previous config, skip the last colum
 | PowerShell | `Rename-Item -LiteralPath "$env:APPDATA\Zellij\config" -NewName config.saved` | `Rename-Item -LiteralPath "$env:APPDATA\Zellij\config.before-zj" -NewName config` |
 | Command Prompt | `ren "%APPDATA%\Zellij\config" config.saved` | `ren "%APPDATA%\Zellij\config.before-zj" config` |
 
-Remove only the launcher PATH entry you added, restore any previous config
-overrides and reopen your terminal. If you also want to stop using the binary
-from step 3, remove its PATH entry or [restore the old executable](#update-or-revert-zellij).
+Remove the launcher PATH entry you added, restore any previous config
+overrides and reopen your terminal. You can keep using the packaged Zellij.

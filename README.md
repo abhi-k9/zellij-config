@@ -11,16 +11,16 @@ You can detach, close your terminal and return to the same running programs late
 [Update](docs/INSTALL.md#update-the-checkout) ·
 [Roll back](docs/INSTALL.md#roll-back-a-checkout-update)
 
-Start with Git and Python 3.10+. Clone this repo into the Zellij config
-folder, add its `launcher/` folder to PATH and install Zellij if needed.
-Run **`zj`** on Linux, WSL or macOS, or **`zj.cmd`** in Windows PowerShell
-or Command Prompt. Skip the setup scripts for this installation.
+**Let your package manager update Zellij and Git update the config and launcher.**
+If you installed either command by hand, [migrate and clean up old copies](docs/MIGRATE.md).
 
-| What you need | Where it comes from |
+| Component | Recommended installation |
 | --- | --- |
-| **Zellij** runs your terminal sessions. | Keep your working `zellij` executable or [install the version selected by this repo](docs/INSTALL.md#3-install-zellij-if-needed). |
-| **The config** defines keys, layouts, themes and plugins. | The clone itself is the config. Keep `config.kdl` and its companion files together. |
-| **The launcher** starts Zellij with verified plugins and your local preferences. | `zj`, `zj.cmd` and `zj.ps1` all run the same Python 3.10+ helper included in the clone. |
+| `zellij` runs your terminal sessions. | Use [your platform’s package manager](docs/INSTALL.md#1-before-you-clone), such as pacman, Homebrew or WinGet. |
+| The config defines keys, layouts, themes and plugins. | Clone this repository into the Zellij config folder. Keep the checkout together. |
+| The launcher starts Zellij with verified plugins and local preferences. | Add the checkout’s `launcher/` to PATH. Use `zj` on Linux, WSL or macOS and `zj.cmd` on Windows. Both use Python 3.10+. |
+
+That’s the whole installation. Skip `install-zellij` and the setup scripts.
 
 You can also run plain `zellij`. In a direct clone it reads the KDL files,
 uses its own plugin downloader and ignores the launcher's local JSON preferences.
@@ -60,11 +60,14 @@ before disconnecting. Any nonempty value enables offline mode, including
 
 ## Update an existing installation
 
-[Updating the checkout](docs/INSTALL.md#update-the-checkout) updates the config,
-plugins and included launcher together. If you used setup, refresh the copied
-files too. You can [restore a deployment](docs/INSTALLATION_OPTIONS.md#restore-a-deployment),
-[undo a direct installation](docs/INSTALL.md#undo-a-direct-installation) or
-[change the Zellij executable](docs/INSTALL.md#update-or-revert-zellij) independently.
+Use your [package manager’s upgrade command](docs/INSTALL.md#1-before-you-clone)
+for Zellij. In a clean [config checkout](docs/INSTALL.md#update-the-checkout),
+`git pull --ff-only` updates the config, plugins and launcher together.
+Start a fresh session to use the changes.
+
+If you used setup, [refresh the copies](docs/INSTALLATION_OPTIONS.md) too.
+You can [restore a deployment](docs/INSTALLATION_OPTIONS.md#restore-a-deployment)
+or [undo a direct installation](docs/INSTALL.md#undo-a-direct-installation).
 
 ## Customize and troubleshoot
 
