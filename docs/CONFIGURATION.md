@@ -488,7 +488,8 @@ ShellCheck and HTML Tidy are external development tools. The workflow's HTML
 step runs `tidy -q -e` for each cheatsheet and accepts warning-only status 1.
 The pinned actionlint downloader is Linux AMD64-specific and uses the network;
 other platforms can use an appropriate separately installed actionlint binary.
-See `.github/workflows/check.yml` for the exact commands and native CI matrix.
+See [which checks run for each change](CONTRIBUTING.md#which-checks-run-on-github)
+and the [workflow](../.github/workflows/check.yml) for the exact commands.
 
 Zellij can silently ignore unknown option names, so parser success is not proof
 that an arbitrary new option works. Compare it with the version's official
