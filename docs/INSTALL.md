@@ -198,6 +198,9 @@ Verify the result with `zj --version` or `zj.cmd --version`.
 
 ## Undo a direct installation
 
+To keep the Git checkout, skip this section and
+[uninstall only the old manual copies](MIGRATE.md#6-uninstall-old-manual-copies).
+
 From outside the checkout, move it aside to keep your work. If you backed up
 a previous config in step 2, put it back **only after** the first move succeeds.
 Use unused destination names. If you had no previous config, skip the last column.
