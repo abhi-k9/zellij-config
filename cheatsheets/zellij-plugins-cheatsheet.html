@@ -21,7 +21,7 @@
     border-bottom:1px solid var(--overlay);padding-bottom:12px;margin-bottom:20px;gap:20px}
   header h1{font-size:18px;font-weight:700;color:var(--lavender);letter-spacing:-.3px}
   header .meta{font-size:10.5px;color:var(--muted);font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;text-align:right}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
   .col-2{grid-column:span 2}.col-full{grid-column:span 3}
   .card{background:var(--surface);border:1px solid var(--overlay);border-radius:7px;overflow:hidden}
   .card-header{display:flex;align-items:center;gap:7px;padding:6px 10px;border-bottom:1px solid var(--overlay)}
@@ -31,16 +31,10 @@
   table{width:100%;border-collapse:collapse}
   tr:not(:last-child) td{border-bottom:1px solid rgba(49,50,68,.5)}
   td{padding:3.5px 10px;vertical-align:middle}
-  td:first-child{width:1%;white-space:nowrap}
-  /* full-width rows (dividers, notes, code) have only one cell, which is also
-     :first-child — let those wrap, or they widen the table and get clipped */
+  td:first-child{width:30%}
+  .col-full td:first-child{width:auto}
   td[colspan]{white-space:normal;width:auto}
-  /* white-space inherits: a nowrap cell must not force nested tables to
-     nowrap too, so description cells always wrap */
-  td:not(:first-child){white-space:normal}
-  @media (max-width:1000px){ td:first-child{white-space:normal} }
   td code{overflow-wrap:anywhere}
-  td pre{white-space:pre-wrap;overflow-wrap:anywhere}
   td:last-child{color:var(--subtext);font-size:11px}
   .divider td{padding:3px 10px;font-size:9px;font-weight:700;text-transform:uppercase;
     letter-spacing:.6px;color:var(--muted);background:rgba(49,50,68,.4);
@@ -56,44 +50,87 @@
   kbd.peach  {background:rgba(250,179,135,.13);color:var(--peach);  border:1px solid rgba(250,179,135,.26)}
   kbd.pink   {background:rgba(245,194,231,.13);color:var(--pink);   border:1px solid rgba(245,194,231,.26)}
   .note{color:var(--muted);font-size:10.5px;font-style:italic}
-  code{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10.5px;color:var(--subtle)}
+  code{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10.5px;color:var(--subtext)}
   .badge{font-size:9px;font-weight:700;border-radius:3px;padding:0 4px;
     vertical-align:middle;margin-left:3px;text-transform:uppercase;letter-spacing:.3px}
   .active  {color:var(--teal);  border:1px solid rgba(148,226,213,.3);background:rgba(148,226,213,.1)}
   .aliased {color:var(--yellow);border:1px solid rgba(249,226,175,.3);background:rgba(249,226,175,.1)}
   pre{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10px;color:var(--text);
-    line-height:1.7;white-space:pre}
+    line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
   footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--overlay);
     font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:20px}
+  a{color:var(--sky);text-underline-offset:3px}
+  a:hover,a:focus-visible{color:var(--text)}
+  nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px;font-size:13px}
+  nav strong{color:var(--teal)}
+  nav+nav{font-size:12px;gap:6px 14px;padding:10px 12px;border-radius:6px;background:var(--overlay)}
+  nav+nav a{color:var(--text)}
+  h2{scroll-margin-top:18px}
+  h2:target{color:var(--yellow)}
+  header,footer{flex-wrap:wrap;gap:6px 16px}
+  body{overflow-wrap:anywhere}
+  @media screen and (max-width:700px){
+    body{padding:14px}
+    header .meta{text-align:left}
+  }
+  .card-header{flex-wrap:wrap}
+  @media screen and (max-width:1000px){
+    .grid{grid-template-columns:1fr}
+    .col-2,.col-full{grid-column:1}
+  }
+  @media screen and (max-width:700px){
+    .card table,.card tbody{display:block}
+    .card tr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+    .card td{width:auto!important;white-space:normal!important}
+    .card td[colspan],.card td:has(table){grid-column:1/-1}
+  }
   @media print{
-    body{background:#fff;color:#000;padding:5mm;font-size:8px}
-    .card{border-color:#ccc;break-inside:avoid}
-    .card-header{background:#f5f5f5;border-color:#ccc}
-    .divider td{background:#ebebeb;color:#555;border-color:#ccc!important}
-    kbd,kbd.blue,kbd.teal,kbd.yellow,kbd.mauve,kbd.green,kbd.peach,kbd.pink{
-      background:#eee;color:#000;border:1px solid #bbb}
-    .note,.badge{color:#555;border:1px solid #bbb;background:#eee}
-    td:last-child{color:#333}
-    header h1{color:#000} code{color:#555}
+    nav,footer>a{display:none}
+    body{background:#fff;color:#000;padding:0;line-height:1.35;max-width:none}
+    body *{color:#222!important;background:transparent!important;border-color:#bbb!important}
+    header{break-after:avoid}
+    kbd,.badge{border:1px solid #999}
+    .grid{display:block;columns:2;column-gap:12px}
+    .card{margin-bottom:6px;overflow:visible}
+    .col-full{column-span:all}
+    .card-header{padding:4px 6px}
+    .card-header,.divider{break-after:avoid}
+    .card td{white-space:normal!important;padding:2px 5px}
+    td,td:last-child,pre,code,kbd,.note{font-size:9.5px}
+    pre{line-height:1.3}
+    tr,pre{break-inside:avoid}
   }
 </style>
 </head>
-<body>
+<body id="top">
 
 <header>
   <h1>Zellij Plugins &amp; Themes — Cheat Sheet <span style="font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0">v0.46.1</span></h1>
-  <span class="meta">
-    <span style="color:var(--teal)">activated</span> = on in our config &nbsp;·&nbsp;
-    <span style="color:var(--yellow)">aliased</span> = registered, opt-in to launch &nbsp;·&nbsp;
-    Companion: <code>zellij-cheatsheet.html</code>
-  </span>
+  <div class="meta">Use zj on Linux, WSL and macOS · zj.cmd on Windows</div>
 </header>
+
+<nav aria-label="Cheatsheets">
+  <a href="zellij-cheatsheet.html">Keys and commands</a>
+  <strong aria-current="page">Plugins and themes</strong>
+  <a href="kdl-syntax-cheatsheet.html">KDL syntax</a>
+  <a href="verification-checklist.html">Terminal checklist</a>
+</nav>
+<nav aria-label="On this page">
+  <a href="#locations">Locations</a>
+  <a href="#builtin">Built-ins</a>
+  <a href="#aliases">Aliases</a>
+  <a href="#zjstatus">zjstatus</a>
+  <a href="#monocle">Monocle</a>
+  <a href="#multitask">Multitask</a>
+  <a href="#quit">Quit</a>
+  <a href="#themes">Themes</a>
+  <a href="#discover">Discovery</a>
+</nav>
 
 <div class="grid">
 
-<!-- ═══════════════════════ PLUGIN SYSTEM ═══════════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Plugin System</h2><span class="note" style="margin-left:8px">WebAssembly sandbox; permissions and native command dependencies still matter</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="locations">Plugin System</h2><span class="note" style="margin-left:8px">Check permissions and required programs before launching</span></div>
   <table>
     <tr class="divider"><td colspan="4">Locations</td></tr>
     <tr>
@@ -101,31 +138,18 @@
       <td><code>file:~/path.wasm</code></td><td>Local .wasm file</td>
     </tr>
     <tr>
-      <td><code>https://…/x.wasm</code></td><td>Plain Zellij downloads/caches it on first use. Pin a release tag or immutable artifact commit, not mutable <code>latest</code>. For managed release aliases, <code>zj</code> verifies hashes and falls back to bundled files; repository-built <code>monocle</code> and <code>confirm-quit</code> use verified bundled bytes. Set <code>ZJ_OFFLINE=1</code> to skip startup downloads; see the <a href="../docs/QUICK_START.md#start-without-a-network-connection">offline guide</a>.</td>
+      <td><code>https://…/x.wasm</code></td><td>Pin a release or commit. Plain Zellij downloads it. For managed aliases, <code>zj</code> verifies hashes and can <a href="../docs/QUICK_START.md#start-without-a-network-connection">start offline</a>.</td>
       <td>Alias</td><td>Short name you register in <code>plugins {}</code> to use anywhere</td>
     </tr>
     <tr class="divider"><td colspan="4">Declaration &amp; usage</td></tr>
     <tr>
       <td colspan="2" style="vertical-align:top;padding:8px 10px"><pre>// config.kdl — register an alias
 plugins {
-    // one line — a URL broken inside the quotes would contain a newline
-    zjstatus location="https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm"
-    // Monocle is already registered in our config with its compatible source build.
-    // Keep that immutable artifact URL; do not replace it with the old upstream WASM.
-
-    my-plugin location="file:~/zellij-plugins/x.wasm" {   // example only; not a bundled plugin
+    my-plugin location="file:~/zellij-plugins/x.wasm" {
         key "value"   // passed to plugin on init
     }
 }</pre></td>
-      <td colspan="2" style="vertical-align:top;padding:8px 10px"><pre>// Use anywhere:
-
-// 1. In a layout file
-pane { plugin location="monocle"; }
-
-// 2. From the CLI
-$ zellij plugin --floating -- monocle
-
-// 3. Inside config.kdl's keybinds block (ours: Ctrl+o, then m)
+      <td colspan="2" style="vertical-align:top;padding:8px 10px"><pre>// config.kdl — open an existing alias
 keybinds {
     session {
         bind "m" {
@@ -135,17 +159,11 @@ keybinds {
     }
 }</pre></td>
     </tr>
-    <tr class="divider"><td colspan="4">Manager UIs</td></tr>
-    <tr>
-      <td><kbd>Ctrl+o</kbd> <kbd>p</kbd></td><td>Plugin manager — install/manage from inside zellij</td>
-      <td><kbd>Ctrl+o</kbd> <kbd>l</kbd></td><td>Layout manager (apply layout to running session)</td>
-    </tr>
   </table>
 </div>
 
-<!-- ═══════════════════════ BUILT-IN PLUGINS ═══════════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>Built-in Plugins</h2><span class="note" style="margin-left:8px">Ship with zellij &nbsp;·&nbsp; reference as <code>zellij:name</code></span></div>
+  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2 id="builtin">Built-in Plugins</h2><span class="note" style="margin-left:8px">Ship with zellij &nbsp;·&nbsp; reference as <code>zellij:name</code></span></div>
   <table>
     <tr class="divider"><td colspan="4">Status bars (pick one per layout)</td></tr>
     <tr>
@@ -189,58 +207,31 @@ keybinds {
   </table>
 </div>
 
-<!-- ═══════════════════════ ALIASED — QUICK OVERVIEW ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>Aliased in our config</h2><span class="mode-badge" style="font-size:9.5px;font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;color:var(--muted);background:rgba(49,50,68,.7);padding:1px 6px;border-radius:3px;margin-left:auto">opt-in</span></div>
+  <div class="card-header"><h2 id="aliases">Managed aliases</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Launch any of these on demand</td></tr>
     <tr><td><code>zjstatus</code> <span class="badge aliased">aliased</span></td><td>Customizable status bar (tmux-line style)</td></tr>
     <tr><td><code>monocle</code> <span class="badge aliased">aliased</span></td><td>Fuzzy file/content finder from the focused pane's directory — <kbd>Ctrl+o</kbd> <kbd>m</kbd></td></tr>
     <tr><td><code>multitask</code> <span class="badge aliased">aliased</span></td><td>Run several commands and watch all outputs</td></tr>
     <tr><td><code>confirm-quit</code> <span class="badge aliased">aliased</span></td><td>Bundled popup or status-line confirmation — <kbd>Ctrl+o</kbd> <kbd>q</kbd></td></tr>
-    <tr><td><code>configuration</code> <span class="badge builtin">built-in</span></td><td>Keybinding screen — bound to <kbd>Ctrl+o</kbd> <kbd>h</kbd></td></tr>
-    <tr class="divider"><td colspan="2">Launching</td></tr>
-    <tr><td colspan="2" class="note">Inside a session: <code>zellij plugin --floating -- monocle</code> — or wire to a keybind. See per-plugin cards below for setup details.</td></tr>
+    <tr><td colspan="2" class="note"><a href="../docs/CONFIGURATION.md#plugins-and-permissions">Review permissions</a> before granting access.</td></tr>
   </table>
 </div>
 
-<!-- ═══════════════════════ ZJSTATUS ═══════════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>zjstatus <span class="badge aliased">aliased</span></h2><span class="note" style="margin-left:8px">dj95/zjstatus &nbsp;·&nbsp; v0.25.0 on Zellij 0.46.1 &nbsp;·&nbsp; wants <code>pane_frames false</code> (or <kbd style="font-size:9.5px">Ctrl+p</kbd> <kbd style="font-size:9.5px">z</kbd> per session)</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="zjstatus">zjstatus <span class="badge aliased">aliased</span></h2><span class="note" style="margin-left:8px">dj95/zjstatus &nbsp;·&nbsp; v0.25.0 on Zellij 0.46.1 &nbsp;·&nbsp; wants <code>pane_frames false</code> (or <kbd style="font-size:9.5px">Ctrl+p</kbd> <kbd style="font-size:9.5px">z</kbd> per session)</span></div>
   <table>
     <tr class="divider"><td colspan="2">Purpose</td></tr>
     <tr><td colspan="2" class="note">Replacement for <code>compact-bar</code>: mode, session, tabs, swap layout and UTC clock. The Git branch widget is opt-in. Ours is <code>layouts/zjstatus.kdl</code> — Catppuccin Mocha, the same <strong>main</strong> + <strong>shell</strong> tabs as the default layout, and its own <code>zjstatus.swap.kdl</code>.</td></tr>
     <tr class="divider"><td colspan="2">Use it</td></tr>
     <tr><td><code>zj -s zjs -n zjstatus</code></td><td>Click the bar to focus its prompt. It requests <code>RunCommands</code> even with Git off. Only approve a trusted build.</td></tr>
-    <tr><td><code>configure --layout zjstatus --pane-frames off</code></td><td>Arguments to <code>python3 tools/manage.py configure --config-dir .</code>; saves local preferences for <code>zj</code></td></tr>
-    <tr><td><code>configure --timezone Europe/Paris --git-status on</code></td><td>Optional local preferences. Git must be on PATH; its widget reports the startup directory, not the focused pane</td></tr>
-    <tr class="divider"><td colspan="2">Excerpt of layouts/zjstatus.kdl</td></tr>
-    <tr><td colspan="2"><pre>pane size=1 borderless=true {
-    plugin location="zjstatus" {
-        color_bg    "#1e1e2e"           // color_NAME → use as $NAME
-        color_blue  "#89b4fa"
-        color_mauve "#cba6f7"
-        // …color_dim, color_red, color_green, … (the full palette)
-
-        format_left   "{mode}#[fg=$mauve,bg=$bg,bold] {session} "
-        format_center "{tabs}"
-        format_right  "{swap_layout}#[fg=$dim,bg=$bg] {datetime} "
-        format_space  "#[bg=$bg]"
-
-        mode_normal "#[bg=$blue,fg=$bg,bold] NORMAL "
-        mode_locked "#[bg=$red,fg=$bg,bold] LOCKED "
-        // …one mode_* per mode: pane, tab, resize, move, scroll,
-        //   enter_search, search, rename_tab, rename_pane, session,
-        //   prompt, tmux (or mode_default_to_mode)
-
-        tab_normal "#[fg=$dim,bg=$bg] {name} "
-        tab_active "#[fg=$blue,bg=$bg,bold,italic] {name} "
-
-        datetime          "{format}"
-        datetime_format   "%a %d %b  %H:%M"
-        datetime_timezone "UTC"              // portable default
-    }
-}</pre></td></tr>
+    <tr><td><code>--layout zjstatus --pane-frames off</code></td><td>Append these flags to <code>python3 tools/manage.py configure --config-dir .</code> in the checkout. <a href="../docs/GENERALIZATION.md">Windows and Unix examples</a></td></tr>
+    <tr><td><code>--timezone Europe/Paris --git-status on</code></td><td>Optional local preferences. Git must be on PATH; its widget reports the startup directory, not the focused pane</td></tr>
+    <tr class="divider"><td colspan="2">Clock settings in <a href="../layouts/zjstatus.kdl">layouts/zjstatus.kdl</a></td></tr>
+    <tr><td colspan="2"><pre>datetime          "{format}"
+datetime_format   "%a %d %b  %H:%M"
+datetime_timezone "UTC"</pre></td></tr>
     <tr class="divider"><td colspan="2">Widget tokens</td></tr>
     <tr><td><code>{mode}</code></td><td>Current mode, styled per <code>mode_normal</code>, <code>mode_locked</code>, …</td></tr>
     <tr><td><code>{session}</code></td><td>Session name</td></tr>
@@ -248,20 +239,19 @@ keybinds {
     <tr><td><code>{datetime}</code></td><td>Clock — <code>datetime "{format}"</code> + a strftime <code>datetime_format</code> + <code>datetime_timezone</code></td></tr>
     <tr><td><code>{swap_layout}</code></td><td>Active swap layout (<code>swap_layout_format</code>)</td></tr>
     <tr><td><code>{command_NAME}</code></td><td>Output of a shell command: <code>command_NAME_command</code>, <code>_format</code>, <code>_interval</code> (seconds), <code>_rendermode</code></td></tr>
-    <tr><td colspan="2" class="note">Full widget reference: <code>github.com/dj95/zjstatus</code> (wiki)</td></tr>
+    <tr><td colspan="2" class="note"><a href="https://github.com/dj95/zjstatus/wiki">zjstatus widget reference</a></td></tr>
   </table>
 </div>
 
-<!-- ═══════════════════════ MONOCLE ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>monocle <span class="badge aliased">aliased</span></h2><span class="note" style="margin-left:8px">imsnif/monocle</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2 id="monocle">monocle <span class="badge aliased">aliased</span></h2><span class="note" style="margin-left:8px">imsnif/monocle</span></div>
   <table>
     <tr class="divider"><td colspan="2">Purpose</td></tr>
-    <tr><td colspan="2" class="note">Fuzzy finder for files AND content, searching from the focused pane's directory. Like a project-wide Telescope/fzf that lives in zellij — open it over any pane, search, open matching files in a new pane.</td></tr>
+    <tr><td colspan="2" class="note">Search filenames and file contents. Open a match in a new pane.</td></tr>
     <tr><td>Compatibility build</td><td>Rebuilt from upstream v0.100.2 against SDK 0.46.1. The old published WASM can panic on mouse events. See <a href="../docs/TROUBLESHOOTING.md#monocle-payload-error">payload-error troubleshooting</a> and <a href="../plugin-sources/monocle/README.md">source/build instructions</a>.</td></tr>
     <tr class="divider"><td colspan="2">Launch</td></tr>
     <tr><td><kbd>Ctrl+o</kbd> <kbd class="teal">m</kbd></td><td>Bound in this config — floating, rooted at the focused pane's directory</td></tr>
-    <tr><td><code>$ zellij plugin --floating -- monocle</code></td><td>From CLI</td></tr>
+    <tr><td><code>zellij plugin --floating -- monocle</code></td><td>From CLI</td></tr>
     <tr class="divider"><td colspan="2">Inside monocle</td></tr>
     <tr><td>Type</td><td>Live fuzzy search filenames + content</td></tr>
     <tr><td><kbd class="teal">↑/↓</kbd></td><td>Move selection</td></tr>
@@ -273,176 +263,39 @@ keybinds {
   </table>
 </div>
 
-<!-- ═══════════════════════ MULTITASK ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>multitask <span class="badge aliased">aliased</span></h2><span class="note" style="margin-left:8px">leakec/multitask (moved from imsnif) &nbsp;·&nbsp; releases track zellij versions (v0.46.0 is selected for Zellij 0.46.1)</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="multitask">multitask <span class="badge aliased">aliased</span></h2><span class="note" style="margin-left:8px">leakec/multitask v0.46.0</span></div>
   <table>
-    <tr class="divider"><td colspan="2">Purpose</td></tr>
-    <tr><td colspan="2" class="note">A "mini-CI" in a pane. Launching it opens your <code>$EDITOR</code> on a <code>.multitask</code> file — every save runs the commands in it. Commands in the same block run <strong>in parallel</strong>; a blank line separates sequential <strong>steps</strong>, and the next step only starts if every command in the previous one succeeded. Press <kbd style="font-size:9.5px">Enter</kbd> on a failed pane to re-run it and resume the pipeline.</td></tr>
-    <tr class="divider"><td colspan="2">Launch</td></tr>
-    <tr><td>Explicit invocation <span class="badge">opt-in</span></td><td>No <kbd>Ctrl+o</kbd> <kbd>t</kbd> binding is shipped. The example below uses a Unix shell, a configured editor and an installed command interpreter; restarting the plugin can interrupt its current tasks.</td></tr>
-    <tr><td colspan="2"><pre># From a shell (its README's form; ccwd = where the commands run)
-$ zellij action start-or-reload-plugin multitask \
-    --configuration "shell=$SHELL,ccwd=$(pwd)"
+    <tr class="divider"><td colspan="2">1 · Open one instance</td></tr>
+    <tr><td colspan="2">Start a fresh session in an empty scratch directory on Linux, WSL or macOS. Set <code>EDITOR</code> first. Use just one Multitask instance because the run message below goes to all listening plugins in this session.</td></tr>
+    <tr><td colspan="2"><pre>zellij plugin --floating --configuration 'shell=/bin/sh,multitask_file_name=.zj-demo-tasks' -- multitask</pre></td></tr>
+    <tr><td colspan="2">Review permissions for running commands and opening files. The plugin opens a task file in your editor. This example uses <code>.zj-demo-tasks</code>. The default name includes the plugin ID.</td></tr>
+    <tr class="divider"><td colspan="2">2 · Save the task file</td></tr>
+    <tr><td colspan="2">Enter these lines in the file. Commands in one block run in parallel. A blank line starts a new step that waits for the previous one to succeed.</td></tr>
+    <tr><td colspan="2"><pre>echo passed &gt; first-step
 
-# Example .multitask file — it's a shell script, so comments use #
-cargo fmt --check
-cargo clippy          # runs in parallel with the line above
-
-cargo test            # step 2: only if step 1 succeeded</pre></td></tr>
-    <tr class="divider"><td colspan="2">Config keys (optional, passed at launch)</td></tr>
-    <tr><td><code>shell</code></td><td>Shebang for the .multitask file — <code>$SHELL</code> recommended</td></tr>
-    <tr><td><code>ccwd</code></td><td>Working directory for the commands (defaults to the session host dir)</td></tr>
-    <tr><td colspan="2" class="note">The configuration argument is a comma-separated key=value list; a comma in the working-directory path cannot be passed by this example. The .multitask commands execute on the host after the required Zellij permission grants; review them as shell scripts.</td></tr>
+cat first-step &gt; second-step</pre></td></tr>
+    <tr class="divider"><td colspan="2">3 · Run from a shell pane in the same session</td></tr>
+    <tr><td colspan="2"><pre>zellij pipe --name multitask_run -- multitask_run</pre></td></tr>
+    <tr><td colspan="2">Saving alone does not start the tasks. The <a href="https://github.com/leakec/multitask/blob/v0.46.0/src/main.rs">pinned plugin</a> reads the file on the run message. Sending it again can interrupt current tasks. Check that <code>second-step</code> contains <code>passed</code>.</td></tr>
+    <tr><td>Options</td><td><code>shell</code> selects the interpreter. <code>ccwd</code> sets the command directory. The configuration list uses commas as separators.</td></tr>
   </table>
 </div>
 
-<!-- ═══════════════════════ QUIT CONFIRMATION ═══════════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>Quit confirmation <span class="badge active">configured</span></h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="quit">Quit confirmation <span class="badge active">configured</span></h2></div>
   <table>
     <tr><td><kbd>Ctrl+o</kbd> <kbd>q</kbd></td><td><strong>Quit Zellij?</strong> popup (default) or status line; <kbd>y</kbd> confirms, <kbd>n</kbd>/<kbd>Esc</kbd> cancels. Enter does not confirm.</td></tr>
     <tr><td>Style</td><td>Save <code>python3 tools/manage.py configure --config-dir . --quit-confirmation status</code> from the checkout, then start a fresh <code>zj</code> session. Use <code>popup</code> to switch back. Status overlays a line above the existing bar without resizing tiled panes.</td></tr>
     <tr><td>Permission</td><td><code>ChangeApplicationState</code>; status style adds <code>ReadApplicationState</code> for geometry. Approving first-use permission does not answer the quit question. No external commands.</td></tr>
     <tr><td>Native option</td><td>Choose <code>--quit-confirmation native</code> for the host dialog. Quit ends the session for everyone. Choose Detach to keep it running.</td></tr>
     <tr><td>Plugin Quit</td><td>Closes your client. Programs stop only if no other active client remains; detach with <kbd>Ctrl+o</kbd> <kbd>d</kbd> to keep the workspace running.</td></tr>
-    <tr><td>Bundle</td><td>Source-reviewed MIT adaptation, pinned SDK/build inputs and SHA-256; launcher/setup always use verified local bytes. Popup needs 26 columns and 3 content rows; status needs 36 columns and 1 row to confirm.</td></tr>
-    <tr><td colspan="2" class="note">Guards this quit binding, not pane/tab/group close, shell exit or CLI kills. Source and maintenance: <a href="../docs/QUIT_CONFIRMATION.md">quit-confirmation guide</a>.</td></tr>
-  </table>
-</div>
-
-<!-- ═══════════════════════ MANUAL LOCKING ═══════════════════════ -->
-<div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--pink)"></div><h2>Locking is manual <span class="badge active">by design</span></h2><span class="note" style="margin-left:8px">no autolock plugin &nbsp;·&nbsp; <kbd style="font-size:9.5px">F12</kbd> toggles both ways</span></div>
-  <table>
-    <tr class="divider"><td colspan="2">The problem locking solves</td></tr>
-    <tr><td colspan="2" class="note">Zellij's <kbd style="font-size:9.5px">Alt</kbd>-based shortcuts can collide with editor and readline bindings (<code>Alt+h/j/k/l</code> pane focus vs nvim/readline, <code>Alt+f</code> floating panes vs readline word-forward, <code>Alt+n</code> new pane). Locked mode forwards keys to the running program except the configured unlock key.</td></tr>
-    <tr class="divider"><td colspan="2">Shared F12 mapping and optional Ctrl+g</td></tr>
-    <tr><td><kbd class="pink">F12</kbd></td><td>Press before and after an application that needs Zellij's shortcuts; status bar shows <strong>LOCKED</strong>. Some keyboards require Fn+F12.</td></tr>
-    <tr><td><kbd class="pink">Ctrl+g</kbd></td><td>Available to applications by default. Opt into Zellij's upstream lock key with <code>python3 tools/manage.py configure --config-dir . --lock-key "Ctrl g"</code>.</td></tr>
-    <tr><td colspan="2"><pre>// Shared F12 mapping; both presets free Ctrl+g for applications.
-keybinds {
-    locked {
-        unbind "Ctrl g"                    // default: Ctrl+g → unlock
-        bind "F12" { SwitchToMode "Normal"; }
-    }
-    shared_except "locked" {
-        unbind "Ctrl g"                    // default: Ctrl+g → lock
-        bind "F12" { SwitchToMode "Locked"; }
-    }
-}
-// ⚠ A single top-level  unbind "Ctrl g"  does NOT work — the default binds
-//   Ctrl+g in both blocks, so unbind it inside each.</pre></td></tr>
-    <tr class="divider"><td colspan="2">Why not fresh2dev/zellij-autolock</td></tr>
-    <tr><td colspan="2" class="note">Autolock depends on correctly identifying the focused application, including resurrected panes. This config keeps a manual toggle so locking does not depend on application detection. Any editor integration needs its own native recovery checks.</td></tr>
-    <tr class="divider"><td colspan="2">If manual gets old</td></tr>
-    <tr><td>From nvim</td><td><code>VimEnter</code> / <code>VimLeave</code> autocmds calling <code>zellij action switch-mode locked</code> / <code>normal</code></td></tr>
-    <tr><td>Preset swap</td><td>Inspect the alternative preset with <code>zellij setup --dump-keybinds unlock-first</code></td></tr>
+    <tr><td colspan="2" class="note">The prompt only guards this binding. Review the <a href="../docs/QUIT_CONFIRMATION.md">space requirements and quit behavior</a>.</td></tr>
   </table>
 </div>
 
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>Built-in keybinding screen</h2></div>
-  <table>
-    <tr><td><kbd>Ctrl+o</kbd> <kbd>h</kbd></td><td>Open the configuration/keybinding screen</td></tr>
-    <tr><td colspan="2" class="note">Uses Zellij's built-in configuration plugin and actual keybindings. The former third-party popup is no longer bundled because its redistribution permission was unestablished.</td></tr>
-  </table>
-</div>
-
-<!-- ═══════════════════════ OUR LAYOUTS ═══════════════════════ -->
-<div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Our Layouts</h2><span class="note" style="margin-left:8px">All in <code>layouts/</code> &nbsp;·&nbsp; launch with <code>zellij -s &lt;session&gt; -n &lt;layout&gt;</code> &nbsp;·&nbsp; apply at runtime with <kbd style="font-size:9.5px">Ctrl+o</kbd> <kbd style="font-size:9.5px">l</kbd></span></div>
-  <table>
-    <tr>
-      <td style="width:33%;vertical-align:top;padding:8px 12px;border-right:1px solid var(--overlay)">
-        <strong style="color:var(--teal);display:block;margin-bottom:6px"><code>default.kdl</code> <span class="badge active">default</span></strong>
-        <div class="note" style="margin-bottom:8px">Default unless a local preference selects another layout. A single-line compact-bar and two tabs: <strong>main</strong> to work in, <strong>shell</strong> to keep a session alive after an application exits. These tab names do not force a session named main.</div>
-        <pre style="font-size:9.5px">layout {
-    default_tab_template {
-        children
-        pane size=1 borderless=true {
-            plugin location="compact-bar"
-        }
-    }
-    tab name="main" focus=true {
-        pane
-    }
-    tab name="shell" {
-        pane
-    }
-}</pre>
-        <div style="margin-top:8px;font-size:10.5px;color:var(--muted)">
-          <strong style="color:var(--text);font-style:normal">Result</strong>
-        </div>
-        <pre style="color:var(--muted);font-size:10px">┌────────────────────────────┐
-│                            │
-│   your panes               │
-│                            │
-├────────────────────────────┤
-│ NORMAL │ 1 main 2 shell    │ ← compact-bar
-└────────────────────────────┘</pre>
-      </td>
-      <td style="width:34%;vertical-align:top;padding:8px 12px;border-right:1px solid var(--overlay)">
-        <strong style="color:var(--teal);display:block;margin-bottom:6px"><code>dev.kdl</code></strong>
-        <div class="note" style="margin-bottom:8px">3-tab dev workspace. <code>zellij -s proj -n dev</code>. Commands in each pane are commented in the file — uncomment to auto-launch nvim, lazygit, or <code>tail -f</code>.</div>
-        <pre style="font-size:9.5px">tab name="code" focus=true {
-    pane size="75%" { name "editor"; }
-    pane size="25%" { name "shell"; }
-}
-tab name="git" { pane { name "git"; }; }
-tab name="logs" split_direction="vertical" {
-    pane size="50%" { name "watch"; }
-    pane size="50%" { name "scratch"; }
-}</pre>
-        <div style="margin-top:8px;font-size:10.5px;color:var(--muted)">
-          <strong style="color:var(--text);font-style:normal">code tab</strong>
-        </div>
-        <pre style="color:var(--muted);font-size:10px">┌────────────────────────────┐
-│                            │
-│       editor   75%         │
-│                            │
-├────────────────────────────┤
-│       shell    25%         │
-├────────────────────────────┤
-│ NORMAL │ 1 code 2 git…     │
-└────────────────────────────┘</pre>
-      </td>
-      <td style="width:33%;vertical-align:top;padding:8px 12px">
-        <strong style="color:var(--teal);display:block;margin-bottom:6px"><code>zjstatus.kdl</code> <span class="badge aliased">opt-in</span></strong>
-        <div class="note" style="margin-bottom:8px">The default layout's two tabs with the zjstatus bar (see the zjstatus card). <code>zj -s zjs -n zjstatus</code> to try it; disable pane frames if needed. UTC clock, no Git command by default.</div>
-        <pre style="font-size:9.5px">layout {
-    default_tab_template {
-        children
-        pane size=1 borderless=true {
-            plugin location="zjstatus" {
-                // colors, mode_*, tabs, clock…
-            }
-        }
-    }
-    tab name="main" focus=true {
-        pane
-    }
-    tab name="shell" {
-        pane
-    }
-}</pre>
-        <div style="margin-top:8px;font-size:10.5px;color:var(--muted)">
-          <strong style="color:var(--text);font-style:normal">Minimal workspaces and session picker</strong>
-        </div>
-        <table style="margin-top:6px">
-          <tr><td><code>zj -s scratch -n minimal</code></td><td>Shipped minimal layout: one shell pane and the built-in compact bar; no application commands, matching swap layout included</td></tr>
-          <tr><td><code>zellij -n welcome</code></td><td>zellij's own welcome layout — it sets <code>session_serialization false</code></td></tr>
-          <tr><td><kbd>Ctrl+o</kbd> <kbd>w</kbd></td><td>Session manager from any session</td></tr>
-          <tr><td><kbd>Enter</kbd></td><td>Attach (or resurrect)</td></tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</div>
-
-<!-- ═══════════════════════ THEMES ═══════════════════════ -->
-<div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--pink)"></div><h2>Themes</h2><span class="note" style="margin-left:8px">Catppuccin is built into zellij — no file needed</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--pink)"></div><h2 id="themes">Themes</h2><span class="note" style="margin-left:8px">Catppuccin is built into zellij — no file needed</span></div>
   <table>
     <tr class="divider"><td colspan="4">Built-in flavors</td></tr>
     <tr>
@@ -455,21 +308,14 @@ tab name="logs" split_direction="vertical" {
       <td><code>catppuccin-frappe</code></td><td>Medium-dark</td>
       <td><code>catppuccin-latte</code></td><td>Light</td>
     </tr>
-    <tr class="divider"><td colspan="4">Other built-ins worth trying</td></tr>
-    <tr>
-      <td colspan="4" class="note">
-        <code>tokyo-night</code> · <code>tokyo-night-storm</code> · <code>gruvbox-dark</code> · <code>gruvbox-light</code> · <code>nord</code> · <code>dracula</code> ·
-        <code>kanagawa</code> · <code>everforest-dark</code> · <code>iceberg-dark</code> · <code>night-owl</code> · <code>nightfox</code> · <code>onedark</code> · <code>solarized-dark</code> · <code>vesper</code><br>
-        Full list: <code>zellij.dev/documentation/theme-list.html</code>
-      </td>
-    </tr>
+    <tr><td colspan="4"><a href="https://zellij.dev/documentation/theme-list.html">Browse built-in themes</a></td></tr>
     <tr class="divider"><td colspan="4">Auto light/dark</td></tr>
     <tr>
       <td colspan="4"><pre>// In config.kdl — switches with your terminal's color scheme
 theme_dark  "catppuccin-mocha"
 theme_light "catppuccin-latte"</pre></td>
     </tr>
-    <tr><td colspan="4" class="note">Remove the static <code>theme</code> for automatic switching with CSI 2031. Zellij 0.46.1 starts dark until the terminal reports a mode. <code>explicit_theme_hue "dark"</code> / <code>"light"</code> <strong>pins</strong> one side and ignores the terminal's reports — an override, not a fallback.</td></tr>
+    <tr><td colspan="4" class="note">For automatic switching with CSI 2031, omit the static <code>theme</code> and test without local preferences. A saved preset sets a static theme. Zellij 0.46.1 starts dark until the terminal reports a mode. <code>explicit_theme_hue "dark"</code> / <code>"light"</code> <strong>pins</strong> one side and ignores the terminal's reports — an override, not a fallback.</td></tr>
     <tr class="divider"><td colspan="4">Custom themes (<code>themes/*.kdl</code>)</td></tr>
     <tr>
       <td colspan="4"><pre>themes {
@@ -489,32 +335,25 @@ theme_light "catppuccin-latte"</pre></td>
 //   themes/my-custom.kdl (a .kdl.example file is ignored), then in config.kdl:
 //     theme "my-custom"</pre></td>
     </tr>
-    <tr><td colspan="4" class="note">Each color is 3 numbers (RGB 0–255). Full component reference: <code>zellij.dev/documentation/themes.html</code> — we ship <code>themes/example-custom.kdl.example</code> as a starter. A saved local <code>theme</code> preference overrides the shared theme line for new <code>zj</code> sessions. zjstatus keeps its own Mocha palette; selecting a Zellij theme does not recolor that bar.</td></tr>
+    <tr><td colspan="4" class="note">Each color is 3 numbers (RGB 0–255). See the <a href="https://zellij.dev/documentation/themes.html">theme reference</a> and the <a href="../themes/example-custom.kdl.example">custom theme template</a>. A saved local <code>theme</code> preference overrides the shared theme line for new <code>zj</code> sessions. zjstatus keeps its own Mocha palette; selecting a Zellij theme does not recolor that bar.</td></tr>
   </table>
 </div>
 
-<!-- ═══════════════════════ DISCOVERY ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Finding More Plugins</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="discover">Finding More Plugins</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Discovery</td></tr>
-    <tr><td><code>awesome-zellij</code></td><td>Curated community list: <code>github.com/zellij-org/awesome-zellij</code></td></tr>
-    <tr><td><kbd>Ctrl+o</kbd> <kbd>p</kbd></td><td>Plugin manager — browse &amp; install from inside zellij</td></tr>
-    <tr class="divider"><td colspan="2">A few worth knowing</td></tr>
-    <tr><td><code>room</code></td><td>Project / session switcher</td></tr>
-    <tr><td><code>harpoon</code></td><td>Pin and jump to favorite panes (nvim harpoon style)</td></tr>
-    <tr><td><code>theme-tester</code></td><td>Live-edit a theme and see the result</td></tr>
-    <tr class="divider"><td colspan="2">Install manually</td></tr>
-    <tr><td colspan="2" class="note">A new managed plugin needs coordinated alias, manifest, bundled WASM, digest, license notice and generated-reference updates. The version updater updates existing inventory entries; it is not an add-plugin command. Test personal plugins in a separate config first. Automatic checksum/fallback handling covers only manifest-matched aliases, not every plugin URL in an arbitrary layout. See <code>VERSIONS.md</code> and <code>docs/CONFIGURATION.md</code>.</td></tr>
+    <tr><td><code>awesome-zellij</code></td><td><a href="https://github.com/zellij-org/awesome-zellij">Community plugin list</a></td></tr>
+    <tr class="divider"><td colspan="2">Try a plugin</td></tr>
+    <tr><td colspan="2" class="note">Test personal plugins in a <a href="../docs/INSTALLATION_OPTIONS.md#custom-config-directory">separate config</a>. Review the source and permissions. Automatic verification covers only aliases matching the <a href="../VERSIONS.md">inventory</a>.</td></tr>
   </table>
 </div>
-
 </div><!-- .grid -->
 
 <footer>
-  <span>Zellij 0.46.1 · See VERSIONS.md for current pins and upgrades.</span>
-  <span>WASM permissions can authorize host actions; review the plugin, its source and requested permissions</span>
-  <span>Our 4 managed aliases: <code>zjstatus</code> &middot; <code>monocle</code> &middot; <code>multitask</code> &middot; <code>confirm-quit</code> &nbsp;·&nbsp; <code>github.com/zellij-org/awesome-zellij</code></span>
+  <span>Zellij 0.46.1 · <a href="../VERSIONS.md">Version pins</a></span>
+  <span><a href="zellij-cheatsheet.html#layouts">Layouts</a> · <a href="../docs/CONFIGURATION.md#plugins-and-permissions">Plugin permissions</a></span>
+  <a href="#top">Back to top</a>
 </footer>
 
 </body>

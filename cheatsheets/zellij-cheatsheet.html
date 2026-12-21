@@ -22,7 +22,7 @@
     border-bottom:1px solid var(--overlay);padding-bottom:12px;margin-bottom:20px;gap:20px}
   header h1{font-size:18px;font-weight:700;color:var(--lavender);letter-spacing:-.3px}
   header .meta{font-size:10.5px;color:var(--muted);font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;text-align:right}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
   .col-2{grid-column:span 2}.col-full{grid-column:span 3}
   .card{background:var(--surface);border:1px solid var(--overlay);border-radius:7px;overflow:hidden}
   .card-header{display:flex;align-items:center;gap:7px;padding:6px 10px;border-bottom:1px solid var(--overlay)}
@@ -34,16 +34,10 @@
   table{width:100%;border-collapse:collapse}
   tr:not(:last-child) td{border-bottom:1px solid rgba(49,50,68,.5)}
   td{padding:3.5px 10px;vertical-align:middle}
-  td:first-child{width:1%;white-space:nowrap}
-  /* full-width rows (dividers, notes, code) have only one cell, which is also
-     :first-child — let those wrap, or they widen the table and get clipped */
+  td:first-child{width:30%}
+  .col-full td:first-child{width:auto}
   td[colspan]{white-space:normal;width:auto}
-  /* white-space inherits: a nowrap cell must not force nested tables to
-     nowrap too, so description cells always wrap */
-  td:not(:first-child){white-space:normal}
-  @media (max-width:1000px){ td:first-child{white-space:normal} }
   td code{overflow-wrap:anywhere}
-  td pre{white-space:pre-wrap;overflow-wrap:anywhere}
   td:last-child{color:var(--subtext);font-size:11px}
   .divider td{padding:3px 10px;font-size:9px;font-weight:700;text-transform:uppercase;
     letter-spacing:.6px;color:var(--muted);background:rgba(49,50,68,.4);
@@ -63,44 +57,88 @@
   kbd.flamingo {background:rgba(242,205,205,.13);color:var(--flamingo);border:1px solid rgba(242,205,205,.26)}
   kbd.sapphire {background:rgba(116,199,236,.13);color:var(--sapphire);border:1px solid rgba(116,199,236,.26)}
   .note{color:var(--muted);font-size:10.5px;font-style:italic}
-  code{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10.5px;color:var(--subtle)}
+  code{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10.5px;color:var(--subtext)}
   .badge{font-size:9px;font-weight:700;border-radius:3px;padding:0 4px;
     vertical-align:middle;margin-left:3px;text-transform:uppercase;letter-spacing:.3px}
   .active{color:var(--teal);border:1px solid rgba(148,226,213,.3);background:rgba(148,226,213,.1)}
   pre{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10px;color:var(--text);
-    line-height:1.7;white-space:pre}
+    line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
   footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--overlay);
     font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:20px}
+  a{color:var(--sky);text-underline-offset:3px}
+  a:hover,a:focus-visible{color:var(--text)}
+  nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px;font-size:13px}
+  nav strong{color:var(--teal)}
+  nav+nav{font-size:12px;gap:6px 14px;padding:10px 12px;border-radius:6px;background:var(--overlay)}
+  nav+nav a{color:var(--text)}
+  h2{scroll-margin-top:18px}
+  h2:target{color:var(--yellow)}
+  header,footer{flex-wrap:wrap;gap:6px 16px}
+  body{overflow-wrap:anywhere}
+  @media screen and (max-width:700px){
+    body{padding:14px}
+    header .meta{text-align:left}
+  }
+  .card-header{flex-wrap:wrap}
+  @media screen and (max-width:1000px){
+    .grid{grid-template-columns:1fr}
+    .col-2,.col-full{grid-column:1}
+  }
+  @media screen and (max-width:700px){
+    .card table,.card tbody{display:block}
+    .card tr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+    .card td{width:auto!important;white-space:normal!important}
+    .card td[colspan],.card td:has(table){grid-column:1/-1}
+  }
   @media print{
-    body{background:#fff;color:#000;padding:5mm;font-size:8px}
-    .card{border-color:#ccc;break-inside:avoid}
-    .card-header{background:#f5f5f5;border-color:#ccc}
-    .divider td{background:#ebebeb;color:#555;border-color:#ccc!important}
-    kbd,kbd.blue,kbd.mauve,kbd.green,kbd.yellow,kbd.peach,kbd.teal,kbd.red,
-    kbd.sky,kbd.lavender,kbd.flamingo,kbd.sapphire{
-      background:#eee;color:#000;border:1px solid #bbb}
-    .note,.badge{color:#555;border:1px solid #bbb;background:#eee}
-    td:last-child{color:#333}
-    header h1{color:#000} code{color:#555}
+    nav,footer>a{display:none}
+    body{background:#fff;color:#000;padding:0;line-height:1.35;max-width:none}
+    body *{color:#222!important;background:transparent!important;border-color:#bbb!important}
+    header{break-after:avoid}
+    kbd,.badge{border:1px solid #999}
+    .grid{display:block;columns:2;column-gap:12px}
+    .card{margin-bottom:6px;overflow:visible}
+    .col-full{column-span:all}
+    .card-header{padding:4px 6px}
+    .card-header,.divider{break-after:avoid}
+    .card td{white-space:normal!important;padding:2px 5px}
+    td,td:last-child,pre,code,kbd,.note{font-size:9.5px}
+    pre{line-height:1.3}
+    tr,pre{break-inside:avoid}
   }
 </style>
 </head>
-<body>
+<body id="top">
 
 <header>
   <h1>Zellij — Cheat Sheet <span style="font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0">v0.46.1</span></h1>
-  <span class="meta">
-    <span style="color:var(--teal)">teal</span> = activated in our config &nbsp;·&nbsp;
-    <kbd style="font-size:9.5px">Esc</kbd>/<kbd style="font-size:9.5px">Enter</kbd> returns to Normal &nbsp;·&nbsp;
-    Companion sheet: <code>zellij-plugins-cheatsheet.html</code>
-  </span>
+  <div class="meta">Shared shortcuts · F12 locks and unlocks · Ctrl+g stays available to apps</div>
 </header>
+
+<nav aria-label="Cheatsheets">
+  <strong aria-current="page">Keys and commands</strong>
+  <a href="zellij-plugins-cheatsheet.html">Plugins and themes</a>
+  <a href="kdl-syntax-cheatsheet.html">KDL syntax</a>
+  <a href="verification-checklist.html">Terminal checklist</a>
+</nav>
+<nav aria-label="On this page">
+  <a href="#modes">Modes</a>
+  <a href="#normal">Normal</a>
+  <a href="#pane">Panes</a>
+  <a href="#tab">Tabs</a>
+  <a href="#move">Resize and move</a>
+  <a href="#scroll">Scroll and search</a>
+  <a href="#session">Sessions</a>
+  <a href="#locked">Lock and tmux</a>
+  <a href="#cli">Commands</a>
+  <a href="#layouts">Layouts</a>
+  <a href="#options">Options</a>
+</nav>
 
 <div class="grid">
 
-<!-- ═══════════════════════ MODE OVERVIEW ═══════════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Mode System</h2><span class="note" style="margin-left:8px">Modal interface — <kbd style="font-size:9.5px">Ctrl</kbd>+letter enters a mode; single keys act inside it; <kbd style="font-size:9.5px">Esc</kbd>/<kbd style="font-size:9.5px">Enter</kbd> returns to Normal</span></div>
+  <div class="card-header"><h2 id="modes">Modes</h2><span class="note">Press the combination, release it, then press the action key. Esc leaves most modes. Press F12 to unlock.</span></div>
   <table style="border-collapse:collapse">
     <tr>
       <td style="width:11%"><kbd class="lavender">F12</kbd></td><td style="padding-right:16px">→ <strong>Locked</strong> — keys pass through (manual toggle; Ctrl+g stays available to apps)</td>
@@ -120,31 +158,8 @@
   </table>
 </div>
 
-<!-- ═══════════════════ THIS CONFIG — CHANGES ═══════════════════ -->
-<div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--pink)"></div><h2>This Config — Changes from Default</h2><span class="note" style="margin-left:8px">shared defaults; local preferences may override these choices. Lines marked <code>// default</code> restate Zellij defaults. Full key list: the <kbd style="font-size:9.5px">Ctrl+o</kbd> <kbd style="font-size:9.5px">h</kbd> screen.</span></div>
-  <table>
-    <tr><td><kbd class="red">Ctrl+q</kbd> <span class="badge active">unbound</span></td><td>Default quit removed (fat-finger guard)</td>
-        <td><kbd class="mauve">Ctrl+o</kbd> <kbd class="mauve">q</kbd> <span class="badge active">added</span></td><td>Ask before quitting; <kbd>y</kbd> confirms, <kbd>n</kbd>/<kbd>Esc</kbd> cancels, Enter does not confirm</td></tr>
-    <tr><td><kbd class="mauve">Ctrl+o</kbd> <kbd class="mauve">h</kbd> <span class="badge active">added</span></td><td>Built-in configuration/keybinding screen (floating; <kbd style="font-size:9.5px">Esc</kbd> closes)</td>
-        <td><kbd class="flamingo">F12</kbd> <span class="badge active">configured</span></td><td>Lock toggle in both presets; choose Ctrl+g only with an explicit local preference</td></tr>
-    <tr><td><kbd class="mauve">Ctrl+o</kbd> <kbd class="mauve">m</kbd> <span class="badge active">added</span></td><td>monocle — find files &amp; contents from the focused pane's directory</td>
-        <td>Task runners / config editors <span class="badge">local choice</span></td><td>No shortcuts shipped; review shell syntax and application dependencies before adding your own</td></tr>
-    <tr><td>Locking <span class="badge active">manual</span></td><td>No autolock plugin — press F12 before and after an application that needs all keys</td>
-        <td colspan="2" class="note">Forget, and zellij eats your Alt+hjkl / Alt+f keystrokes.</td></tr>
-    <tr><td>Sessions</td><td>No fixed name or automatic attachment; choose an explicit name per project. The classic local profile restores the shared <code>main</code> workflow</td>
-        <td>Default layout</td><td>Two tabs, <strong>main</strong> + <strong>shell</strong>, with the 1-line <code>compact-bar</code></td></tr>
-    <tr><td>Resurrection <span class="badge active">on</span></td><td><code>session_serialization true</code> (Zellij's default, kept on) — a retained safety shell keeps another pane available if a restored editor pane closes</td>
-        <td>Look</td><td><code>catppuccin-mocha</code>, <code>pane_frame_style "full"</code> (0.46 default is "titles") + <code>rounded_corners</code></td></tr>
-    <tr><td>Pane environment</td><td>No debug environment exported by default; <code>RUST_BACKTRACE</code> is opt-in</td>
-        <td>Plugin aliases</td><td>zjstatus, monocle, multitask, confirm-quit — pinned, loaded on demand</td></tr>
-    <tr><td colspan="4" class="note">Gotcha: scroll-mode <kbd style="font-size:9.5px">e</kbd> (edit scrollback) needs <code>$EDITOR</code> set in your environment, or it just returns to Normal.</td></tr>
-  </table>
-</div>
-
-<!-- ═══════════════════════ NORMAL MODE ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2>Normal Mode</h2><span class="mode-badge">shared shortcuts exclude Locked</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="normal">Normal Mode</h2><span class="mode-badge">shared shortcuts exclude Locked</span></div>
   <table>
     <tr class="divider"><td colspan="2">Quick pane actions (no mode switch)</td></tr>
     <tr><td><kbd>Alt+n</kbd></td><td>New pane (largest available space)</td></tr>
@@ -163,7 +178,7 @@
     <tr><td><kbd>Alt+]</kbd></td><td>Next swap layout</td></tr>
     <tr><td colspan="2" class="note">Cycle vertical / horizontal / stacked / half-stacked arrangements (from <code>layouts/*.swap.kdl</code>); <code>auto_layout true</code> applies them as you open panes</td></tr>
     <tr class="divider"><td colspan="2">Mouse</td></tr>
-    <tr><td>Click pane</td><td>Focus it (no input passes through — see below)</td></tr>
+    <tr><td>Click pane</td><td>The first click focuses an inactive pane</td></tr>
     <tr><td>Drag selection</td><td>Auto-copies to clipboard (<code>copy_on_select true</code>)</td></tr>
     <tr><td>Hover pane</td><td>Frame highlight + help text (<code>mouse_hover_effects</code>, default on)</td></tr>
     <tr><td>Wheel</td><td>Scroll the pane — enters Scroll mode (<code>scroll_mode_sync false</code> restores the old behavior)</td></tr>
@@ -171,14 +186,15 @@
   </table>
 </div>
 
-<!-- ═══════════════════════ PANE MODE ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>Pane Mode</h2><span class="mode-badge">Ctrl+p</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2 id="pane">Pane Mode</h2><span class="mode-badge">Ctrl+p</span></div>
   <table>
     <tr class="divider"><td colspan="2">Focus</td></tr>
     <tr><td><kbd class="blue">h</kbd> <kbd class="blue">j</kbd> <kbd class="blue">k</kbd> <kbd class="blue">l</kbd></td><td>Focus left / down / up / right (or arrows)</td></tr>
     <tr><td><kbd class="blue">p</kbd></td><td>Cycle focus to next pane</td></tr>
     <tr class="divider"><td colspan="2">Create</td></tr>
+    <tr><td><kbd class="blue">a</kbd></td><td>New floating pane</td></tr>
+    <tr><td><kbd class="blue">s</kbd></td><td>New stacked pane</td></tr>
     <tr><td><kbd class="blue">n</kbd></td><td>New pane (largest available)</td></tr>
     <tr><td><kbd class="blue">d</kbd></td><td>New pane below (horizontal split)</td></tr>
     <tr><td><kbd class="blue">r</kbd></td><td>New pane right (vertical split)</td></tr>
@@ -188,17 +204,17 @@
     <tr><td><kbd class="blue">x</kbd></td><td>Close focused pane</td></tr>
     <tr><td><kbd class="blue">f</kbd></td><td>Toggle fullscreen (zoom)</td></tr>
     <tr><td><kbd class="blue">z</kbd></td><td>Toggle pane frames on/off</td></tr>
+    <tr><td><kbd class="blue">Shift+z</kbd></td><td>Toggle bars</td></tr>
     <tr><td><kbd class="blue">i</kbd></td><td>Pin floating pane (stays on top)</td></tr>
     <tr><td><kbd class="blue">c</kbd></td><td>Rename pane → RenamePane mode</td></tr>
-    <tr><td colspan="2" class="note">Mark/unmark panes with <kbd>Alt+p</kbd> or Alt+left-click. Move focus with Alt+arrows and mark more. Multiple Pane Select shows the count and handles its action keys directly: <kbd>c</kbd> immediately closes marked panes; <kbd>Esc</kbd> clears marks and cancels. Save work first. Built-in visual selection, not a searchable checklist.</td></tr>
+    <tr><td colspan="2" class="note">Mark panes with <kbd>Alt+p</kbd> or Alt+left-click. Move with Alt+arrows. Check the count before pressing <kbd>c</kbd> to close the group immediately. <kbd>Esc</kbd> cancels.</td></tr>
     <tr class="divider"><td colspan="2">Floating panes</td></tr>
     <tr><td colspan="2" class="note">Drag pane title to move · Ctrl+drag border to resize · Ctrl+scroll resizes from the edge</td></tr>
   </table>
 </div>
 
-<!-- ═══════════════════════ TAB MODE ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Tab Mode</h2><span class="mode-badge">Ctrl+t</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="tab">Tab Mode</h2><span class="mode-badge">Ctrl+t</span></div>
   <table>
     <tr class="divider"><td colspan="2">Navigate</td></tr>
     <tr><td><kbd class="green">h</kbd> / <kbd class="green">←</kbd></td><td>Previous tab</td></tr>
@@ -217,9 +233,8 @@
   </table>
 </div>
 
-<!-- ═══════════════════════ RESIZE + MOVE ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>Resize &amp; Move</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="move">Resize &amp; Move</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Resize mode — <kbd class="yellow" style="font-size:9.5px">Ctrl+n</kbd></td></tr>
     <tr><td><kbd class="yellow">h j k l</kbd></td><td>Expand toward left / down / up / right</td></tr>
@@ -232,9 +247,8 @@
   </table>
 </div>
 
-<!-- ═══════════════════════ SCROLL + SEARCH ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2>Scroll &amp; Search</h2><span class="mode-badge">Ctrl+s</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2 id="scroll">Scroll &amp; Search</h2><span class="mode-badge">Ctrl+s</span></div>
   <table>
     <tr class="divider"><td colspan="2">Navigate the scrollback</td></tr>
     <tr><td><kbd class="teal">j</kbd> / <kbd class="teal">k</kbd></td><td>Scroll down / up one line</td></tr>
@@ -242,18 +256,17 @@
     <tr><td><kbd class="teal">PgDn</kbd> / <kbd class="teal">PgUp</kbd></td><td>Full page down / up</td></tr>
     <tr><td><kbd class="teal">Ctrl+c</kbd></td><td>Jump to bottom (live) and exit scroll mode</td></tr>
     <tr class="divider"><td colspan="2">Buffer actions</td></tr>
-    <tr><td><kbd class="teal">e</kbd></td><td>Edit scrollback in <code>$EDITOR</code> — full search/yank. <em>Needs <code>$EDITOR</code> or <code>$VISUAL</code> set, or it silently returns to Normal.</em></td></tr>
-    <tr><td><kbd class="teal">s</kbd></td><td>Enter Search submode (type, see matches highlight)</td></tr>
-    <tr class="divider"><td colspan="2">Search submode (after pressing <kbd class="teal" style="font-size:9.5px">s</kbd>)</td></tr>
+    <tr><td><kbd class="teal">e</kbd></td><td>Edit scrollback with <code>scrollback_editor</code>, <code>$EDITOR</code> or <code>$VISUAL</code></td></tr>
+    <tr><td><kbd class="teal">s</kbd></td><td>Type a query and press <kbd>Enter</kbd> to start searching. <kbd>Esc</kbd> cancels entry.</td></tr>
+    <tr class="divider"><td colspan="2">Search results</td></tr>
     <tr><td><kbd class="teal">n</kbd> / <kbd class="teal">p</kbd></td><td>Next / previous match</td></tr>
     <tr><td><kbd class="teal">c</kbd> / <kbd class="teal">w</kbd> / <kbd class="teal">o</kbd></td><td>Toggle case / wrap-around / whole-word</td></tr>
     <tr><td colspan="2" class="note">Scroll buffer: <code>scroll_buffer_size 10000</code> lines per pane (configurable)</td></tr>
   </table>
 </div>
 
-<!-- ═══════════════════════ SESSION ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Session Mode</h2><span class="mode-badge">Ctrl+o</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="session">Session Mode</h2><span class="mode-badge">Ctrl+o</span></div>
   <table>
     <tr class="divider"><td colspan="2">In-mode keys</td></tr>
     <tr><td><kbd class="mauve">d</kbd></td><td>Detach from session (keeps running)</td></tr>
@@ -271,20 +284,16 @@
     <tr><td><kbd class="mauve">q</kbd></td><td>Popup or status line <span class="badge active">added</span> — <kbd>y</kbd> closes your client, <kbd>n</kbd>/<kbd>Esc</kbd> cancels. In the optional native dialog, Quit ends the session for all clients.</td></tr>
     <tr><td><kbd class="mauve">h</kbd></td><td>Built-in keybinding screen <span class="badge active">added</span></td></tr>
     <tr><td><kbd class="mauve">m</kbd></td><td>monocle — find files &amp; contents <span class="badge active">added</span></td></tr>
-    <tr><td><kbd class="mauve">t</kbd> / <kbd class="mauve">e</kbd></td><td>Unassigned by this config; no task-runner/config-editor binding is shipped</td></tr>
-    <tr class="divider"><td colspan="2">Resurrection <span class="badge active">on</span></td></tr>
-    <tr><td colspan="2" class="note"><code>session_serialization true</code> + <code>serialization_interval 60</code> saves session structure. Reattach with <code>zj attach --create &lt;name&gt;</code> using your actual session name. Verify crash/reboot recovery on your machine; parser checks do not prove recovery. A restored application may have no parent shell; the default layout's separate "shell" tab keeps the session alive while that tab exists.</td></tr>
-    <tr><td colspan="2" class="note">Keep saved sessions when clearing caches. <code>on_force_close "detach"</code> keeps a running session alive if the terminal window closes; unsaved editor buffers still need their own recovery strategy.</td></tr>
+    <tr><td colspan="2" class="note"><kbd>Ctrl+o</kbd> then <kbd>d</kbd> detaches. Use <code>zj attach --create NAME</code> to reconnect, recover or create. <a href="verification-checklist.html#item-6">Test session recovery</a> before relying on it.</td></tr>
   </table>
 </div>
 
-<!-- ═══════════════════════ LOCKED + TMUX ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--flamingo)"></div><h2>Locked &amp; Tmux</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--flamingo)"></div><h2 id="locked">Locked &amp; Tmux</h2></div>
   <table>
     <tr class="divider"><td colspan="2">Locked mode — <kbd class="flamingo" style="font-size:9.5px">F12</kbd></td></tr>
     <tr><td colspan="2" class="note">Locked mode forwards keys to the running program except the unlock key. Press F12 before an application that needs Zellij's shortcuts, then again to leave. Status bar shows <strong>LOCKED</strong>. Some keyboards require Fn+F12.</td></tr>
-    <tr><td><kbd class="flamingo">F12</kbd></td><td>Toggle lock; both portable and classic free Ctrl+g for applications unless you explicitly choose <code>configure --lock-key "Ctrl g"</code></td></tr>
+    <tr><td><kbd class="flamingo">F12</kbd></td><td>Toggle lock. Both presets leave Ctrl+g available to applications unless you <a href="../docs/GENERALIZATION.md#preference-options">change the lock key</a>.</td></tr>
     <tr class="divider"><td colspan="2">Tmux mode — <kbd class="sapphire" style="font-size:9.5px">Ctrl+b</kbd></td></tr>
     <tr><td colspan="2" class="note">Tmux-compatible layer for muscle memory. Press <kbd class="sapphire" style="font-size:9.5px">Ctrl+b</kbd> then:</td></tr>
     <tr><td><kbd class="sapphire">%</kbd> / <kbd class="sapphire">"</kbd></td><td>Vertical split / horizontal split</td></tr>
@@ -296,22 +305,17 @@
   </table>
 </div>
 
-<!-- ═══════════════════════ CLI ═══════════════════════ -->
 <div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>CLI Reference</h2></div>
+  <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="cli">CLI Reference</h2></div>
   <table>
-    <tr class="divider"><td colspan="2">Start</td></tr>
-    <tr><td><code>zellij</code></td><td>Use the loaded KDL directly; the shipped source has no singleton session. Use <code>zj</code> for local preferences and verified plugin fallback</td></tr>
-    <tr><td><code>zj attach --create &lt;name&gt;</code></td><td>Reattach/resurrect the named session, or create it when absent</td></tr>
-    <tr><td><code>zellij -s &lt;name&gt;</code></td><td>Named session</td></tr>
-    <tr><td><code>zj -s &lt;name&gt; -n &lt;layout&gt;</code></td><td>New named session with a layout; use a distinct project name when you want a separate session</td></tr>
-    <tr><td><code>zellij --config &lt;file&gt;</code></td><td>Use a specific config file</td></tr>
-    <tr class="divider"><td colspan="2">Attach / list / kill</td></tr>
-    <tr><td><code>zellij attach &lt;name&gt;</code> (<code>a</code>)</td><td>Attach to existing</td></tr>
-    <tr><td><code>zellij a -c &lt;name&gt;</code></td><td>Attach or create</td></tr>
-    <tr><td><code>zellij ls</code></td><td>List sessions (with status)</td></tr>
-    <tr><td><code>zellij k &lt;name&gt;</code> / <code>ka</code></td><td>Kill one / all</td></tr>
-    <tr><td><code>zellij d &lt;name&gt;</code></td><td>Delete (already-stopped session)</td></tr>
+    <tr class="divider"><td colspan="2">Sessions · use zj.cmd on Windows</td></tr>
+    <tr><td><code>zj -s NAME -n LAYOUT</code></td><td>Create a named workspace. Use an unused name.</td></tr>
+    <tr><td><code>zj list-sessions</code></td><td>List session names and status</td></tr>
+    <tr><td><code>zj attach NAME</code></td><td>Return to a session</td></tr>
+    <tr><td><code>zj attach --create NAME</code></td><td>Attach, recover or create if missing</td></tr>
+    <tr><td><code>zj kill-session NAME</code></td><td>Stop the session for everyone. Save work first.</td></tr>
+    <tr><td><code>zj delete-session NAME</code></td><td>Delete a stopped session’s saved state</td></tr>
+    <tr><td><code>zellij</code></td><td>Use KDL directly, skipping local JSON preferences and launcher verification</td></tr>
     <tr class="divider"><td colspan="2">Run commands in panes</td></tr>
     <tr><td><code>zellij run -- cmd</code></td><td>Run in new pane (in the current session)</td></tr>
     <tr><td><code>zellij run -f -- cmd</code></td><td>Run floating</td></tr>
@@ -325,18 +329,18 @@
     <tr><td><code>$ZELLIJ</code></td><td>Set inside any zellij pane — detect "am I in zellij?"</td></tr>
     <tr><td><code>$ZELLIJ_SESSION_NAME</code></td><td>Current session name</td></tr>
     <tr><td><code>$ZELLIJ_CONFIG_DIR</code></td><td>Override config dir</td></tr>
+    <tr><td><code>$ZELLIJ_CONFIG_FILE</code></td><td>Choose the file ahead of directory selectors. <a href="../docs/CONFIGURATION.md#config-directory-selection">Check precedence</a>.</td></tr>
     <tr><td><code>$ZJ_PYTHON</code> / <code>$ZJ_ZELLIJ_BIN</code></td><td>Literal interpreter / Zellij executable path for helpers</td></tr>
-    <tr><td><code>zj doctor</code></td><td>Check the selected config, executable and plugins</td></tr>
+    <tr><td><code>zj doctor</code></td><td>Show executable, config, layout and cache paths without starting a session</td></tr>
     <tr><td><code>ZJ_OFFLINE=1</code></td><td>Use verified local plugins and skip startup update checks. Any nonempty value, including 0, enables it. Unset to reconnect.</td></tr>
     <tr><td><code>ZJ_NO_UPDATE_CHECK=1</code></td><td>Skip automatic update checks while allowing plugin downloads</td></tr>
     <tr><td><code>$ZJ_STATE_DIR</code></td><td>Override the private helper state directory</td></tr>
-    <tr><td colspan="2" class="note">From the checkout: <code>python3 tools/manage.py configure --config-dir . --profile classic</code> saves optional local preferences. Plain <code>zellij</code> ignores that JSON; <code>zj</code> renders a private config/layout snapshot. On Windows use <code>python</code> and <code>zj.cmd</code>; bare <code>zj</code> may select a policy-blocked PowerShell script. See <code>docs/CONFIGURATION.md</code>.</td></tr>
+    <tr><td colspan="2" class="note"><a href="../docs/GENERALIZATION.md">Set preferences</a> from the checkout. Use a fresh <code>zj</code> session to apply them.</td></tr>
   </table>
 </div>
 
-<!-- ═══════════════════════ LAYOUTS ═══════════════════════ -->
 <div class="card col-2">
-  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>Layouts — KDL Format</h2><span class="note" style="margin-left:8px"><code>&lt;config directory&gt;/layouts/*.kdl</code> &nbsp;·&nbsp; launch: <code>zj -s &lt;session&gt; -n &lt;layout&gt;</code> &nbsp;·&nbsp; apply at runtime: <kbd style="font-size:9.5px">Ctrl+o</kbd> <kbd style="font-size:9.5px">l</kbd></span></div>
+  <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2 id="layouts">Layouts — KDL Format</h2><span class="note" style="margin-left:8px"><code>&lt;config directory&gt;/layouts/*.kdl</code> &nbsp;·&nbsp; launch: <code>zj -s &lt;session&gt; -n &lt;layout&gt;</code> &nbsp;·&nbsp; apply at runtime: <kbd style="font-size:9.5px">Ctrl+o</kbd> <kbd style="font-size:9.5px">l</kbd></span></div>
   <table>
     <tr>
       <td style="width:48%;vertical-align:top;padding:8px 12px">
@@ -346,7 +350,7 @@
           <tr><td style="color:var(--teal)"><code>dev.kdl</code></td><td>3 tabs: <strong>code</strong> (editor 75% + shell 25%), <strong>git</strong>, <strong>logs</strong> (split)</td></tr>
           <tr><td style="color:var(--teal)"><code>zjstatus.kdl</code></td><td>Opt-in: the same 2 tabs with a zjstatus bar (wants <code>pane_frames false</code>)</td></tr>
           <tr><td style="color:var(--teal)"><code>minimal.kdl</code></td><td>One shell pane with the built-in compact bar; no application commands</td></tr>
-          <tr><td colspan="2" class="note">Each has a <code>*.swap.kdl</code> for <kbd style="font-size:9.5px">Alt+[</kbd> / <kbd style="font-size:9.5px">Alt+]</kbd>. <code>zellij -n welcome</code> uses zellij's built-in welcome screen.</td></tr>
+          <tr><td colspan="2" class="note">Each has a <code>*.swap.kdl</code> for <kbd style="font-size:9.5px">Alt+[</kbd> / <kbd style="font-size:9.5px">Alt+]</kbd>. <code>zellij -n welcome</code> uses Zellij’s built-in welcome screen.</td></tr>
         </table>
         <pre style="margin-top:12px">layout {                                  // dev.kdl, condensed
     default_tab_template {
@@ -378,7 +382,7 @@
           <tr><td style="padding:3px 0;white-space:nowrap"><code>borderless</code></td><td style="padding:3px 8px"><code>true</code> — hides frame/title</td></tr>
           <tr><td style="padding:3px 0;white-space:nowrap"><code>focus</code></td><td style="padding:3px 8px"><code>true</code> — gets focus on open</td></tr>
           <tr><td style="padding:3px 0;white-space:nowrap"><code>close_on_exit</code></td><td style="padding:3px 8px"><code>true</code> — close pane when command exits</td></tr>
-          <tr><td style="padding:3px 0;white-space:nowrap"><code>stacked</code></td><td style="padding:3px 8px"><code>true</code> — children become a single-line stack</td></tr>
+          <tr><td style="padding:3px 0;white-space:nowrap"><code>stacked</code></td><td style="padding:3px 8px"><code>true</code> — children become a stack with one expanded pane</td></tr>
           <tr><td style="padding:3px 0;white-space:nowrap"><code>floating_panes { }</code></td><td style="padding:3px 8px">Wrap to make panes floating with <code>x y width height</code></td></tr>
           <tr><td style="padding:3px 0;white-space:nowrap"><code>plugin location=</code></td><td style="padding:3px 8px">e.g. <code>"zellij:tab-bar"</code>, an alias (<code>"compact-bar"</code>), or <code>"file:~/x.wasm"</code></td></tr>
         </table>
@@ -399,9 +403,8 @@
   </table>
 </div>
 
-<!-- ═══════════════════════ CONFIG OPTIONS ═══════════════════════ -->
 <div class="card col-full">
-  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>config.kdl — Key Options</h2><span class="note" style="margin-left:8px">Linux &amp; macOS: <code>~/.config/zellij/config.kdl</code> &nbsp;·&nbsp; Windows: <code>%APPDATA%\Zellij\config\config.kdl</code> &nbsp;·&nbsp; <span style="color:var(--teal)">teal</span> = activated in ours</span></div>
+  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="options">config.kdl — Key Options</h2><span class="note" style="margin-left:8px">Linux, WSL &amp; macOS: <code>~/.config/zellij/config.kdl</code> &nbsp;·&nbsp; Windows: <code>%APPDATA%\Zellij\config\config.kdl</code> &nbsp;·&nbsp; <span style="color:var(--teal)">teal</span> marks selected settings</span></div>
   <table>
     <tr class="divider"><td colspan="4">Appearance</td></tr>
     <tr>
@@ -416,7 +419,7 @@
     </tr>
     <tr class="divider"><td colspan="4">Behavior</td></tr>
     <tr>
-      <td><code>default_mode "normal"</code></td><td>Or <code>"locked"</code> to start with every key passed to the app</td>
+      <td><code>default_mode "normal"</code></td><td>Or <code>"locked"</code> to pass keys to the app except the unlock key</td>
       <td style="color:var(--teal)"><code>on_force_close "detach"</code></td>
       <td style="color:var(--teal)">Survive terminal close <span class="badge active">activated</span></td>
     </tr>
@@ -434,19 +437,19 @@
     <tr>
       <td><code>copy_on_select true</code></td><td>Selection auto-copies <span class="badge active">activated</span></td>
       <td style="color:var(--teal)"><code>copy_command</code> <em>(unset)</em></td>
-      <td style="color:var(--teal)">Uses OSC52 — works on Windows Terminal, Wezterm, Kitty, iTerm2, and through SSH <span class="badge active">activated</span></td>
+      <td style="color:var(--teal)">Uses OSC 52 if allowed by your terminal, including over SSH <span class="badge active">activated</span></td>
     </tr>
     <tr class="divider"><td colspan="4">Session resurrection</td></tr>
     <tr>
       <td style="color:var(--teal)"><code>session_serialization true</code></td>
-      <td style="color:var(--teal)">Resurrect on reattach/reboot <span class="badge active">activated</span></td>
-      <td style="color:var(--subtle)"><code>serialize_pane_viewport false</code></td>
-      <td style="color:var(--subtle)"><span class="note">last screen not restored (default)</span></td>
+      <td style="color:var(--teal)">Save session structure for recovery <span class="badge active">activated</span></td>
+      <td style="color:var(--subtext)"><code>serialize_pane_viewport false</code></td>
+      <td style="color:var(--subtext)"><span class="note">last screen not restored (default)</span></td>
     </tr>
     <tr>
-      <td style="color:var(--subtle)"><code>scrollback_lines_to_serialize 0</code></td>
-      <td style="color:var(--subtle)"><span class="note">inert unless viewport serialization on</span></td>
-      <td style="color:var(--subtle)"><code>serialization_interval 60</code></td>
+      <td style="color:var(--subtext)"><code>scrollback_lines_to_serialize 0</code></td>
+      <td style="color:var(--subtext)"><span class="note">inert unless viewport serialization on</span></td>
+      <td style="color:var(--subtext)"><code>serialization_interval 60</code></td>
       <td style="color:var(--teal)">Save every 60 s <span class="badge active">activated</span></td>
     </tr>
     <tr class="divider"><td colspan="4">Misc</td></tr>
@@ -460,22 +463,18 @@
     </tr>
     <tr class="divider"><td colspan="4">Keybindings — structure</td></tr>
     <tr>
-      <td colspan="2" class="note"><code>keybinds { normal { bind "..." { ... } } }</code> — add binds to a specific mode, or use <code>shared_except "locked" { ... }</code> for global ones</td>
-      <td colspan="2" class="note"><code>shared_except "locked" { bind "..." { ... } }</code> — global except listed modes</td>
-    </tr>
-    <tr>
-      <td colspan="2" class="note">Top-level <code>unbind "Ctrl q"</code> removes a key the defaults bind in one context (ours does this). A key bound in several contexts (Ctrl+g) must be unbound inside each block — top-level silently fails</td>
-      <td colspan="2" class="note"><code>keybinds clear-defaults=true { ... }</code> — start from zero</td>
+      <td colspan="2" class="note">Put bindings in their mode, such as <code>session</code>. For shared actions use <code>shared_except "locked"</code>.</td>
+      <td colspan="2" class="note">The config unbinds <code>Ctrl q</code> at the top of <code>keybinds</code> and <code>Ctrl g</code> in both lock contexts. See <a href="../config.kdl">config.kdl</a>.</td>
+
     </tr>
   </table>
 </div>
-
 </div><!-- .grid -->
 
 <footer>
-  <span>Zellij 0.46.1 · See VERSIONS.md for current pins and upgrades.</span>
-  <span>Default preset &nbsp;·&nbsp; Open settings with <kbd style="font-size:9.5px">Ctrl+o</kbd> → <kbd style="font-size:9.5px">c</kbd></span>
-  <span>OSC52 clipboard &nbsp;·&nbsp; Catppuccin Mocha built-in &nbsp;·&nbsp; Session resurrection ON</span>
+  <span>Zellij 0.46.1 · <a href="../VERSIONS.md">Version pins</a></span>
+  <span><a href="../docs/QUICK_START.md">Everyday workflows</a></span>
+  <a href="#top">Back to top</a>
 </footer>
 
 </body>

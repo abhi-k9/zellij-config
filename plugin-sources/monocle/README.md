@@ -11,8 +11,8 @@ The upstream WASM uses zellij-tile 0.41.2. Newer Zellij mouse-hover events fail
 to deserialize in that SDK and panic at `register_plugin!(State)`. The local
 source changes are recorded in [UPSTREAM_CHANGES.patch](UPSTREAM_CHANGES.patch).
 The patch records the SDK changes, the release build profile and the worker
-and display fixes below. The [upstream project](https://github.com/imsnif/monocle/tree/ec980abab220a1ec0a4434b283ea160838219321)
-retains its original documentation and development examples.
+and display fixes below. See [Monocle troubleshooting](../../docs/TROUBLESHOOTING.md#monocle-payload-error)
+for help with a crashing session.
 
 ## Follow a search
 
@@ -56,24 +56,11 @@ search/UI features to this copy solely because its source is vendored here.
 
 ## Build and verify
 
-Install Rust with its official toolchain installer and Python 3.10+. This
-project selects Rust 1.100.1 and wasm32-wasip1 through rust-toolchain.toml.
-Run from this directory in a full checkout:
-
-```sh
-python3 build.py
-python3 build.py --check
-```
-
-The check compares the [shared Rust notices](../../licenses/rust-std.COPYRIGHT.txt)
-with the pinned compiler’s `COPYRIGHT-library.html`. Include that file with
-redistributed WASM copies, alongside the plugin and dependency notices.
-
-Use `python` on Windows. The helper fixes Cargo's output directory explicitly,
-normalizes source/cache paths for the compiled output, and uses Cargo.lock.
-Check mode verifies the bundled MPL source archives against Cargo.lock, checks
-the dependency notice inventory against the WASM dependency tree and
-compares the rebuilt WASM with the colocated and repository plugin copies.
+From this directory in the full checkout, run `python3 build.py --check`
+(Windows `py -3 build.py --check`). Follow the [shared build and publication steps](../../docs/CONTRIBUTING.md#rebuild-and-publish-a-bundled-plugin)
+to install the pinned toolchain, verify both copies and update the immutable
+artifact reference. Keep [Rust notices](../../licenses/rust-std.COPYRIGHT.txt)
+with redistributed copies.
 
 The plugin source is MIT licensed; dependency code retains its own terms.
 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) includes the complete
