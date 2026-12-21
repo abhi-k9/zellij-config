@@ -42,8 +42,14 @@ Dependencies retain their own license terms.
 
 ## Behavioral validation
 
-Test permission grant and denial in disposable sessions. Repeat with popup
-and status styles, both bars, two clients, resizing and repeated invocations.
-Verify that modified keys and Enter cannot confirm, cancellation restores
-the original geometry and confirming leaves the other client connected.
+Use disposable sessions and repeat with popup and status styles and both bars.
+
+- [ ] Deny permission. The dialog closes and the session stays alive.
+- [ ] Open it again and grant the reviewed permissions. The question appears
+  and stays open after Enter or a modified **y**.
+- [ ] Resize the terminal, then cancel with **Esc**. Check that the pane
+  geometry returns to normal and the prompt can open again.
+- [ ] Connect two clients. Confirm with an unmodified **y** in one client.
+  Only that client should exit.
+
 Follow [the quit checklist](../../cheatsheets/verification-checklist.html#item-13).

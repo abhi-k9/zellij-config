@@ -92,6 +92,7 @@
   <strong aria-current="page">Terminal checklist</strong>
 </nav>
 <nav aria-label="On this page">
+  <a href="#first-session">First session</a>
   <a href="#item-1">Clipboard</a>
   <a href="#item-3">Mouse</a>
   <a href="#item-4">Theme</a>
@@ -111,9 +112,18 @@
      readers announce e.g. "Local clipboard (copy-on-select), checkbox". -->
 <div class="intro">
   Use disposable sessions with unused names. Save work first.
-  Run <code>zj doctor</code> and <code>zj --version</code> to record the active files and executable.
-  Use <code>zj.cmd</code> on native Windows. Shell commands use POSIX syntax unless marked otherwise.
-  After changing settings, start a new session. Tick each check as you go.
+  Start with the first session, then pick the checks that apply to your setup.
+  On Windows, <code>zj</code> runs <code>zj.cmd</code>. Shell commands use POSIX syntax unless marked otherwise.
+  After changing settings, start a new session. Tick each box when the result matches.
+</div>
+
+<div class="item">
+  <div class="item-head"><input type="checkbox" aria-labelledby="first-session"><h2 id="first-session">First session after installation</h2></div>
+  <div class="item-body">
+    <div class="row"><span class="lbl">Check</span><span class="val">In a new terminal outside Zellij, run <code>zj doctor</code> and <code>zj --version</code>. Check the executable, config and version against <a href="../docs/INSTALL.md#4-verify-and-start">your installation</a>.</span></div>
+    <div class="row"><span class="lbl">Do</span><span class="val">Run <code>zj -s first-test -n default</code>. Dismiss any release notes with <kbd>Esc</kbd>. Press <kbd>Ctrl+p</kbd>, then <kbd>r</kbd> to split right. Press <kbd>Ctrl+o</kbd>, then <kbd>d</kbd> to detach.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">The original shell prompt returns. Run <code>zj attach first-test</code>. Both <code>main</code> and <code>shell</code> are present, and <code>main</code> still has two panes.</span></div>
+  </div>
 </div>
 
 <div class="item">

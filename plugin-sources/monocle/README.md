@@ -69,10 +69,13 @@ archives are retained in [mpl-sources](mpl-sources/README.md).
 
 ## Behavioral validation
 
-Parser success does not test plugin compatibility. In a disposable session,
-launch the built WASM, approve its existing permissions, search a known file
-name and a marker in its contents, then inject or exercise mouse hover, click
-and scroll events in the floating pane. The search UI must remain usable and
-never show `ERROR IN PLUGIN`. Repeat with the actual launcher after updating
-the managed artifact pin. Native Windows mouse input still needs an on-machine
-check; a Linux PTY test does not establish Windows terminal behavior.
+In a disposable session, launch the built WASM and review its permissions.
+Repeat these [search and mouse checks](../../cheatsheets/verification-checklist.html#item-14)
+through `zj` after updating the managed artifact pin.
+
+- [ ] Search for a known filename and then a marker in its contents.
+  The results should show the file and the matching line respectively.
+- [ ] Hover, click and scroll inside the floating pane. Change the query.
+  Results should still update without `ERROR IN PLUGIN`.
+- [ ] Repeat on native Windows to check the terminal’s mouse input.
+  Record which host you tested separately from the Linux PTY result.

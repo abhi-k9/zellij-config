@@ -16,11 +16,12 @@ cd zellij-config
 python3 tools/manage.py check --static
 ```
 
-The static check covers the file inventory, active KDL pins, bundled
-hashes, license notices, generated references, Python syntax, HTML
-structure and local links, including guide headings and HTML IDs.
-After editing docs, [run Markdown lint](#run-the-linters) and check external
-links separately. Open the affected HTML sheets in a browser and check print preview.
+- [ ] Expect a success line covering inventory, KDL pins, checksums, licenses,
+  generated docs, links, HTML and Python syntax. `Static checks only` means
+  Zellij parsing still needs the full check below.
+- [ ] For docs, [run Markdown lint](#run-the-linters). Follow changed links
+  to the intended heading. For HTML sheets, check that the changed content
+  fits in a browser and in print preview.
 
 For full validation, put the [tested Zellij](../VERSIONS.md) on PATH or
 [select an isolated binary](INSTALLATION_OPTIONS.md#use-a-pinned-zellij-executable).
@@ -30,10 +31,11 @@ python3 tools/manage.py check
 python3 -m unittest discover -s tests -v
 ```
 
-The first command adds real Zellij parsing for the config, both preference
-presets, layout and swap pairs, the example theme and any local preferences.
-`./check.sh` runs the same check on Unix. The second command runs the separate
-regression suite and reports native dependencies it skips.
+- [ ] The first command should also report successful Zellij validation
+  of the config, both presets, layout and swap pairs and the example theme.
+  It checks any local preferences too. `./check.sh` runs the same check on Unix.
+- [ ] The test summary should say `OK`. Review any `skipped` entries.
+  Confirm tests for other shells or platforms run in [native CI](#which-checks-run-on-github).
 
 For a quick KDL check, run `zellij --config-dir . setup --check` or
 `zellij --config-dir . --layout dev setup --check`. Unknown options can pass
@@ -69,7 +71,11 @@ python3 tools/lint_workflow.py
 The pinned actionlint downloader requires Linux AMD64 and network access.
 On other platforms, install actionlint separately and run it against
 [the workflow](../.github/workflows/check.yml). Run `tidy -q -e` on each HTML
-sheet. CI accepts status 0 or 1 (warnings).
+sheet.
+
+- [ ] Markdown lint, Ruff, ShellCheck and actionlint exit successfully.
+  Some print nothing when there are no findings.
+- [ ] Review Tidy warnings. CI accepts status 0 or 1. Status 2 means errors.
 
 ## Try a layout change
 
@@ -83,10 +89,15 @@ Zellij, start a fresh session in the checkout using an unused session name.
 
 On Windows, run `.\launcher\zj.cmd --config .\config.kdl --config-dir . -s layout-review -n default`.
 The explicit file and directory keep the example pointed at this checkout even
-if your terminal already selects another config. The second tab should now read
-`scratch`. Start a new session for each revision because a running session uses
-its startup snapshot. If you change the bar or pane arrangements, check the
-companion [default.swap.kdl](../layouts/default.swap.kdl) with **Alt+[** and **Alt+]**.
+if your terminal already selects another config.
+
+- [ ] The second tab should now read `scratch`. Start a new session for each
+  revision because a running session uses its startup snapshot.
+- [ ] If you changed the bar or pane arrangements, cycle the companion
+  [swap layouts](../layouts/default.swap.kdl) with **Alt+[** and **Alt+]**.
+  Check that the intended bar and panes remain visible.
+- [ ] If this was only a test, rename `scratch` back to `shell`. Check
+  `git diff -- layouts/default.kdl` to confirm the example edit is gone.
 
 ## Follow a launch through the code
 
@@ -172,16 +183,17 @@ including build dependencies, and the Rust notices against the pinned compiler.
 For a deliberate change, publish in two commits so the config can name an
 immutable artifact without referring to its own commit ID.
 
-1. Build without `--check`. Review the source, lockfile, toolchain, licenses,
-   [notices and source archives](../THIRD_PARTY_NOTICES.md). Copy the rebuilt
-   WASM beside the plugin’s `build.py` and commit those inputs and that copy.
-2. Copy the same bytes to `plugins/`. Point `versions.json` and the alias in
-   `config.kdl` at the first commit and artifact path. Record the new digest,
-   refresh deployment notices and regenerate `VERSIONS.md` and `plugins.sha256`
-   using the [generator functions](../tools/zjconfig/versions.py).
-3. Run `build.py --check` for the changed plugin and the full repository
-   checks. Test it with the selected host and review the diff. Commit the
-   integration changes and push both commits together.
+- [ ] Build without `--check`. Review the source, lockfile, toolchain, licenses,
+  [notices and source archives](../THIRD_PARTY_NOTICES.md). Copy the rebuilt
+  WASM beside the plugin’s `build.py` and commit those inputs and that copy.
+- [ ] Copy the same bytes to `plugins/`. Point `versions.json` and the alias in
+  `config.kdl` at the first commit and artifact path. Record the new digest,
+  refresh deployment notices and regenerate `VERSIONS.md` and `plugins.sha256`
+  using the [generator functions](../tools/zjconfig/versions.py).
+- [ ] Run `build.py --check` for the changed plugin. Expect the SHA-256
+  and artifact path with no mismatch. Run the full repository checks and
+  [test the plugin](../cheatsheets/verification-checklist.html) on the selected host.
+  Review the diff, commit the integration changes and push both commits together.
 
 ## Release checklist
 

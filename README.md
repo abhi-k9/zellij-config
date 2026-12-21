@@ -10,32 +10,35 @@ Catppuccin Mocha and a launcher called `zj`.
 
 ## Install and start
 
-[Follow the steps for Linux, WSL, macOS or Windows](docs/INSTALL.md).
-Use your **package manager for Zellij** and **Git for the config and launcher**.
+**[Start with the installation checklist](docs/INSTALL.md)** for Linux,
+WSL, macOS or Windows. You need three things.
 
-| Component | How to get it |
-| --- | --- |
-| `zellij` runs your sessions | [Install the package](docs/INSTALL.md#1-before-you-clone) with pacman, apt, Homebrew or WinGet. |
-| Config, layouts, themes and plugins | [Clone this repository](docs/INSTALL.md#3-clone-and-add-the-launcher-to-path) into the Zellij config folder. |
-| `zj` checks managed plugins and applies local preferences | Add the checkout’s `launcher/` to PATH. Use `zj.cmd` on Windows. Both require Python 3.10+. |
+- [ ] **Zellij** — [Install the package](docs/INSTALL.md#1-before-you-clone).
+  `zellij --version` prints the version of the program that runs your sessions.
+- [ ] **Config and plugins** — [Back up any old config](docs/INSTALL.md#2-protect-your-existing-config),
+  then [clone this repo](docs/INSTALL.md#3-clone-and-add-the-launcher-to-path).
+  The config folder now contains `config.kdl`, `layouts/` and `plugins/`.
+- [ ] **Launcher** — With Python 3.10+ installed, add the checkout’s
+  `launcher/` folder to PATH. [Check `zj doctor`](docs/INSTALL.md#4-verify-and-start)
+  in a new terminal. It should show your packaged Zellij and the cloned `config.kdl`.
 
-That’s the whole installation. Skip `install-zellij` and the setup scripts.
+Skip `install-zellij` and the setup scripts for this installation.
 Already installed a copy by hand? [Migrate and remove old copies](docs/MIGRATE.md).
 
 ## Your first session
 
-After installation, open a terminal in your project folder. Pick an unused
-session name. If the install guide already started `project`, try the keys below.
+Open a terminal in your project folder. Use `zj` on every platform.
+On Windows, PowerShell and Command Prompt both run `zj.cmd`. No alias or
+execution policy change is needed. If `project` is already running, pick
+another name or attach to it.
 
-| Task | Linux, WSL or macOS | Windows |
-| --- | --- | --- |
-| Check the executable and config | `zj doctor` | `zj.cmd doctor` |
-| Start a workspace | `zj -s project -n default` | `zj.cmd -s project -n default` |
-| Return after detaching | `zj attach project` | `zj.cmd attach project` |
+- [ ] Run `zj -s project -n default`. The `main` and `shell` tabs appear.
+- [ ] In `main`, press **Ctrl+p**, release, then **r**. A second pane opens
+  on the right. **Ctrl+t**, then **2** takes you to `shell`.
+- [ ] Press **Ctrl+o**, then **d**. Back at your original prompt, run
+  `zj attach project`. The split in `main` is still there.
 
-In the `main` tab, press **Ctrl+p**, release, then **r** to split right.
-Use **Ctrl+t**, then **2** to switch to the `shell` tab.
-**Ctrl+o**, then **d** detaches and keeps your programs running.
+If something looks different, [check the selected files and session](docs/TROUBLESHOOTING.md#settings-have-no-effect).
 
 ## Update an existing installation
 

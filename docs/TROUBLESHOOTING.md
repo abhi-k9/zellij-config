@@ -7,18 +7,18 @@ From a new terminal outside Zellij, check **which launcher and executable
 you’re using**. A repository update can leave an older binary, copied launcher
 or running session in use.
 
-| Platform | Check paths | Check version |
-| --- | --- | --- |
-| Linux, WSL or macOS | `zj doctor` | `zj --version` |
-| Windows | `zj.cmd doctor` | `zj.cmd --version` |
-
-Use `zj.cmd` for the commands below on native Windows. In WSL, run the Linux
-commands inside the distribution.
+- [ ] Run `zj doctor`. **Source config** and **Layout source directory**
+  should point to the files you intended to use. If PowerShell blocks
+  `zj.ps1`, try `zj.cmd doctor` and [update the launcher](INSTALL.md#windows-powershell-says-scripts-are-disabled).
+- [ ] Compare `zj --version` with `zellij --version`. They should agree unless
+  you deliberately [selected another executable](GENERALIZATION.md#executables-and-paths).
+- [ ] After each fix, repeat the failing action in a fresh session. In WSL,
+  run the Linux commands inside your distribution.
 
 | Symptom | Where to start |
 | --- | --- |
 | Command missing, wrong executable or old launcher | [Compare command paths](MIGRATE.md#1-find-the-active-commands) |
-| PowerShell blocks scripts | [Use the CMD wrapper](INSTALL.md#windows-powershell-says-scripts-are-disabled) |
+| PowerShell blocks `zj.ps1` | [Update the launcher](INSTALL.md#windows-powershell-says-scripts-are-disabled) |
 | Zellij rejects `doctor` | [Check the launcher](#zellij-reports-an-unrecognized-doctor-subcommand) |
 | Edits have no effect | [Check the selected files and session](#settings-have-no-effect) |
 | Ctrl keys print numbers | [Windows terminal input](#ctrl-keys-print-keyboard-reports-in-a-windows-console) |
@@ -37,17 +37,18 @@ Verify the result in a new terminal before [removing old copies](MIGRATE.md#6-un
 
 ## Settings have no effect
 
-1. Check **Source config** and **Layout source directory** in `zj doctor`.
-   [File selectors](CONFIGURATION.md#config-directory-selection) can override
-   the directory you chose. A generated **Effective layout directory** is
-   normal with local preferences.
-2. Start a **new** session using an unused name. Plain `zellij` ignores local
-   JSON. Reattaching keeps the session’s original settings. To test a saved
-   default layout, omit `-n`. To test the rendered clock, use `-n zjstatus`
-   instead of a path to a layout file.
-3. [Inspect explicit preferences](GENERALIZATION.md#how-overrides-work) and
-   [refresh any deployed copy or standalone launcher](INSTALL.md#update-the-checkout).
-   If setup reports a lock or a damaged snapshot, [check recovery guidance](CONFIGURATION.md#deployment-snapshots-and-locks).
+- [ ] Check **Source config** and **Layout source directory** in `zj doctor`.
+  [File selectors](CONFIGURATION.md#config-directory-selection) can override
+  the directory you chose. A generated **Effective layout directory** is
+  normal with local preferences.
+- [ ] Start a **new** session using an unused name. Plain `zellij` ignores local
+  JSON. Reattaching keeps the session’s original settings. To test a saved
+  default layout, omit `-n`. To test the rendered clock, use `-n zjstatus`
+  instead of a path to a layout file. Look for the saved layout or clock.
+- [ ] [Inspect explicit preferences](GENERALIZATION.md#how-overrides-work) and
+  [refresh any deployed copy or standalone launcher](INSTALL.md#update-the-checkout).
+  The saved JSON should sit beside the **Source config** reported above.
+  If setup reports a lock or a damaged snapshot, [check recovery guidance](CONFIGURATION.md#deployment-snapshots-and-locks).
 
 ## Ctrl keys print keyboard reports in a Windows console
 
@@ -63,8 +64,10 @@ run these commands with an unused session name.
 .\launcher\zj.cmd --config .\config.kdl --config-dir . -s keyboard-test -n minimal
 ```
 
-Press **Ctrl+o**, **Esc**, **Ctrl+p**, **Esc**. The bar should enter Session
-and Pane modes in turn. If it still prints characters, record the terminal
+- [ ] Press **Ctrl+o**, then **Esc**. The bar should enter Session mode and return to NORMAL.
+- [ ] Press **Ctrl+p**, then **Esc**. Expect Pane mode, then NORMAL, with no extra text in the shell.
+
+If it still prints characters, record the terminal
 host, Zellij version and whether you use native Windows or WSL. See the
 [upstream input report](https://github.com/zellij-org/zellij/issues/5017).
 
@@ -81,9 +84,13 @@ whether it happens in a fresh session outside any other multiplexer.
 
 ## Copying text does nothing
 
-Try selecting text in a local pane and pasting into another app. If local
-copy works, repeat over SSH. Check the local terminal’s OSC 52 permission
-and any intervening multiplexer. A remote clipboard utility usually writes
+- [ ] Select a short test phrase in a local pane. Paste into another app.
+  The exact phrase should appear. If it doesn’t, check the local terminal’s
+  OSC 52 permission and [copy settings](CONFIGURATION.md#session-recovery-clipboard-and-terminal-behavior).
+- [ ] Repeat over SSH with a different phrase. It should paste on your local
+  machine. If only this step fails, check any intervening multiplexer.
+
+A remote clipboard utility usually writes
 to the remote machine’s clipboard. See the [local and SSH checks](../cheatsheets/verification-checklist.html#item-1)
 and the optional `copy_command` examples in [config.kdl](../config.kdl).
 
@@ -98,12 +105,12 @@ To remove just the nested client, return to the parent, focus the inner
 session and detach that client. To disconnect **all other clients**, including
 collaborators, use the following steps from the larger inner attachment.
 
-1. Press **Ctrl+o**, then **w** to open the session manager.
-2. Press **Ctrl+x** to disconnect the other clients.
-3. Press **Esc** to close the manager.
+- [ ] Press **Ctrl+o**, then **w**. Check the session manager and confirm
+  it is safe to disconnect everyone else. Press **Esc** if unsure.
+- [ ] Press **Ctrl+x**, then **Esc**. Run `zj action list-clients` again.
+  Only your current client should remain and the tab can expand.
 
-The tab can now expand. The parent session and the inner session’s programs
-keep running. See [upstream issue #5624](https://github.com/zellij-org/zellij/issues/5624).
+The parent session and the inner session’s programs keep running. See [upstream issue #5624](https://github.com/zellij-org/zellij/issues/5624).
 
 ## Monocle payload error
 
@@ -111,6 +118,9 @@ If moving the pointer into Monocle produces `<NO PAYLOAD>`, `PanicHookInfo`
 or `ERROR IN PLUGIN`, [update the checkout and any installed copies](INSTALL.md#update-the-checkout).
 Start a **fresh** session through `zj`. Open Monocle with **Ctrl+o**, then **m**
 and [test search and mouse input](../cheatsheets/verification-checklist.html#item-14).
+
+- [ ] Search for a known file. Move the pointer over the results, scroll
+  and type again. Results should still update without a plugin error.
 
 The old upstream WASM could crash on newer mouse events. The
 [compatibility build](../plugin-sources/monocle/README.md) uses a different

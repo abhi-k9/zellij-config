@@ -69,8 +69,10 @@ class InstallerTests(Workspace):
                 mock.patch.object(install.shutil, 'which', return_value=None):
             self.assertEqual(cli.main(['install', '--launcher-only', '--bin-dir', str(self.bin)]), 0)
         self.assertEqual((self.target / 'config.kdl').read_text(), '// ORIGINAL CONFIG\n')
-        for name in ['zj', 'zj.cmd', 'zj.ps1']:
+        for name in ['zj', 'zj.cmd', 'zj-pwsh.ps1']:
             self.assertEqual((self.bin / name).read_bytes(), (ROOT / 'launcher' / name).read_bytes())
+        self.assertFalse((ROOT / 'launcher/zj.ps1').exists())
+        self.assertFalse((self.bin / 'zj.ps1').exists())
         # Execute the copied Python helper, proving its imports and pins are present.
         result = subprocess.run([sys.executable, str(self.bin / '.zellij-config/manage.py'),
                                  'launch', '--help'], capture_output=True, text=True)
@@ -1209,6 +1211,37 @@ class RealBinaryTests(Workspace):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(b'zellij', result.stdout)
 
+    def check_bare_zj(self, shell):
+        if os.name != 'nt' or not shutil.which(shell) or not shutil.which('zellij'):
+            self.skipTest(f'Native Windows with {shell} and Zellij required')
+        install.install_launcher(ROOT, self.bin)
+        # Exercise real command discovery without a profile, an alias or policy flags.
+        script = (
+            "$ErrorActionPreference = 'Stop'; "
+            '$actual = Get-Command zj; '
+            "if ($actual.CommandType -ne 'Application' -or $actual.Path -ne $env:ZJ_TEST_CMD) "
+            "{ throw ('Unexpected zj command: ' + $actual.Definition) }; "
+            'zj --version; exit $LASTEXITCODE'
+        )
+        command = ([shell, '/d', '/c', 'zj', '--version'] if shell == 'cmd.exe' else
+                   [shell, '-NoProfile', '-NonInteractive', '-Command', script])
+        for directory in (ROOT / 'launcher', self.bin):
+            env = dict(os.environ, PATH=str(directory) + os.pathsep + os.environ['PATH'],
+                       ZJ_TEST_CMD=str(directory / 'zj.cmd'), ZJ_NO_UPDATE_CHECK='1')
+            with self.subTest(directory=directory):
+                result = subprocess.run(command, cwd=self.base, env=env, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(b'zellij', result.stdout)
+
+    def test_bare_zj_in_windows_powershell(self):
+        self.check_bare_zj('powershell.exe')
+
+    def test_bare_zj_in_powershell_core(self):
+        self.check_bare_zj('pwsh.exe')
+
+    def test_bare_zj_in_command_prompt(self):
+        self.check_bare_zj('cmd.exe')
+
     @unittest.skipUnless(os.name == 'nt', 'Native Windows PowerShell/cmd entry points')
     def test_native_windows_setup_and_both_wrappers(self):
         if not shutil.which('zellij'):
@@ -1220,7 +1253,7 @@ class RealBinaryTests(Workspace):
         env = dict(os.environ, ZJ_NO_UPDATE_CHECK='1')
         for args in [[str(self.bin / 'zj.cmd'), '--version'],
                      ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-                      '-File', str(self.bin / 'zj.ps1'), '--version']]:
+                      '-File', str(self.bin / 'zj-pwsh.ps1'), '--version']]:
             result = subprocess.run(args, env=env, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(b'zellij', result.stdout)
@@ -1228,8 +1261,8 @@ class RealBinaryTests(Workspace):
     @unittest.skipUnless(os.name == 'nt', 'Native Windows PowerShell argument transport')
     def test_powershell_literal_arguments_reach_helper(self):
         self.bin.mkdir()
-        wrapper = self.bin / 'zj.ps1'
-        shutil.copy2(ROOT / 'launcher/zj.ps1', wrapper)
+        wrapper = self.bin / 'zj-pwsh.ps1'
+        shutil.copy2(ROOT / 'launcher/zj-pwsh.ps1', wrapper)
         helper = self.bin / '.zellij-config'
         helper.mkdir()
         (helper / 'manage.py').write_text(
