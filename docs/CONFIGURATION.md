@@ -14,8 +14,8 @@ template. Files use **KDL v1**, not KDL v2. Inline blocks need semicolons:
 
 Follow the [installation guide](INSTALL.md) for your shell. The direct clone
 is ready to use. On Windows, use [`zj.cmd` if PowerShell blocks scripts](INSTALL.md#windows-powershell-says-scripts-are-disabled).
-Plain Zellij reads HTTPS aliases. The `zj` launcher adds verified fallback
-plugins and local preferences.
+Plain Zellij reads HTTPS aliases in a checkout and local plugin paths in a
+deployed copy. The `zj` launcher adds plugin verification and local preferences.
 
 The repository root contains `config.kdl`, `layouts/`, `themes/` and backup
 `plugins/`. `versions.json` selects the pinned artifacts; `plugins.sha256` and
@@ -42,9 +42,9 @@ after verifying its hash on every launch. A valid cached build needs no bundle
 reread or repeated startup notice; a missing or corrupt cache is rebuilt from
 the verified bundle without downloading.
 
-To update a direct clone, follow the [README](../README.md#update-an-existing-installation).
-Refresh separately installed helpers or deployed copies using the same
-[installation options](INSTALLATION_OPTIONS.md).
+Follow the [update steps for your installation](INSTALL.md#update-the-checkout),
+including any copied launchers or deployed configs. The
+[Zellij executable](INSTALL.md#update-or-revert-zellij) changes separately.
 
 For maintainers, the [upgrade guide](../VERSIONS.md) covers release checks,
 digest verification and installing the selected Zellij binary. The updater
@@ -281,8 +281,8 @@ host commands; WASM is not a reason to grant it indiscriminately.
 optional status style also requests `ReadApplicationState` to position its line
 using tab/pane geometry. It runs no host commands and needs no network or
 filesystem permission. Through
-`zj` and setup it always uses the verified local bundle; plain Zellij follows its
-immutable HTTPS artifact alias using the native downloader/cache.
+`zj` and setup it always uses the verified local bundle. In a direct checkout,
+plain Zellij follows its immutable HTTPS alias using the native downloader/cache.
 
 The bundled Monocle build corrects an older SDK's mouse-event payload mismatch;
 its file-search behavior and permissions remain explicit. If an old session
@@ -350,9 +350,10 @@ enabled. Unset the variable or set an empty value to disable it.
 
 ## Recovery and backups
 
-For a direct checkout, use Git history to review and revert tracked config changes.
-The optional setup installer provides the restore mode described in the
-[deployment guide](INSTALLATION_OPTIONS.md#deploy-a-separate-copy) for separately deployed copies.
+For a direct checkout, [roll back with Git](INSTALL.md#roll-back-a-checkout-update)
+or [put back the original folder](INSTALL.md#undo-a-direct-installation).
+For a separate deployment, [restore the latest snapshot](INSTALLATION_OPTIONS.md#restore-a-deployment).
+
 New snapshots contain `snapshot.json` metadata and the original `tree/` inside a
 private directory. Creation order comes from numeric metadata, independent of
 lexical filename ordering. Legacy `zellij.backup-YYYYMMDD-HHMMSS[-N]` snapshots

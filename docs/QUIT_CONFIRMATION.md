@@ -77,7 +77,7 @@ commands or custom bindings that invoke Quit directly.
 Create a fresh session after updating the configuration. Reattaching to an old
 session retains its startup bindings. Refresh separately installed launcher
 helpers and redeploy separate config copies as described in the
-[version and upgrade guide](../VERSIONS.md).
+[installation update guide](INSTALL.md#update-the-checkout).
 
 Zellij periodically saves floating plugins as part of a session layout. If it
 saves while the question is open, a resurrected session can reopen the dialog;
@@ -107,9 +107,9 @@ The inventory entry in [versions.json](../versions.json) has `source: "bundled"`
 an immutable artifact commit/path and a SHA-256. `zj` and setup always verify and
 use the bundled bytes without downloading this plugin or running an external
 command. Missing or corrupt bytes fail instead of silently selecting a different
-build. Plain Zellij uses the commit-pinned HTTPS alias and its native download
-cache; automatic checksum verification and bundled fallback are launcher
-features.
+build. Plain Zellij reads the commit-pinned HTTPS alias in a checkout or the
+local file path in a deployed copy. The launcher verifies the checksum at
+startup for both installations.
 
 `versions check` skips upstream release queries for this entry, and
 `versions update --all` leaves it and the bundled Monocle build unchanged while

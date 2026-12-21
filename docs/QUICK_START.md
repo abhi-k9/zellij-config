@@ -119,8 +119,10 @@ running.
 
 ## Save personal choices
 
-For example, adopt the richer status bar with its UTC clock. Run from the config
-checkout, then start a fresh session with an unused name:
+For example, adopt the richer status bar with its UTC clock. These commands
+assume a direct clone. For a separate deployment,
+[target the deployed folder](GENERALIZATION.md#save-choices-outside-shared-kdl)
+from your source checkout. Start a fresh session with an unused name.
 
 ```sh
 cd "$HOME/.config/zellij"

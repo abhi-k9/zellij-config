@@ -41,11 +41,10 @@ upstream baseline and complete local changes; [VERSIONS.md](../VERSIONS.md)
 records the selected artifact and hash. This is a repository build, not a newly
 published upstream release.
 
-Update the checkout, refresh any standalone installed helpers using your original
-`--bin-dir`, and start a **fresh session** through `zj` / `zj.cmd`. Existing
-sessions retain their old plugin locations. A separate deployed configuration
-also needs setup again. No broad cache deletion is needed: the compatible build
-has a different immutable artifact location.
+[Update the checkout and any installed copies](INSTALL.md#update-the-checkout),
+then start a **fresh session** through `zj` or `zj.cmd`. Existing sessions
+retain their old plugin locations. The compatible build has a different
+artifact location, so you can keep the cache.
 
 Until the compatible build is active, keyboard-only Monocle use avoids the reproduced
 mouse trigger: open it with `Ctrl+o`, then `m`, and keep the pointer outside the
@@ -66,7 +65,7 @@ The selected 0.46.1 release includes that fix. If `zj --version` still reports
 0.45.1, update the executable selected by PATH or `ZJ_ZELLIJ_BIN`. Updating
 the configuration alone only changes the recorded version. See the
 [release changelog](https://github.com/zellij-org/zellij/blob/v0.46.1/CHANGELOG.md)
-and the [binary installation guide](../VERSIONS.md).
+and the [executable update steps](INSTALL.md#update-or-revert-zellij).
 
 If replies still reach Fish on 0.46.1, record the Zellij, terminal and Fish
 versions and whether it occurs outside a nested session. The earlier Fish

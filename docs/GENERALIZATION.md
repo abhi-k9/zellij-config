@@ -14,6 +14,11 @@ Run from the checkout, using `python` instead of `python3` on Windows and
 `.\launcher\zj.cmd` for launcher examples. If bare `zj` selects a policy-blocked
 PowerShell script, use the [CMD workaround](INSTALL.md#windows-powershell-says-scripts-are-disabled).
 
+The examples use `--config-dir .` because the checkout itself is active.
+For a [separate deployment](INSTALLATION_OPTIONS.md#deploy-a-separate-copy),
+keep running the commands from the source checkout and replace `.` after
+`--config-dir` with the deployed folder’s path for both configuration and launch.
+
 ```sh
 python3 tools/manage.py configure --config-dir . --profile portable --dry-run
 python3 tools/manage.py configure --config-dir . --timezone Europe/Paris --layout zjstatus
