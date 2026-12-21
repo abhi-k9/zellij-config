@@ -7,18 +7,15 @@ From a new terminal outside Zellij, check **which launcher and executable
 you’re using**. A repository update can leave an older binary, copied launcher
 or running session in use.
 
-| Platform | Check paths | Check version |
-| --- | --- | --- |
-| Linux, WSL or macOS | `zj doctor` | `zj --version` |
-| Windows | `zj.cmd doctor` | `zj.cmd --version` |
-
-Use `zj.cmd` for the commands below on native Windows. In WSL, run the Linux
+Run `zj doctor` and `zj --version`. On Windows, `zj` should select `zj.cmd`.
+If PowerShell reports an unsigned script, use `zj.cmd doctor` and
+`Get-Command zj -All` to identify the conflict. In WSL, run the Linux
 commands inside the distribution.
 
 | Symptom | Where to start |
 | --- | --- |
 | Command missing, wrong executable or old launcher | [Compare command paths](MIGRATE.md#1-find-the-active-commands) |
-| PowerShell blocks scripts | [Use the CMD wrapper](INSTALL.md#windows-powershell-says-scripts-are-disabled) |
+| PowerShell blocks `zj.ps1` | [Update the launcher](INSTALL.md#windows-powershell-says-scripts-are-disabled) |
 | Zellij rejects `doctor` | [Check the launcher](#zellij-reports-an-unrecognized-doctor-subcommand) |
 | Edits have no effect | [Check the selected files and session](#settings-have-no-effect) |
 | Ctrl keys print numbers | [Windows terminal input](#ctrl-keys-print-keyboard-reports-in-a-windows-console) |

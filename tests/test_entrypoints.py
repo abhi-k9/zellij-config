@@ -27,7 +27,7 @@ class EntrypointTests(unittest.TestCase):
         self.root.mkdir()
         (self.root / 'launcher').mkdir()
         (self.root / 'tools').mkdir()
-        for name in ['setup.sh', 'setup.ps1', 'check.sh', 'launcher/zj', 'launcher/zj.cmd', 'launcher/zj.ps1']:
+        for name in ['setup.sh', 'setup.ps1', 'check.sh', 'launcher/zj', 'launcher/zj.cmd', 'launcher/zj-pwsh.ps1']:
             shutil.copy2(ROOT / name, self.root / name)
         self.helper = self.root / 'tools/manage.py'
         # Replace only the Python entry point. Its output lets us inspect the exact
@@ -116,7 +116,7 @@ class EntrypointTests(unittest.TestCase):
         self.assertEqual(self.arguments(self.run_entry(command)), ['launch', '--', *arguments])
         result = self.run_entry(command, env=dict(self.environment, ZJ_TEST_EXIT='37'))
         self.assertEqual(result.returncode, 37, result.stderr)
-        command = [*powershell, str(self.root / 'launcher/zj.ps1'), *arguments]
+        command = [*powershell, str(self.root / 'launcher/zj-pwsh.ps1'), *arguments]
         # Empty strings and quotes are exercised with a literal PowerShell call
         # below, preserving the values before native -File argument conversion.
         forwarded = self.arguments(self.run_entry(command))
@@ -151,7 +151,7 @@ class EntrypointTests(unittest.TestCase):
             b'"%ZJ_TEST_REAL_PYTHON%" %*\r\nexit /b %errorlevel%\r\n')
         environment = dict(self.environment, ZJ_PYTHON=str(interpreter), ZJ_TEST_REAL_PYTHON=sys.executable)
         command = ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File']
-        result = self.run_entry([*command, str(self.root / 'launcher/zj.ps1'), '--version'], env=environment)
+        result = self.run_entry([*command, str(self.root / 'launcher/zj-pwsh.ps1'), '--version'], env=environment)
         forwarded = self.arguments(result)
         self.assertEqual(forwarded[:2], ['launch', '--argv64'])
         self.assertEqual(json.loads(base64.b64decode(forwarded[2])), ['--version'])
@@ -165,7 +165,7 @@ class EntrypointTests(unittest.TestCase):
         def quoted(value):
             return "'" + value.replace("'", "''") + "'"
 
-        command = '& ' + quoted(str(self.root / 'launcher/zj.ps1')) + ' ' + ' '.join(map(quoted, expected))
+        command = '& ' + quoted(str(self.root / 'launcher/zj-pwsh.ps1')) + ' ' + ' '.join(map(quoted, expected))
         result = self.run_entry(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
                                  '-Command', command])
         forwarded = self.arguments(result)
@@ -176,7 +176,7 @@ class EntrypointTests(unittest.TestCase):
     def test_windows_missing_override_and_helper_fail_clearly(self):
         powershell = ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File']
         entries = [[str(self.root / 'launcher/zj.cmd')],
-                   [*powershell, str(self.root / 'launcher/zj.ps1')],
+                   [*powershell, str(self.root / 'launcher/zj-pwsh.ps1')],
                    [*powershell, str(self.root / 'setup.ps1')]]
         for entry in entries:
             result = self.run_entry(entry, env=dict(self.environment, ZJ_PYTHON=sys.executable + ' -u'))

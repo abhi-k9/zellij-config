@@ -6,8 +6,7 @@
 ## First launch
 
 [Install and verify the launcher](INSTALL.md#4-verify-and-start) first.
-Use `zj` on Linux, WSL and macOS. On native Windows, use `zj.cmd`
-in PowerShell or Command Prompt wherever you see `zj`.
+Use `zj` in all examples. PowerShell and Command Prompt run `zj.cmd` automatically.
 
 ## Work on a project
 
@@ -95,8 +94,8 @@ managed plugins. Applications in panes can use the network.
 | Shell | Start a session | Return to normal |
 | --- | --- | --- |
 | Bash, zsh or fish | `env ZJ_OFFLINE=1 zj -s offline-work -n default` | Applies to this launch only |
-| PowerShell | Run `$env:ZJ_OFFLINE = '1'` then `zj.cmd -s offline-work -n default` | After detaching, run `Remove-Item Env:ZJ_OFFLINE` |
-| Command Prompt | Run `set "ZJ_OFFLINE=1"` then `zj.cmd -s offline-work -n default` | After detaching, run `set "ZJ_OFFLINE="` |
+| PowerShell | Run `$env:ZJ_OFFLINE = '1'` then `zj -s offline-work -n default` | After detaching, run `Remove-Item Env:ZJ_OFFLINE` |
+| Command Prompt | Run `set "ZJ_OFFLINE=1"` then `zj -s offline-work -n default` | After detaching, run `set "ZJ_OFFLINE="` |
 
 Clear the variable in the same terminal. Any nonempty value enables offline
 mode, including `0` or `false`. To skip only notices, see [update checks](CONFIGURATION.md#update-notices).

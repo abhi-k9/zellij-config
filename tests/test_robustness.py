@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import redirect_stderr, redirect_stdout
 import copy
+import hashlib
 import io
 import os
 import subprocess
@@ -15,6 +16,57 @@ from zjconfig import check, cli, common, install, kdl, launcher, plugin_files, p
 
 
 class RobustnessTests(Workspace):
+    def legacy_powershell_copy(self):
+        self.bin.mkdir()
+        old = self.bin / 'zj.ps1'
+        content = b'# zellij-config launcher\n# Previous release\n'
+        old.write_bytes(content.replace(b'\n', b'\r\n'))
+        known = mock.patch.object(install, 'LEGACY_PS1_HASHES', {hashlib.sha256(content).hexdigest()})
+        known.start()
+        self.addCleanup(known.stop)
+        return old
+
+    def test_launcher_refresh_retires_only_shipped_powershell_copy(self):
+        old = self.legacy_powershell_copy()
+        for _ in range(2):
+            install.install_launcher(ROOT, self.bin)
+            self.assertFalse(old.exists())
+            for name in ('zj.cmd', 'zj-pwsh.ps1'):
+                self.assertEqual((self.bin / name).read_bytes(), (ROOT / 'launcher' / name).read_bytes())
+        for content in (b'# zellij-config launcher\n# local edit', b'personal script'):
+            old.write_bytes(content)
+            with redirect_stdout(io.StringIO()) as messages:
+                install.install_launcher(ROOT, self.bin)
+            self.assertEqual(old.read_bytes(), content)
+            self.assertIn('may shadow zj.cmd', messages.getvalue())
+
+    def test_launcher_refresh_preserves_powershell_copy_on_collision(self):
+        old = self.legacy_powershell_copy()
+        original = old.read_bytes()
+        for name in ('zj.cmd', 'zj-pwsh.ps1'):
+            collision = self.bin / name
+            collision.write_bytes(b'personal launcher')
+            install.install_launcher(ROOT, self.bin)
+            self.assertEqual(collision.read_bytes(), b'personal launcher')
+            self.assertEqual(old.read_bytes(), original)
+            collision.unlink()
+
+    def test_interrupted_powershell_migration_restores_old_launcher(self):
+        old = self.legacy_powershell_copy()
+        original = old.read_bytes()
+        replace = os.replace
+
+        def interrupt_after_rename(src, dest):
+            replace(src, dest)
+            if src == old:
+                raise KeyboardInterrupt
+
+        with mock.patch.object(os, 'replace', side_effect=interrupt_after_rename), self.assertRaises(KeyboardInterrupt):
+            install.install_launcher(ROOT, self.bin)
+        self.assertEqual(old.read_bytes(), original)
+        for name in (*install.LAUNCHERS, '.zellij-config'):
+            self.assertFalse((self.bin / name).exists())
+
     def test_launcher_install_preserves_binary_and_directory_collisions(self):
         self.bin.mkdir()
         # Include invalid UTF-8 to exercise wrapper ownership checks on an existing binary.
@@ -25,7 +77,7 @@ class RobustnessTests(Workspace):
         install.install_launcher(ROOT, self.bin)
         self.assertEqual((self.bin / 'zj').read_bytes(), original)
         self.assertEqual((self.bin / 'zj.cmd/keep').read_bytes(), b'keep')
-        self.assertEqual((self.bin / 'zj.ps1').read_bytes(), (ROOT / 'launcher/zj.ps1').read_bytes())
+        self.assertEqual((self.bin / 'zj-pwsh.ps1').read_bytes(), (ROOT / 'launcher/zj-pwsh.ps1').read_bytes())
         self.assertTrue((self.bin / '.zellij-config/manage.py').is_file())
 
     def test_interrupted_wrapper_update_rolls_back_helpers_and_wrappers(self):
@@ -48,7 +100,7 @@ class RobustnessTests(Workspace):
         self.assertEqual((helper / 'manage.py').read_bytes(), b'previous')
         self.assertEqual(wrapper.read_bytes(), b'# zellij-config launcher (previous)')
         self.assertFalse((self.bin / 'zj.cmd').exists())
-        self.assertFalse((self.bin / 'zj.ps1').exists())
+        self.assertFalse((self.bin / 'zj-pwsh.ps1').exists())
 
     def test_unrecorded_license_supplement_fails_the_check(self):
         root = self.clone()

@@ -17,21 +17,23 @@ Use your **package manager for Zellij** and **Git for the config and launcher**.
 | --- | --- |
 | `zellij` runs your sessions | [Install the package](docs/INSTALL.md#1-before-you-clone) with pacman, apt, Homebrew or WinGet. |
 | Config, layouts, themes and plugins | [Clone this repository](docs/INSTALL.md#3-clone-and-add-the-launcher-to-path) into the Zellij config folder. |
-| `zj` checks managed plugins and applies local preferences | Add the checkout’s `launcher/` to PATH. Use `zj.cmd` on Windows. Both require Python 3.10+. |
+| `zj` checks managed plugins and applies local preferences | Install Python 3.10+ and add the checkout’s `launcher/` to PATH. |
 
 That’s the whole installation. Skip `install-zellij` and the setup scripts.
 Already installed a copy by hand? [Migrate and remove old copies](docs/MIGRATE.md).
 
 ## Your first session
 
-After installation, open a terminal in your project folder. Pick an unused
-session name. If the install guide already started `project`, try the keys below.
+Open a terminal in your project folder. Use `zj` on every platform.
+On Windows, PowerShell and Command Prompt both run `zj.cmd`. No alias or
+execution policy change is needed. If `project` is already running, pick
+another name or attach to it.
 
-| Task | Linux, WSL or macOS | Windows |
-| --- | --- | --- |
-| Check the executable and config | `zj doctor` | `zj.cmd doctor` |
-| Start a workspace | `zj -s project -n default` | `zj.cmd -s project -n default` |
-| Return after detaching | `zj attach project` | `zj.cmd attach project` |
+| Task | Command |
+| --- | --- |
+| Check the executable and config | `zj doctor` |
+| Start a workspace | `zj -s project -n default` |
+| Return after detaching | `zj attach project` |
 
 In the `main` tab, press **Ctrl+p**, release, then **r** to split right.
 Use **Ctrl+t**, then **2** to switch to the `shell` tab.

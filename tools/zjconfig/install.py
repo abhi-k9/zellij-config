@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -204,6 +205,28 @@ def default_binary_directory() -> Path:
             if os.name == 'nt' else Path.home() / '.local/bin')
 
 
+LAUNCHERS = ('zj', 'zj.cmd', 'zj-pwsh.ps1')
+# All published launcher/zj.ps1 revisions. A header alone cannot distinguish
+# an unmodified copy from a user's edited PowerShell script.
+LEGACY_PS1_HASHES = {
+    '2d9b24d6564a20b57582afa10456fd86a741234714a5bb064855127c907013f5',
+    '2c012e1f0106e9f4a4eb5c2a9478f0ed94c007aabee70e72a5535eb62ab5b44a',
+    '0f7253e067e5a647a486081fcd50fb102008ff7de875c45998945e4e7833d717',
+    '41787fac656010e3877a7ac84e4ec31b2672915ef64e1ddc28e6f642340b6e9f',
+}
+
+
+def shipped_powershell_script(path: Path) -> bool:
+    """Recognize old copies even when Git converted line endings on Windows."""
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 16384:
+            return False
+        content = path.read_bytes().replace(b'\r\n', b'\n')
+    except OSError:
+        return False
+    return hashlib.sha256(content).hexdigest() in LEGACY_PS1_HASHES
+
+
 def install_launcher(root: Path, binary_dir: Path, *, published_dir: Path | None = None) -> None:
     """Copy wrappers and their helper package, preserving unrelated launchers.
 
@@ -229,7 +252,7 @@ def install_launcher(root: Path, binary_dir: Path, *, published_dir: Path | None
                                            ['manage.py', 'zjconfig/cli.py', 'versions.json']):
                 raise ConfigError(f'Unrelated file or directory at the launcher helper path: {helper}')
             wrappers = []
-            for name in ['zj', 'zj.cmd', 'zj.ps1']:
+            for name in LAUNCHERS:
                 destination = binary_dir / name
                 if destination.exists() or destination.is_symlink():
                     managed = False
@@ -247,16 +270,28 @@ def install_launcher(root: Path, binary_dir: Path, *, published_dir: Path | None
                     shutil.copy2(destination, stage / (name + '.previous'))
                 atomic_write(stage / name, (root / 'launcher' / name).read_bytes(), 0o755)
                 wrappers.append(destination)
+            legacy = binary_dir / 'zj.ps1'
+            retired = stage / 'zj.ps1'
             try:
                 if helper.exists():
                     os.replace(helper, old)
                 os.replace(new, helper)
                 for destination in wrappers:
                     os.replace(stage / destination.name, destination)
+                # PowerShell prefers zj.ps1 to zj.cmd. Retire it only once both
+                # the default and the explicit PowerShell launcher are in place.
+                if legacy.exists() or legacy.is_symlink():
+                    if (binary_dir / 'zj.cmd' in wrappers and binary_dir / 'zj-pwsh.ps1' in wrappers
+                            and shipped_powershell_script(legacy)):
+                        os.replace(legacy, retired)
+                    else:
+                        print(f'Kept {published_dir / legacy.name}. It may shadow zj.cmd in PowerShell.')
             except BaseException:
                 # A signal may arrive after a rename but before it returns.
                 # Missing staged files identify completed replacements.
                 try:
+                    if retired.exists():
+                        os.replace(retired, legacy)
                     for destination in reversed(wrappers):
                         if (stage / destination.name).exists():
                             continue

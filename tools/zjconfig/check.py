@@ -11,7 +11,7 @@ import tempfile
 from urllib.parse import unquote, urlsplit
 
 from .common import ConfigError, load_versions, plugin_url, sha256, zellij_executable
-from .install import validate
+from .install import LAUNCHERS, validate
 from .kdl import parse, plugin_locations
 from .plugin_files import distribution_notices
 from .versions import checksums, documentation
@@ -22,7 +22,7 @@ REQUIRED = [
     'docs/INSTALL.md', 'docs/INSTALLATION_OPTIONS.md', 'docs/MIGRATE.md', 'docs/CONTRIBUTING.md',
     'themes/example-custom.kdl.example', 'versions.json', 'plugins.sha256',
     'setup.sh', 'setup.ps1', 'check.sh', 'tools/manage.py',
-    'launcher/zj', 'launcher/zj.cmd', 'launcher/zj.ps1',
+    *['launcher/' + name for name in LAUNCHERS],
     'hooks/pre-commit', '.github/workflows/check.yml', 'THIRD_PARTY_NOTICES.md',
     'ci-tools.json', 'tools/lint_workflow.py', 'requirements-dev.txt',
     'tools/smoke_plugin_compatibility.py', 'plugin-sources/build_plugin.py',

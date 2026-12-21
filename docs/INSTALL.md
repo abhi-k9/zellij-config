@@ -92,17 +92,22 @@ set "PATH=%APPDATA%\Zellij\config\launcher;%PATH%"
 
 ## 4. Verify and start
 
+On Windows, typing `zj` runs the `zj.cmd` batch file through `cmd.exe`.
+You can stay in PowerShell. No alias or execution policy change is needed.
+Check with `Get-Command zj` in PowerShell. Expect `Application` and a path
+ending in `launcher\zj.cmd`.
+
 Run the first two commands below. Check that **Zellij executable** points to
 the package-managed binary and **Source config** points to `config.kdl` inside
 the clone. Then change to your project directory and start a new session.
 Use a different name if `project` already exists.
 
-| Action | Bash, zsh or fish | PowerShell or Command Prompt |
-| --- | --- | --- |
-| Check paths | `zj doctor` | `zj.cmd doctor` |
-| Check the selected version | `zj --version` | `zj.cmd --version` |
-| Start a new session | `zj -s project -n default` | `zj.cmd -s project -n default` |
-| Return after detaching | `zj attach project` | `zj.cmd attach project` |
+| Action | Command in any supported shell |
+| --- | --- |
+| Check paths | `zj doctor` |
+| Check the selected version | `zj --version` |
+| Start a new session | `zj -s project -n default` |
+| Return after detaching | `zj attach project` |
 
 If Zellij shows release notes, press **Esc** to dismiss them. Look for
 two tabs, `main` and `shell`. Press **Ctrl+o**, release, then **d** to
@@ -120,19 +125,26 @@ Save the launcher PATH change from step 3.
 - **Windows** — In **Environment Variables → User variables → Path**, add
   `%APPDATA%\Zellij\config\launcher` ahead of any copied launcher.
 
-Reopen your terminal and run `zj doctor` (Windows `zj.cmd doctor`) again.
+Reopen your terminal and run `zj doctor` again.
 If the paths look wrong or Zellij reports an unrecognized `doctor` subcommand,
 [check for older copies and overrides](MIGRATE.md#1-find-the-active-commands).
 
 ### Windows PowerShell says scripts are disabled
 
-Use **`zj.cmd`** explicitly. This runs the same helper as `zj.ps1` without
-changing execution policy. For a temporary shortcut in PowerShell, run
-`Set-Alias -Name zj -Value zj.cmd`.
+If the error names `zj.ps1`, PowerShell found an older script. Use
+`zj.cmd doctor` for now. Run `Get-Command zj -All` to find the script.
+
+- **Git checkout** — [Update the checkout](#update-the-checkout). Git
+  renames the old script to `zj-pwsh.ps1`.
+- **Copied launcher** — [Refresh the helpers](INSTALLATION_OPTIONS.md#standalone-launcher-helpers)
+  in the same bin directory. Setup keeps modified or unrelated scripts.
+
+Open a new PowerShell window and check `Get-Command zj` again. If an old
+copy still comes first, [check PATH](MIGRATE.md#4-make-the-checkout-launcher-the-default).
 
 ## Update the checkout
 
-Use `zj doctor` (`zj.cmd doctor` on Windows) to find **Source config**.
+Use `zj doctor` to find **Source config**.
 
 - **Direct clone** — The folder contains `.git` and `tools/manage.py`. Go
   there using the `cd` or `Set-Location` line in [step 3](#3-clone-and-add-the-launcher-to-path)
@@ -162,8 +174,8 @@ git pull --ff-only
 | Separate deployment | [Rerun setup](INSTALLATION_OPTIONS.md#deploy-a-separate-copy) with the original target and options. |
 
 Check [the executable separately](#update-or-revert-zellij). Run `zj doctor`
-and start a **fresh** session, e.g. `zj -s update-test -n default` (Windows
-`zj.cmd`). Reattaching keeps the running session’s startup settings. Update
+and start a **fresh** session, e.g. `zj -s update-test -n default`.
+Reattaching keeps the running session’s startup settings. Update
 notices only report differences. The `versions update` commands in
 [VERSIONS.md](../VERSIONS.md) edit the repository’s pins for maintainers.
 
@@ -194,7 +206,7 @@ For a rollback, use the same manager’s supported recovery process if the
 previous version is available. To test a specific release independently,
 use [an isolated pinned executable](INSTALLATION_OPTIONS.md#use-a-pinned-zellij-executable).
 
-Verify the result with `zj --version` or `zj.cmd --version`.
+Verify the result with `zj --version`.
 
 ## Undo a direct installation
 

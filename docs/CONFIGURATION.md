@@ -10,7 +10,7 @@ selects files, verifies plugins and prepares a session.
 
 ## Config directory selection
 
-Run **`zj doctor`** (Windows **`zj.cmd doctor`**) to see the executable,
+Run **`zj doctor`** to see the executable,
 source config, layout directories and plugin cache. It starts no session and
 downloads nothing. To inspect a specific checkout, run the command from its root.
 
@@ -138,7 +138,7 @@ used by running and recoverable sessions.
 ## Update notices
 
 For a live comparison of eligible GitHub plugin release tags, run
-`zj --check-updates` or `zj.cmd --check-updates`. To check a different file,
+`zj --check-updates`. To check a different file,
 append its path, for example `zj --check-updates ./config.kdl`. The Unix
 wrapper `./check.sh --updates ./config.kdl` uses the same check.
 

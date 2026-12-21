@@ -76,7 +76,7 @@ must be separate. Neither can contain the other.
 Choose **one** install row. To use a custom target, append
 `--config-dir "../zellij-live"` to both preview and install. This puts
 `zellij-live` next to the checkout. Use its absolute path with
-`zj --config-dir` or `zj.cmd --config-dir` when launching from elsewhere.
+`zj --config-dir` when launching from elsewhere.
 
 Setup verifies plugins, writes local plugin paths and checks the staged
 config and layouts with Zellij. It replaces shipped files, preserves
@@ -119,7 +119,7 @@ if validation fails or setup was interrupted.
 ## Standalone launcher helpers
 
 Run setup with `--launcher-only` from the [source checkout](#start-from-a-separate-checkout)
-to copy `zj`, `zj.cmd` and `zj.ps1` and create the adjacent `.zellij-config/`
+to copy `zj`, `zj.cmd` and `zj-pwsh.ps1` and create the adjacent `.zellij-config/`
 helper directory. Only Python 3.10+ is required to copy them. Running sessions
 still requires Zellij. The copies use [normal config selection](CONFIGURATION.md#config-directory-selection)
 and leave your config untouched.
@@ -132,6 +132,10 @@ and leave your config untouched.
 Append `--dry-run` to preview or `--bin-dir "../zj-bin"` to choose a sibling directory.
 Setup reports and skips unrelated files at wrapper names. If a name is taken,
 choose another bin directory. [Add that directory to PATH](#use-the-copied-launcher).
+
+A refresh removes a previous `zj.ps1` only if it matches a shipped version
+and both Windows launchers install successfully. If setup keeps a custom
+script, use `zj.cmd` explicitly or put a clean bin directory first on PATH.
 
 [Update](INSTALL.md#update-the-checkout) or [roll back](INSTALL.md#roll-back-a-checkout-update)
 the checkout, then repeat `--launcher-only` with the same bin directory.
@@ -153,9 +157,14 @@ directory if you passed `--bin-dir`.
 
 For [future terminals](INSTALL.md#keep-the-commands-available-in-new-terminals),
 save this bin directory in place of the checkout’s `launcher/` entry.
-Run `zj doctor` or `zj.cmd doctor` to check the config and executable.
+Run `zj doctor` to check the config and executable.
 
 ## PowerShell script equivalents
+
+Use `zj` for everyday commands, including `zj --check-updates`. On Windows
+it runs `zj.cmd` with the usual Command Prompt quoting rules. If your existing
+policy permits scripts, the optional `zj-pwsh.ps1` preserves empty strings
+and embedded quotes. It also accepts the older `-CheckUpdates` switch.
 
 If scripts are allowed, `.\setup.ps1` calls the same installer as
 `py -3 tools/manage.py install`. Its switches are `-DryRun`, `-Offline`,
@@ -181,7 +190,7 @@ and ARM64, and native Windows on x86-64.
 | PowerShell | `py -3 tools/manage.py install-zellij --bin-dir "$env:LOCALAPPDATA\Programs\Zellij-test\bin"` | `$env:ZJ_ZELLIJ_BIN = "$env:LOCALAPPDATA\Programs\Zellij-test\bin\zellij.exe"` |
 | Command Prompt | `py -3 tools/manage.py install-zellij --bin-dir "%LOCALAPPDATA%\Programs\Zellij-test\bin"` | `set "ZJ_ZELLIJ_BIN=%LOCALAPPDATA%\Programs\Zellij-test\bin\zellij.exe"` |
 
-Run `zj doctor` or `zj.cmd doctor` to verify. The override applies to the
+Run `zj doctor` to verify. The override applies to the
 launcher, setup and validation. Plain `zellij` still uses PATH. Close the
 terminal to end the override. To update this binary, save a copy, then
 repeat the download from the updated checkout. To revert, restore the copy
