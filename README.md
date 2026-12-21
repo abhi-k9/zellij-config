@@ -7,18 +7,27 @@ You can detach, close your terminal and return to the same running programs late
 
 ## Install and start
 
-You’ll need Git, Python 3.10 or newer, and Zellij. If you already have a
-Zellij configuration, back it up before cloning. Start with the
-[prerequisite checks](docs/INSTALL.md#before-you-clone), then choose your shell.
+**[Install on Linux, WSL, macOS or Windows](docs/INSTALL.md)** ·
+[Update](docs/INSTALL.md#update-the-checkout) ·
+[Roll back](docs/INSTALL.md#roll-back-a-checkout-update)
 
-| System | Installation instructions |
+Start with Git and Python 3.10+. Clone this repo into the Zellij config
+folder, add its `launcher/` folder to PATH and install Zellij if needed.
+Run **`zj`** on Linux, WSL or macOS, or **`zj.cmd`** in Windows PowerShell
+or Command Prompt. Skip the setup scripts for this installation.
+
+| What you need | Where it comes from |
 | --- | --- |
-| Windows | [PowerShell](docs/INSTALL.md#windows-powershell) · [Command Prompt (CMD)](docs/INSTALL.md#windows-command-prompt) |
-| macOS | [zsh](docs/INSTALL.md#macos-with-zsh) · [fish](docs/INSTALL.md#linux-with-fish) |
-| Linux or WSL | [Bash](docs/INSTALL.md#linux-with-bash) · [fish](docs/INSTALL.md#linux-with-fish) |
+| **Zellij** runs your terminal sessions. | Keep your working `zellij` executable or [install the version selected by this repo](docs/INSTALL.md#3-install-zellij-if-needed). |
+| **The config** defines keys, layouts, themes and plugins. | The clone itself is the config. Keep `config.kdl` and its companion files together. |
+| **The launcher** starts Zellij with verified plugins and your local preferences. | `zj`, `zj.cmd` and `zj.ps1` all run the same Python 3.10+ helper included in the clone. |
 
-On Windows, use `zj.cmd` wherever this guide shows `zj`. It works in both CMD
-and PowerShell, including when PowerShell blocks `zj.ps1`.
+You can also run plain `zellij`. In a direct clone it reads the KDL files,
+uses its own plugin downloader and ignores the launcher's local JSON preferences.
+
+Already have a config you want to keep? [Try this one alongside it](docs/INSTALLATION_OPTIONS.md#start-from-a-separate-checkout).
+Use setup only to [deploy a separate copy](docs/INSTALLATION_OPTIONS.md#deploy-a-separate-copy)
+or [copy just the launcher](docs/INSTALLATION_OPTIONS.md#standalone-launcher-helpers).
 
 ## Your first session
 
@@ -51,10 +60,11 @@ before disconnecting. Any nonempty value enables offline mode, including
 
 ## Update an existing installation
 
-From your config checkout, run `git status` to review local edits, then
-`git pull --ff-only`. Start a fresh session to use the new files. If you
-installed a separate copy, [rerun setup](docs/INSTALLATION_OPTIONS.md#deploy-a-separate-copy).
-The Zellij executable has its own [upgrade steps](VERSIONS.md).
+[Updating the checkout](docs/INSTALL.md#update-the-checkout) updates the config,
+plugins and included launcher together. If you used setup, refresh the copied
+files too. You can [restore a deployment](docs/INSTALLATION_OPTIONS.md#restore-a-deployment),
+[undo a direct installation](docs/INSTALL.md#undo-a-direct-installation) or
+[change the Zellij executable](docs/INSTALL.md#update-or-revert-zellij) independently.
 
 ## Customize and troubleshoot
 
@@ -64,7 +74,7 @@ The Zellij executable has its own [upgrade steps](VERSIONS.md).
 | Change the layout, clock or quit prompt | [Personal preferences](docs/GENERALIZATION.md#save-choices-outside-shared-kdl) · [Quit confirmation](docs/QUIT_CONFIRMATION.md) |
 | Find out which config is active | Run `zj doctor` (Windows: `zj.cmd doctor`). See [config directory selection](docs/CONFIGURATION.md#config-directory-selection). |
 | Fix a terminal or plugin problem | [Troubleshooting](docs/TROUBLESHOOTING.md) · [PowerShell script error](docs/INSTALL.md#windows-powershell-says-scripts-are-disabled) |
-| Use a separate config directory or update versions | [Installation options](docs/INSTALLATION_OPTIONS.md) · [Versions and upgrades](VERSIONS.md) |
+| Choose another install method or check versions | [Installation options](docs/INSTALLATION_OPTIONS.md) · [Version pins](VERSIONS.md) |
 
 For keybindings, plugins, backups and contributor checks, see the
 [configuration reference](docs/CONFIGURATION.md). Plugin credits and licenses
