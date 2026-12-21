@@ -13,6 +13,12 @@ Use `zj.cmd --version` on native Windows; the Fish command applies only where yo
 use Fish. Record the terminal application and its version too. The manifest
 does not replace an installed executable or override `ZJ_ZELLIJ_BIN`.
 
+## Zellij reports an unrecognized doctor subcommand
+
+The launcher handles `doctor` before starting Zellij. An old copy on PATH
+can forward it to Zellij instead. [Compare both launchers](MIGRATE.md#1-find-the-active-commands)
+and check for a manual binary that takes precedence over the system package.
+
 ## Monocle payload error
 
 The published Monocle `v0.100.2` WASM was built with `zellij-tile` 0.41.2.
@@ -127,7 +133,7 @@ results. It also grants Multitask permission in the disposable session and check
 the output of a two-step task. Separate sessions exercise first-use permission,
 `n`, `Esc` and affirmative quit with the popup over the compact bar and the
 one-line prompt over a live zjstatus bar. The test also cancels Zellij's native
-dialog. CI runs these tests separately from parser and checksum checks.
+dialog. CI runs these tests in the Linux Python 3.14 regression job.
 
 Check Windows input, clipboard access, nested sessions and terminal-specific
 timing on the affected machine. Use the

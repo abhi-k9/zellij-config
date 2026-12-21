@@ -26,8 +26,49 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
 
 jobs:
+  changes:
+    name: Check repository and select tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.changes.outputs.scope || 'full' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 tools/manage.py check --static
+      - id: changes
+        name: Classify the complete change
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch')
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          # Compare the whole feature branch, including its first push. For PRs
+          # compare the tested merge with its base, and for main use the push range.
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]]; then
+            BASE=$(git merge-base "origin/$DEFAULT_BRANCH" HEAD) || exit 0
+          fi
+          # Missing history, an empty diff or an unknown path keeps the full suite.
+          git merge-base --is-ancestor "$BASE" HEAD 2>/dev/null || exit 0
+          git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/paths" || exit 0
+          test -s "$RUNNER_TEMP/paths" || exit 0
+          scope=docs
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              README.md|docs/*.md|cheatsheets/*.html) ;;
+              config.kdl|layouts/*|themes/*|launcher/*|setup.sh|setup.ps1|check.sh|hooks/*|tests/*|tools/*)
+                scope=runtime ;;
+              *) exit 0 ;;
+            esac
+          done < "$RUNNER_TEMP/paths"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+
   regression:
     # Native parser and helper regressions; these do not drive a graphical terminal.
+    needs: changes
+    if: needs.changes.outputs.scope != 'docs'
     name: ${{ matrix.os }} / Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -53,6 +94,9 @@ jobs:
           python tools/manage.py check
       - name: Direct-clone, fallback and deployment regressions
         run: python -m unittest discover -s tests -v
+      - name: Exercise bundled plugins in a real terminal
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        run: python tools/smoke_plugin_compatibility.py
 
   lint:
     runs-on: ubuntu-latest
@@ -90,27 +134,23 @@ jobs:
           done
 
   plugin-build:
-    name: Reproduce bundled plugins
+    name: Reproduce ${{ matrix.plugin }}
+    needs: changes
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [confirm-quit, monocle]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install the pinned WASM build toolchain
         run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-wasip1
-      # build.py checks the bytes that users receive. The PTY test below exercises
-      # those bundles on the pinned host, whose version can differ from the plugin SDK.
       - name: Rebuild locked source and compare bundled bytes
-        run: |
-          python3 plugin-sources/confirm-quit/build.py --check
-          python3 plugin-sources/monocle/build.py --check
-      - name: Install pinned Zellij for the plugin compatibility smoke check
-        run: |
-          python3 tools/manage.py install-zellij --bin-dir "$RUNNER_TEMP/plugin-smoke-bin"
-          echo "$RUNNER_TEMP/plugin-smoke-bin" >> "$GITHUB_PATH"
-      - name: Exercise Monocle search and mouse events, Multitask and quit dialogs
-        run: python3 tools/smoke_plugin_compatibility.py
+        run: python3 plugin-sources/${{ matrix.plugin }}/build.py --check
 
   network-smoke:
     # Opt-in live metadata/download checks; ordinary regressions use local fixtures.

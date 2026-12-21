@@ -75,6 +75,24 @@ example `python3 -m unittest discover -s tests -p "test_preferences.py" -v`.
 For the lint commands and native CI matrix, see
 [validation and debugging](CONFIGURATION.md#validation-and-debugging).
 
+## Which checks run on GitHub
+
+Every run checks the repository inventory, hashes, generated references,
+links and syntax with `check --static`, alongside the lint job.
+
+| Changes | Additional checks |
+| --- | --- |
+| Only `README.md`, `docs/*.md` or `cheatsheets/*.html` | None |
+| Config, layouts, themes, launchers, setup, hooks, tools or tests | Real Zellij and regression tests on Linux, macOS and Windows with Python 3.10 and 3.14, including the terminal smoke test on Linux 3.14 |
+| Other paths, including plugin sources, artifacts, version pins and CI | All of the above plus independent, parallel rebuilds of both bundled plugins |
+
+The [workflow](../.github/workflows/check.yml) checks the whole feature branch
+against its common ancestor with the default branch. For a pull request it
+compares the tested merge with the base. For the default branch it checks
+the whole push. Renames count on both paths. An unknown or empty comparison,
+a tag or **Run workflow** selects all checks. The live network test still
+requires the manual `network_smoke` option.
+
 ## Release checklist
 
 - [ ] Review `git ls-files` and `git diff --check`. Exclude local settings,

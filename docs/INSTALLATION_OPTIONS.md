@@ -1,6 +1,7 @@
 # Installation options
 
-For the usual setup, [clone directly into the config folder](INSTALL.md).
+For most users, [install Zellij with a package manager and use the Git checkout](INSTALL.md).
+To retire old manual copies, follow the [migration and cleanup guide](MIGRATE.md).
 The options below are independent. Pick the one that matches your goal.
 
 | I want to… | Use | What changes |
@@ -8,6 +9,7 @@ The options below are independent. Pick the one that matches your goal.
 | Keep my current config and try this one | [Custom directory](#custom-config-directory) | Only the new checkout and launcher state |
 | Keep a source checkout and install a validated copy elsewhere | [Deploy a separate copy](#deploy-a-separate-copy) | Target config and, by default, copied launchers |
 | Put `zj` on PATH without changing my config | [Standalone launcher](#standalone-launcher-helpers) | Wrappers and their Python helpers only |
+| Test the exact Zellij version used by CI | [Pinned executable](#use-a-pinned-zellij-executable) | A binary in a separate directory and a temporary override |
 
 ## Start from a separate checkout
 
@@ -21,7 +23,7 @@ cd zellij-config
 ```
 
 Run the examples from this folder. To launch, deploy or restore, you also need
-[Zellij](INSTALL.md#3-install-zellij-if-needed). On Windows, substitute `python`
+[Zellij](INSTALL.md#1-before-you-clone). On Windows, substitute `python`
 for `py -3` if needed. Use the full checkout for management commands, even
 after installing copies.
 
@@ -162,3 +164,26 @@ If scripts are allowed, `.\setup.ps1` calls the same installer as
 For example, use `.\setup.ps1 -LauncherOnly -DryRun` to preview a helper copy.
 The Python commands above and [`zj.cmd`](INSTALL.md#windows-powershell-says-scripts-are-disabled)
 work with scripts disabled.
+
+## Use a pinned Zellij executable
+
+Prefer [the platform package](INSTALL.md#1-before-you-clone). If unavailable,
+see [upstream options](https://zellij.dev/documentation/installation).
+For the exact release in [`versions.json`](../versions.json), run the matching
+commands from the checkout. The downloader verifies SHA-256 and **replaces**
+any existing `zellij` or `zellij.exe` in the selected directory. Use a new
+private directory outside PATH. Downloads cover Linux and macOS on x86-64
+and ARM64, and native Windows on x86-64.
+
+| Shell | Download | Select for this terminal |
+| --- | --- | --- |
+| Bash or zsh | `python3 tools/manage.py install-zellij --bin-dir "$HOME/.local/opt/zellij-test/bin"` | `export ZJ_ZELLIJ_BIN="$HOME/.local/opt/zellij-test/bin/zellij"` |
+| fish | Same download as Bash | `set -gx ZJ_ZELLIJ_BIN "$HOME/.local/opt/zellij-test/bin/zellij"` |
+| PowerShell | `py -3 tools/manage.py install-zellij --bin-dir "$env:LOCALAPPDATA\Programs\Zellij-test\bin"` | `$env:ZJ_ZELLIJ_BIN = "$env:LOCALAPPDATA\Programs\Zellij-test\bin\zellij.exe"` |
+| Command Prompt | `py -3 tools/manage.py install-zellij --bin-dir "%LOCALAPPDATA%\Programs\Zellij-test\bin"` | `set "ZJ_ZELLIJ_BIN=%LOCALAPPDATA%\Programs\Zellij-test\bin\zellij.exe"` |
+
+Run `zj doctor` or `zj.cmd doctor` to verify. The override applies to the
+launcher, setup and validation. Plain `zellij` still uses PATH. Close the
+terminal to end the override. To update this binary, save a copy, then
+repeat the download from the updated checkout. To revert, restore the copy
+or download from the [previous revision](INSTALL.md#roll-back-a-checkout-update).
