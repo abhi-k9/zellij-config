@@ -277,7 +277,7 @@ datetime_timezone "UTC"</pre></td></tr>
 cat first-step &gt; second-step</pre></td></tr>
     <tr class="divider"><td colspan="2">3 · Run from a shell pane in the same session</td></tr>
     <tr><td colspan="2"><pre>zellij pipe --name multitask_run -- multitask_run</pre></td></tr>
-    <tr><td colspan="2">Saving alone does not start the tasks. The <a href="https://github.com/leakec/multitask/blob/v0.46.0/src/main.rs">pinned plugin</a> reads the file on the run message. Sending it again can interrupt current tasks. Check that <code>second-step</code> contains <code>passed</code>.</td></tr>
+    <tr><td colspan="2">Saving alone does not start the tasks. The <a href="https://github.com/leakec/multitask/blob/v0.46.0/src/main.rs">pinned plugin</a> reads the file on the run message. Sending it again can interrupt current tasks. <a href="verification-checklist.html#item-9">Check the result</a> with <code>cat second-step</code>. Expect <code>passed</code>.</td></tr>
     <tr><td>Options</td><td><code>shell</code> selects the interpreter. <code>ccwd</code> sets the command directory. The configuration list uses commas as separators.</td></tr>
   </table>
 </div>

@@ -15,8 +15,18 @@ run the same commands from the source checkout and replace `.` after
 `--config-dir` with the deployed directory. Check `zj doctor` first if
 you use [custom config selectors](CONFIGURATION.md#config-directory-selection).
 
-For example, preview the richer status bar with a UTC clock, save the same
-settings, then try them in a **new** session. Use an unused session name.
+Try the richer status bar with a UTC clock. If you already have a
+`.zellij-config-local.json`, save a copy first so you can put your exact
+settings back. Use an unused session name and run **one line at a time**.
+
+- [ ] **Preview.** Look for `Would write` and the intended settings path.
+  The preview includes `"layout": "zjstatus"` and `"timezone": "UTC"`.
+  If the folder is wrong, correct `--config-dir` before saving.
+- [ ] **Save.** Look for `Saved` with the same path. Git ignores this file.
+  Your tracked `config.kdl` and layouts should be unchanged.
+- [ ] **Launch.** Look for a date and time on the right of the new bar.
+  Compare the time with UTC. If a permission request appears, review it
+  before deciding whether to allow it.
 
 **Linux, WSL or macOS**
 
@@ -34,13 +44,13 @@ py -3 tools/manage.py configure --config-dir . --layout zjstatus --timezone UTC
 .\launcher\zj.cmd --config-dir . -s status-demo
 ```
 
-Use `python` if `py -3` is unavailable. The bar requests permission to run
-commands even with Git disabled. [Review the permissions](CONFIGURATION.md#plugins-and-permissions)
-before accepting. Choose `default` to keep the built-in compact bar.
+Use `python` if `py -3` is unavailable. The bar [requests permission to run
+commands](CONFIGURATION.md#plugins-and-permissions) even with Git disabled.
+Choose `default` to keep the built-in compact bar. If only the old bar
+appears, [check which files the launcher uses](TROUBLESHOOTING.md#settings-have-no-effect).
 
-`configure` writes `.zellij-config-local.json` beside `config.kdl`. Git ignores
-it. Reattaching leaves the running session’s settings intact. A deployment
-preserves the target’s own preferences and ignores those in the source checkout.
+A deployment preserves the target’s own preferences and ignores those in
+the source checkout. Reattaching keeps the running session’s settings.
 
 ## Preference options
 
@@ -117,10 +127,17 @@ unchanged. Press **Ctrl+p**, then **z** to toggle frames for the session.
 
 ## Reset local preferences
 
-Back up the JSON first if you want to keep your choices. Preview the removal
-with `python3 tools/manage.py configure --config-dir . --reset --dry-run`.
-To remove it, run the same command without `--dry-run`. On Windows use
-`py -3`. Start a fresh session to use your source KDL settings again.
+To undo only the demo, restore your saved JSON if you had one. To remove
+**all** local choices, back up the file first. On Windows use `py -3` for
+`python3`. Use the same config directory you chose when saving.
+
+- [ ] Run `python3 tools/manage.py configure --config-dir . --reset --dry-run`.
+  `Would remove` should name the intended `.zellij-config-local.json`.
+- [ ] Repeat without `--dry-run`. Expect `Removed local preferences`.
+  The JSON file should be gone and `config.kdl` should still be present.
+- [ ] Start a fresh `zj` session without `-n`. With the shipped KDL you should
+  see the default tabs and compact bar again.
+
 If a write fails, [check the target lock and parent directory](CONFIGURATION.md#deployment-snapshots-and-locks).
 
 ## Executables and paths

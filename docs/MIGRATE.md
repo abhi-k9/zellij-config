@@ -28,18 +28,20 @@ may have passed the command to Zellij. Bypass PATH to check the Git copy.
 | PowerShell | `& "$env:APPDATA\Zellij\config\launcher\zj.cmd" doctor` |
 | Command Prompt | `"%APPDATA%\Zellij\config\launcher\zj.cmd" doctor` |
 
-If only the direct command works, switch launchers. Reinstalling Zellij
-won’t fix that conflict. If the direct command is missing, check step 2.
+- [ ] Record the first `zellij` and `zj` matches, any override and the
+  **Source config** path. If only the direct command works, switch
+  launchers. If the checkout is missing, set it up in step 2.
 
 ## 2. Confirm the replacements first
 
-- **Executable** — [Check or install the package](INSTALL.md#1-before-you-clone).
+- [ ] **Executable** — [Check or install the package](INSTALL.md#1-before-you-clone).
   Confirm it works even if the old binary comes first on PATH. On Arch,
   `pacman -Qo /usr/bin/zellij` checks ownership and `/usr/bin/zellij --version`
   runs the package. On macOS, use `brew list zellij` to locate the binary.
   On Debian or Ubuntu, check `dpkg-query -S /usr/bin/zellij`. On Windows,
-  compare the WinGet listing with `where.exe zellij`.
-- **Config and launcher** — If the config folder already contains this
+  compare the WinGet listing with `where.exe zellij`. Matching versions
+  alone cannot tell you who installed a file. Leave it in place if unsure.
+- [ ] **Config and launcher** — If the config folder already contains this
   repository’s `.git` and `tools/manage.py`, [update the checkout](INSTALL.md#update-the-checkout).
   Keep your local changes. If the folder is missing, [clone the repo](INSTALL.md#3-clone-and-add-the-launcher-to-path).
   If it’s a separate deployment with
@@ -47,6 +49,8 @@ won’t fix that conflict. If the direct command is missing, check step 2.
   before cloning into its place. Copy back your own `.zellij-config-local.json`
   and review custom layouts separately. Keep the new checkout’s `config.kdl`
   and plugin files together. Deployed KDL can contain absolute paths.
+  Run the [direct command](#1-find-the-active-commands) again. **Source
+  config** should now point to the new checkout’s `config.kdl`.
 
 ## 3. Move confirmed manual copies aside
 
@@ -90,6 +94,10 @@ ren "%LOCALAPPDATA%\Programs\zellij-config\bin\zj-pwsh.ps1" zj-pwsh.ps1.manual-b
 ren "%LOCALAPPDATA%\Programs\zellij-config\bin\zj.ps1" zj.ps1.manual-backup
 ```
 
+- [ ] Check the old bin folder. Each file you moved should have its new
+  backup name. The package, checkout and any unrelated files should still
+  be in place. Keep the backups until the replacement works.
+
 ## 4. Make the checkout launcher the default
 
 Keep shared directories such as `~/.local/bin` on PATH. Remove entries
@@ -112,21 +120,18 @@ shows an obsolete universal override, use `set --erase --universal ZJ_ZELLIJ_BIN
 
 ## 5. Verify in a new terminal
 
-Repeat [the path checks](#1-find-the-active-commands). Confirm the first
-`zellij` is the package and the first `zj` or `zj.cmd` is in the checkout’s
-`launcher/`. Then check the actual launch from outside the checkout.
+Open a new terminal outside Zellij and the checkout. Complete these checks
+before removing any files.
 
-In PowerShell, `Get-Command zj` should show `zj.cmd` as an application.
-Use the same commands in all supported shells.
+- [ ] Repeat the [path checks](#1-find-the-active-commands). The package
+  supplies `zellij` and the checkout’s `launcher/` supplies `zj`. In PowerShell,
+  `Get-Command zj` shows `zj.cmd` as an application.
+- [ ] Run `zj doctor`. **Zellij executable** matches the package from step 2.
+  **Source config** and **Layout source directory** point to the checkout’s
+  `config.kdl` and `layouts/`. `zj --version` matches `zellij --version`.
+- [ ] Run `zj -s migration-test -n default` with an unused name. Look for
+  `main` and `shell`. Press **Ctrl+o**, then **d** to return to the prompt.
 
-```sh
-zj doctor
-zj --version
-zj -s migration-test -n default
-```
-
-Check **Zellij executable**, **Source config** and **Layout source directory**.
-Use an unused session name and look for the `main` and `shell` tabs.
 If anything is wrong, undo the PATH and override changes and rename the
 backups to their original names, checking for collisions first. If you
 replaced a deployed config, [restore the old folder](INSTALL.md#undo-a-direct-installation).
@@ -141,10 +146,13 @@ while keeping the packaged Zellij and Git checkout.
 - [Windows](#uninstall-on-windows)
 - [Verify after cleanup](#verify-after-cleanup)
 
-**Before deleting anything**, [verify the replacements](#5-verify-in-a-new-terminal),
-close any session using the old binary and wait for installers to finish.
-Keep files you need for rollback. Leave shared bin folders, package files,
-links, the checkout, config backups and local preferences alone.
+**Before deleting anything**
+
+- [ ] [Verify the replacements](#5-verify-in-a-new-terminal). Close sessions
+  that still use the old binary and wait for installers to finish.
+- [ ] Match each candidate to the table below. Keep anything you still need
+  for rollback. Leave shared bin folders, package files, links, the checkout,
+  config backups and local preferences alone.
 
 | What you find in an old bin directory | How to decide what to remove |
 | --- | --- |
@@ -267,9 +275,7 @@ Remove-Item -LiteralPath "$launcherBin\.zellij-config" -Recurse -Force -Confirm
 
 ### Verify after cleanup
 
-Repeat the directory scan. Unrelated files and any copies you chose to
-keep should remain. Open a new terminal outside the checkout and run
-the checks for your shell.
+Open a new terminal outside the checkout and run the checks for your shell.
 
 | Shell | Check command paths | Check the launcher |
 | --- | --- | --- |
@@ -277,15 +283,16 @@ the checks for your shell.
 | PowerShell | `Get-Command zellij,zj -All` | `zj doctor` |
 | Command Prompt | `where.exe zellij` and `where.exe zj` | `zj doctor` |
 
-- The first `zellij` should come from [your package manager](#2-confirm-the-replacements-first).
+- [ ] Repeat the directory scan. Only the files you chose to remove are gone.
+- [ ] The first `zellij` should come from [your package manager](#2-confirm-the-replacements-first).
   On Arch, `pacman -Qo /usr/bin/zellij` should report the `zellij` package
   and `pacman -Qkk zellij` should report no altered files. Seeing both
   `/bin/zellij` and `/usr/bin/zellij` is normal when `/bin` links to `/usr/bin`.
-- The first `zj` or `zj.cmd` should be in the checkout’s `launcher/` directory.
+- [ ] The first `zj` or `zj.cmd` should be in the checkout’s `launcher/` directory.
   In `doctor`, **Zellij executable** should resolve to the same package.
   **Source config** and **Layout source directory** should point to the
   checkout’s `config.kdl` and `layouts/`.
-- Keep the **Launcher plugin cache**. A `runtime-…` path under
+- [ ] Keep the **Launcher plugin cache**. A `runtime-…` path under
   [launcher state](GENERALIZATION.md#executables-and-paths) is expected.
   With local preferences, **Effective layout directory** can point to a
   generated snapshot there.

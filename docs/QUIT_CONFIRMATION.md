@@ -29,7 +29,8 @@ The shared config leaves **Ctrl+q** unbound.
 
 To try the status line, run the commands from the checkout. For a separate
 deployment, [select the deployed folder](GENERALIZATION.md#save-choices-outside-shared-kdl).
-Use an unused session name.
+Use an unused session name. To preview first, append `--dry-run` to the
+first command. Check that `Would write` names the intended config folder.
 
 **Linux, WSL or macOS**
 
@@ -45,10 +46,19 @@ py -3 tools/manage.py configure --config-dir . --quit-confirmation status
 .\launcher\zj.cmd --config-dir . -s confirmation-demo -n minimal
 ```
 
-Append `--dry-run` to the first command to preview. Replace `status` with
-`popup` to restore the default. The saved field is `"quit_confirmation": "status"`.
-Use a new `zj` session after each change. [Refresh older copies](INSTALL.md#update-the-checkout)
-if a helper rejects the option.
+**Test safely by canceling**
+
+- [ ] The first command prints `Saved` and the preferences file path.
+  The file should contain `"quit_confirmation": "status"`.
+- [ ] In `confirmation-demo` press **Ctrl+o**, then **q**. After any
+  [permission prompt](#permissions-and-small-terminals), look for
+  **Quit Zellij?** on one line above the bar.
+- [ ] Press **Esc** at the quit question. The line should disappear and the
+  same shell should still accept input. Detach with **Ctrl+o**, then **d**.
+
+To return to the default, repeat the first command with `popup` in place of
+`status`. In a new session, the question should float over your panes.
+[Refresh older copies](INSTALL.md#update-the-checkout) if a helper rejects the option.
 
 ### Permissions and small terminals
 
@@ -85,9 +95,14 @@ To use Zellij’s own dialog, select `--quit-confirmation native` with the
 or newer and the managed Session-mode `q` binding. The launcher renders
 the native `Quit` action with `on_quit "ask_quit"`.
 
-Use the arrows and Enter to choose, or **Esc** to cancel. **Quit ends the
-session for all clients.** To return to client-only Quit, select `popup`
-or `status` and start a new session.
+- [ ] In a fresh session press **Ctrl+o**, then **q**. Look for Zellij’s
+  **Close this window?** dialog with **Detach** and **Quit** choices.
+  Press **Esc** to test cancellation.
+  Your session should remain open.
+
+Use the arrows and Enter to choose. **Quit ends the session for all
+clients.** To return to client-only Quit, select `popup` or `status`
+and start a new session.
 
 ## Rebuild and publish the dialog
 

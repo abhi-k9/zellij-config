@@ -21,8 +21,12 @@ layout. Each pane opens a shell in your launch directory.
 | `minimal` | One shell and a compact bar | `zj -s scratch -n minimal` |
 | `zjstatus` | The two default tabs with a [richer status bar](GENERALIZATION.md#timezones-and-optional-commands) | `zj -s dashboard -n zjstatus` |
 
-Run your own editor, Git tools and log watcher in the panes. The pane labels
-describe their intended use. The session name is independent of the tab names.
+- [ ] Run one command from the table. The tab names and pane arrangement
+  should match its **What opens** column. Pane labels describe where to run
+  your own tools. An empty shell in the editor pane is expected.
+- [ ] Check the working directory with `pwd` (Command Prompt `cd`). It should
+  be your project folder unless your shell changes it on startup.
+
 Use `-n` to start fresh. Inside a session, `zj --layout dev` adds the
 layout’s tabs to that session.
 
@@ -52,20 +56,27 @@ or [troubleshoot Windows key reports](TROUBLESHOOTING.md#ctrl-keys-print-keyboar
 
 **Save your work first.** Closing a group stops the selected programs immediately.
 
-1. Mark the focused pane with **Alt+p**. Move with **Alt+arrows** and repeat.
-   You can select across tabs. **Alt+left-click** toggles a pane and
-   **Alt+left-drag** adds panes if your terminal forwards modified clicks.
-2. Check the count in **Multiple Pane Select**.
-3. Press **c** to close the marked panes or **Esc** to clear the marks.
+- [ ] Mark the focused pane with **Alt+p**. Move with **Alt+arrows** and
+  repeat. You can select across tabs. **Alt+left-click** toggles a pane and
+  **Alt+left-drag** adds panes if your terminal forwards modified clicks.
+- [ ] Compare the **Multiple Pane Select** count with the number you meant
+  to close. If unsure, press **Esc**. The marks disappear and the panes stay open.
+- [ ] To close the marked panes, press **c**. Check that the panes you
+  meant to keep are still running.
 
 ## Return to your workspace
 
-| Goal | Command |
-| --- | --- |
-| Find the session name | `zj list-sessions` |
-| Reattach to a running session | `zj attach myproject` |
-| Attach, recover a saved session or create one if missing | `zj attach --create myproject` |
+For a running session, try this round trip. Replace `myproject` with the
+name you used at launch.
 
+- [ ] Press **Ctrl+o**, then **d**. You return to the shell outside Zellij.
+- [ ] Run `zj list-sessions`. Find your name and check it isn’t marked
+  `EXITED`. If it’s missing, double-check the spelling before creating a session.
+- [ ] Run `zj attach myproject`. Your tabs, panes and running programs
+  should still be there.
+
+To recover a saved session or create one if missing, run
+`zj attach --create myproject`. This also attaches to a running session.
 A new session created by `attach --create` uses your configured default layout.
 An earlier `-n dev` applies only to that launch. After a reboot, check
 [what Zellij can recover](CONFIGURATION.md#session-recovery-clipboard-and-terminal-behavior).
@@ -97,5 +108,15 @@ managed plugins. Applications in panes can use the network.
 | PowerShell | Run `$env:ZJ_OFFLINE = '1'` then `zj -s offline-work -n default` | After detaching, run `Remove-Item Env:ZJ_OFFLINE` |
 | Command Prompt | Run `set "ZJ_OFFLINE=1"` then `zj -s offline-work -n default` | After detaching, run `set "ZJ_OFFLINE="` |
 
-Clear the variable in the same terminal. Any nonempty value enables offline
-mode, including `0` or `false`. To skip only notices, see [update checks](CONFIGURATION.md#update-notices).
+- [ ] The session should open with `main` and `shell`. If startup reports
+  a plugin error, [check the bundled files](CONFIGURATION.md#how-the-launcher-verifies-plugins).
+- [ ] For an optional check, run `zj --check-updates` **inside the new session**.
+  Expect `Plugin update checks are disabled by ZJ_OFFLINE.` Exit code `2`
+  is normal for this check.
+- [ ] Detach with **Ctrl+o**, then **d**. In the original terminal, follow
+  **Return to normal**. Check `printenv ZJ_OFFLINE`, `$env:ZJ_OFFLINE`
+  (PowerShell) or `set ZJ_OFFLINE` (Command Prompt). Expect no value or an
+  “undefined” message. Any nonempty value, including `0` or `false`, keeps
+  offline mode enabled.
+
+To skip only notices, see [update checks](CONFIGURATION.md#update-notices).

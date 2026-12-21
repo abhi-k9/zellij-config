@@ -19,6 +19,11 @@ downloads nothing. To inspect a specific checkout, run the command from its root
 | Bash, zsh or fish | `./launcher/zj doctor --config ./config.kdl --config-dir .` |
 | PowerShell or Command Prompt | `.\launcher\zj.cmd doctor --config .\config.kdl --config-dir .` |
 
+- [ ] Check that **Source config** ends in this checkout’s `config.kdl`
+  and **Layout source directory** points to its `layouts/` folder.
+- [ ] Run `zj doctor` without selectors from a project directory. If the
+  source paths differ, use the order below to identify which setting wins.
+
 The launcher uses the first applicable file selector below. For repeated
 command-line options, the last occurrence of each selector wins.
 
@@ -74,11 +79,18 @@ Choose a [workspace layout](QUICK_START.md#work-on-a-project) with `-n`.
 Each file in [layouts/](../layouts/) has a companion `.swap.kdl` that
 controls pane arrangements. Cycle them with **Alt+[** and **Alt+]**.
 
-Catppuccin Mocha is built in. For a custom theme, copy
-[the starter file](../themes/example-custom.kdl.example) to
-`themes/my-custom.kdl` and select the name **inside** it with
-`--theme my-custom` in [local preferences](GENERALIZATION.md#preference-options).
-Zellij ignores files ending in `.kdl.example`.
+Catppuccin Mocha is built in. To try a custom theme in the active config
+folder, follow these steps.
+
+- [ ] Copy [the starter file](../themes/example-custom.kdl.example) to
+  `themes/my-custom.kdl`. Confirm the name inside `themes` is `my-custom`.
+  Zellij ignores files ending in `.kdl.example`.
+- [ ] Change a visible color, then save `--theme my-custom` with the
+  [preferences command](GENERALIZATION.md#preference-options). Run the
+  display command again and look for `"theme": "my-custom"`.
+- [ ] Start a new session with `zj -s theme-test -n default`. Check the
+  edited color in the relevant UI element. If it looks unchanged,
+  [check the active files](TROUBLESHOOTING.md#settings-have-no-effect).
 
 Use **KDL v1** in [config.kdl](../config.kdl), layouts and themes.
 Write booleans as `true` or `false`. Terminate inline nodes with a semicolon,
@@ -135,6 +147,18 @@ If no verified copy is available, startup fails. [Offline mode](QUICK_START.md#s
 skips downloads and keeps verification enabled. Keep the [launcher state](GENERALIZATION.md#executables-and-paths)
 used by running and recoverable sessions.
 
+**If a plugin fails to load**
+
+- [ ] Run `zj doctor`. Check **Source config** first. The cache path alone
+  doesn’t prove that a plugin loaded.
+- [ ] In a Git checkout, run `python3 tools/manage.py check --static`
+  (Windows `py -3 tools/manage.py check --static`). Look for `checksums`
+  in the success message. If the check names a missing or changed file,
+  [update or restore the checkout](INSTALL.md#update-the-checkout) before retrying.
+- [ ] Try the [offline launch](QUICK_START.md#start-without-a-network-connection)
+  and open the affected plugin in a new session. Compare its behavior with
+  the [terminal checklist](../cheatsheets/verification-checklist.html).
+
 ## Update notices
 
 For a live comparison of eligible GitHub plugin release tags, run
@@ -147,6 +171,10 @@ wrapper `./check.sh --updates ./config.kdl` uses the same check.
 | `0` | All eligible pins match the latest releases. |
 | `1` | A tag differs. A different tag may be older. |
 | `2` | Offline, incomplete, unavailable or no eligible release pins. A partial report can still show differences. |
+
+To see the exit code immediately after the command, use `echo $?` in Bash
+or zsh, `echo $status` in fish, `$LASTEXITCODE` in PowerShell or
+`echo %ERRORLEVEL%` in Command Prompt.
 
 Automatic checks run in the background for each config and set of pins.
 A later launch displays a difference or failure once. Completed scans wait
@@ -212,8 +240,10 @@ before setting a platform-specific `copy_command`.
 
 ## Validation and debugging
 
-[Run the repository checks](CONTRIBUTING.md#run-the-checks-from-a-fresh-checkout)
-after editing KDL. Zellij can silently ignore unknown options, so verify
-spelling against `zellij setup --dump-config` and try the change in a new
-session. Use the [terminal checklist](../cheatsheets/verification-checklist.html)
-for behavior that requires your own keyboard, clipboard or display.
+- [ ] From the checkout, run `zellij --config-dir . setup --check`. Check
+  that the report names your `config.kdl` and says `[CONFIG FILE]: Well defined.`
+- [ ] Compare edited option names with `zellij setup --dump-config`.
+  Unknown options can pass parsing. [Run the full checks](CONTRIBUTING.md#run-the-checks-from-a-fresh-checkout)
+  to validate the layout pairs and preferences too.
+- [ ] Try the change in a new session. Use the [terminal checklist](../cheatsheets/verification-checklist.html)
+  to verify the keys, clipboard or display you changed.

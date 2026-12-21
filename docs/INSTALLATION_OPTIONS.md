@@ -27,12 +27,17 @@ Run the examples from this folder. To launch, deploy or restore, you also need
 for `py -3` if needed. Use the full checkout for management commands, even
 after installing copies.
 
+- [ ] Run `git rev-parse --show-toplevel`. It prints the source checkout.
+  You should see `tools/manage.py` and `config.kdl` there. For a deployment,
+  keep this folder separate from the destination.
+
 ## Custom config directory
 
 From the [separate checkout](#start-from-a-separate-checkout), try this config
 without adding a launcher to PATH or changing your default config.
 Specifying both paths overrides existing config environment variables for
 this launch. The launcher’s own location never selects the config.
+Run one line at a time, stopping after `doctor` to check the paths.
 
 **Bash, zsh or fish**
 
@@ -48,6 +53,12 @@ this launch. The launcher’s own location never selects the config.
 .\launcher\zj.cmd --config .\config.kdl --config-dir . -s config-test -n default
 ```
 
+- [ ] The first command shows **Source config** and **Layout source directory**
+  inside the trial checkout. If either points elsewhere, check your working
+  directory and [KDL overrides](CONFIGURATION.md#file-and-directory-overrides).
+- [ ] The second command opens `config-test` with `main` and `shell` tabs.
+  Press **Ctrl+o**, then **d** to return to the original prompt.
+
 To launch from other projects, add this checkout’s `launcher/` to PATH and
 set `ZELLIJ_CONFIG_DIR` to the checkout’s absolute path, or pass that path
 with `--config-dir` on each launch. A preexisting `ZELLIJ_CONFIG_FILE`
@@ -62,8 +73,7 @@ or environment changes you chose to persist.
 
 Run setup from the [source checkout](#start-from-a-separate-checkout) to install
 a copy that stays unchanged when you pull. The checkout and target directory
-must be separate. Neither can contain the other.
-**Preview first** and check the printed target. By default setup uses
+must be separate. Neither can contain the other. By default setup uses
 `ZELLIJ_CONFIG_DIR` or the [platform config folder](CONFIGURATION.md#config-directory-selection).
 `ZELLIJ_CONFIG_FILE` does not change the installation target.
 
@@ -73,12 +83,17 @@ must be separate. Neither can contain the other.
 | Install or update | `./setup.sh` | `py -3 tools/manage.py install` |
 | Install or update using bundled files only | `./setup.sh --offline` | `py -3 tools/manage.py install --offline` |
 
-Choose **one** install row. To use a custom target, append
-`--config-dir "../zellij-live"` to both preview and install. This puts
-`zellij-live` next to the checkout. Use its absolute path with
-`zj --config-dir` when launching from elsewhere.
+For a custom target, append `--config-dir "../zellij-live"` to **both**
+preview and install. This puts `zellij-live` next to the checkout.
 
-Setup verifies plugins, writes local plugin paths and checks the staged
+- [ ] Run **Preview** first. The `Would stage, validate and install into`
+  line names the intended target. The preview creates no files. Stop if it
+  points to a config you want to keep untouched.
+- [ ] Choose **one** install row. Expect a `verified` line for each plugin
+  and `Installed and verified` with the same target. If replacing an existing
+  folder, save the printed backup path for [restore](#restore-a-deployment).
+
+Setup writes local plugin paths and checks the staged
 config and layouts with Zellij. It replaces shipped files, preserves
 unrelated files and keeps the **target’s** local preferences.
 
@@ -88,6 +103,14 @@ different launcher folder, or `--no-launcher` to install only the config.
 [verify the active paths](INSTALL.md#4-verify-and-start). With `--no-launcher`,
 use an existing launcher or plain `zellij` if you don’t need JSON preferences.
 
+- [ ] If using `zj`, run `zj doctor`. For the custom example, run
+  `zj doctor --config-dir "../zellij-live"` from the source checkout.
+  **Source config** should be the installed `config.kdl`. If a file
+  override wins, add `--config "../zellij-live/config.kdl"` to both commands.
+- [ ] Launch with the same selectors, for example
+  `zj --config-dir "../zellij-live" -s deploy-test -n default`.
+  Look for the two default tabs. From another directory use an absolute path.
+
 **Update** the [source checkout](INSTALL.md#update-the-checkout), then repeat
 the setup command with your original options. Save
 [local preferences](GENERALIZATION.md#save-choices-outside-shared-kdl)
@@ -95,20 +118,27 @@ in the target to keep them across updates.
 
 ### Restore a deployment
 
-When replacing an existing directory, setup prints the private backup path
-beside the target. From the source checkout, run the command for your shell,
-adding the **same** `--config-dir` path if you used one. Omit `--offline` for
-restore, which uses local files.
+Restore validates the newest snapshot and replaces the **entire target**,
+including its local preferences.
+Running it twice can bring back the version you just replaced. A first
+install into a missing folder has no earlier snapshot. In that case, move
+the new directory aside to undo the install.
+
+- [ ] Before restoring, save any changes you want to keep. Inspect the
+  [newest snapshot](CONFIGURATION.md#deployment-snapshots-and-locks) beside
+  the target. For recent backups, look inside `tree/`. Identify a file or setting that should come back.
+
+From the source checkout, add the **same** `--config-dir` path you used
+for installation. Omit `--offline` because restore uses local files.
 
 | Bash, zsh or fish | PowerShell or Command Prompt |
 | --- | --- |
 | `./setup.sh --restore` | `py -3 tools/manage.py install --restore` |
 
-Restore validates the newest snapshot and replaces the **entire target**,
-including local preferences. It saves the outgoing tree as another snapshot.
-Running restore twice can therefore bring back the version you just replaced.
-A first install into a missing directory creates no previous tree. In that
-case, move the new directory aside to undo the install.
+- [ ] Check that `Restoring snapshot` names the expected backup and
+  `Restored` names your target. Save the new backup path for the outgoing copy.
+- [ ] Check the file or setting you identified above in the restored folder.
+  Start a fresh session through that config to confirm the change took effect.
 
 Restore leaves the [source checkout](INSTALL.md#roll-back-a-checkout-update),
 [external launchers](#standalone-launcher-helpers) and
@@ -129,9 +159,12 @@ and leave your config untouched.
 | Bash, zsh or fish | `./setup.sh --launcher-only` |
 | PowerShell or Command Prompt | `py -3 tools/manage.py install --launcher-only` |
 
-Append `--dry-run` to preview or `--bin-dir "../zj-bin"` to choose a sibling directory.
-Setup reports and skips unrelated files at wrapper names. If a name is taken,
-choose another bin directory. [Add that directory to PATH](#use-the-copied-launcher).
+- [ ] Append `--dry-run` to preview the launcher folder. To choose a sibling
+  directory, use `--bin-dir "../zj-bin"` for both preview and installation.
+- [ ] Run without `--dry-run`. Look for `Installed launcher helpers` and
+  check for `.zellij-config/manage.py` under the printed directory. If setup
+  reports an unrelated launcher, choose another bin directory before
+  [adding it to PATH](#use-the-copied-launcher).
 
 A refresh removes a previous `zj.ps1` only if it matches a shipped version
 and both Windows launchers install successfully. If setup keeps a custom
@@ -157,7 +190,11 @@ directory if you passed `--bin-dir`.
 
 For [future terminals](INSTALL.md#keep-the-commands-available-in-new-terminals),
 save this bin directory in place of the checkout’s `launcher/` entry.
-Run `zj doctor` to check the config and executable.
+
+- [ ] Repeat the [launcher lookup](INSTALL.md#check-the-clone-and-launcher)
+  in a new terminal. The first match should be in the copied bin directory.
+- [ ] If you have Zellij and a config installed, `zj doctor` should still
+  show your chosen executable and config. The helper copy leaves these choices alone.
 
 ## PowerShell script equivalents
 
@@ -190,9 +227,17 @@ and ARM64, and native Windows on x86-64.
 | PowerShell | `py -3 tools/manage.py install-zellij --bin-dir "$env:LOCALAPPDATA\Programs\Zellij-test\bin"` | `$env:ZJ_ZELLIJ_BIN = "$env:LOCALAPPDATA\Programs\Zellij-test\bin\zellij.exe"` |
 | Command Prompt | `py -3 tools/manage.py install-zellij --bin-dir "%LOCALAPPDATA%\Programs\Zellij-test\bin"` | `set "ZJ_ZELLIJ_BIN=%LOCALAPPDATA%\Programs\Zellij-test\bin\zellij.exe"` |
 
-Run `zj doctor` to verify. The override applies to the
-launcher, setup and validation. Plain `zellij` still uses PATH. Close the
-terminal to end the override. To update this binary, save a copy, then
+The override applies to the launcher, setup and validation. From the checkout
+you can substitute `./launcher/zj` or `.\launcher\zj.cmd` for `zj`.
+
+- [ ] After the download, check for `zellij` or `zellij.exe` in the new
+  test folder. Then run the **Select** command in that same terminal.
+- [ ] `zj doctor` should show the test executable. `zj --version` should
+  match [the repository version](../VERSIONS.md). Plain `zellij` still uses PATH.
+- [ ] Open a fresh terminal without the override. If you had a packaged
+  Zellij, `zj doctor` should select it again.
+
+To update this binary, save a copy, then
 repeat the download from the updated checkout. To revert, restore the copy
 or download from the [previous revision](INSTALL.md#roll-back-a-checkout-update).
 When you finish testing, [remove the manual copy](MIGRATE.md#6-uninstall-old-manual-copies)
