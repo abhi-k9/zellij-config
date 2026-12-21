@@ -1,5 +1,9 @@
 # Contributing to the Zellij config
 
+[Home](../README.md) · [Local checks](#run-the-checks-from-a-fresh-checkout) ·
+[Code and tests](#find-the-code-and-tests-for-a-change) · [CI](#which-checks-run-on-github) ·
+[Plugin builds](#rebuild-and-publish-a-bundled-plugin) · [Release checklist](#release-checklist)
+
 ## Run the checks from a fresh checkout
 
 Clone into a development directory. The Python helpers use the standard library
@@ -12,17 +16,60 @@ cd zellij-config
 python3 tools/manage.py check --static
 ```
 
-The static check verifies the plugin hashes, KDL, generated references and local
-documentation links. For the full check, put the Zellij version listed in
-[VERSIONS.md](../VERSIONS.md) on your PATH. Then run both commands below.
-The first parses the config, layouts, preference presets and theme with Zellij.
-The second exercises the Python helpers and platform wrappers. The test runner
-prints the reason for each platform-specific skip.
+The static check covers the file inventory, active KDL pins, bundled
+hashes, license notices, generated references, Python syntax, HTML
+structure and local links, including guide headings and HTML IDs.
+After editing docs, [run Markdown lint](#run-the-linters) and check external
+links separately. Open the affected HTML sheets in a browser and check print preview.
+
+For full validation, put the [tested Zellij](../VERSIONS.md) on PATH or
+[select an isolated binary](INSTALLATION_OPTIONS.md#use-a-pinned-zellij-executable).
 
 ```sh
 python3 tools/manage.py check
 python3 -m unittest discover -s tests -v
 ```
+
+The first command adds real Zellij parsing for the config, both preference
+presets, layout and swap pairs, the example theme and any local preferences.
+`./check.sh` runs the same check on Unix. The second command runs the separate
+regression suite and reports native dependencies it skips.
+
+For a quick KDL check, run `zellij --config-dir . setup --check` or
+`zellij --config-dir . --layout dev setup --check`. Unknown options can pass
+parsing. Compare names with `zellij setup --dump-config` and test behavior in
+a new session. A `configure --dry-run` validates the proposed preference
+changes with the Python KDL reader. An `install --dry-run` only previews
+the installation plan. Neither invokes Zellij.
+
+The optional [pre-commit hook](../hooks/pre-commit) runs the full repository
+check against an export of staged files. Enable it with
+`git config core.hooksPath hooks` if you want this check on each commit.
+
+## Run the linters
+
+For Markdown, install the locked Node dependencies and run the first block
+from the checkout. CI uses Node.js 24.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run lint:markdown
+```
+
+For the remaining checks, use a Python virtual environment and install
+ShellCheck and HTML Tidy on PATH.
+
+```sh
+python3 -m pip install --only-binary=:all: --require-hashes -r requirements-dev.txt
+python3 -m ruff check tools tests plugin-sources
+shellcheck -s sh setup.sh check.sh hooks/pre-commit launcher/zj
+python3 tools/lint_workflow.py
+```
+
+The pinned actionlint downloader requires Linux AMD64 and network access.
+On other platforms, install actionlint separately and run it against
+[the workflow](../.github/workflows/check.yml). Run `tidy -q -e` on each HTML
+sheet. CI accepts status 0 or 1 (warnings).
 
 ## Try a layout change
 
@@ -68,12 +115,10 @@ companion [default.swap.kdl](../layouts/default.swap.kdl) with **Alt+[** and **A
 | Platform or argument handling | [Wrappers](../launcher/) and [root option reader](../tools/zjconfig/arguments.py) | [Wrapper tests](../tests/test_entrypoints.py), [path precedence](../tests/test_portability.py) and [subcommand arguments](../tests/test_concurrency_and_arguments.py) |
 | Install, restore or copy launchers | [Installer](../tools/zjconfig/install.py) stages the tree, validates it and publishes it under the target lock. [Filesystem primitives](../tools/zjconfig/common.py) implement the locks and file replacement. | [Regression fixtures](../tests/test_regressions.py) exercise recovery, and [concurrency tests](../tests/test_concurrency_and_arguments.py) run competing writers. |
 | Change a plugin or Zellij pin | [versions.json](../versions.json) supplies the pins. The [updater](../tools/zjconfig/versions.py) generates `VERSIONS.md` and `plugins.sha256`. | Follow the [upgrade guide](../VERSIONS.md) and run the full check. |
-| Change a bundled Rust plugin | Both build scripts use the [shared builder](../plugin-sources/build_plugin.py) and each plugin’s locked dependencies. [Quit dialog](../plugin-sources/confirm-quit/README.md) · [Monocle](../plugin-sources/monocle/README.md) | Run the plugin's `build.py --check` to compare a rebuild to the shipped bytes. For host behavior, see the [Linux terminal smoke test](../tools/smoke_plugin_compatibility.py) and the plugin's manual checks. |
+| Bundled plugin source | [Quit dialog](../plugin-sources/confirm-quit/README.md) · [Monocle](../plugin-sources/monocle/README.md) | [Rebuild and compare both copies](#rebuild-and-publish-a-bundled-plugin), then run the plugin’s manual checks. |
 
 To iterate on one area, use unittest discovery with a filename pattern, for
 example `python3 -m unittest discover -s tests -p "test_preferences.py" -v`.
-For the lint commands and native CI matrix, see
-[validation and debugging](CONFIGURATION.md#validation-and-debugging).
 
 ## Which checks run on GitHub
 
@@ -92,6 +137,51 @@ compares the tested merge with the base. For the default branch it checks
 the whole push. Renames count on both paths. An unknown or empty comparison,
 a tag or **Run workflow** selects all checks. The live network test still
 requires the manual `network_smoke` option.
+
+The [Linux terminal smoke test](../tools/smoke_plugin_compatibility.py)
+runs in a disposable offline environment. It exercises Monocle search and
+mouse input, a Multitask pipeline, zjstatus, first-use approval, cancellation
+and affirmative Quit for both plugin styles, and native dialog cancellation.
+Use the [terminal checklist](../cheatsheets/verification-checklist.html)
+for host-specific input, clipboard, fonts and recovery.
+
+## Rebuild and publish a bundled plugin
+
+The [quit dialog](../plugin-sources/confirm-quit/README.md) and
+[Monocle](../plugin-sources/monocle/README.md) share a [build helper](../plugin-sources/build_plugin.py).
+Changing the Zellij pin leaves their SDK and dependency locks unchanged.
+Review both when upgrading. The [release updater](../VERSIONS.md) skips
+these source builds.
+
+Install Python 3.10+ and Rust via rustup. Each plugin’s `rust-toolchain.toml`
+selects Rust 1.100.1 and `wasm32-wasip1`. From the repository root,
+run the check for the plugin you changed.
+
+```sh
+python3 plugin-sources/confirm-quit/build.py --check
+python3 plugin-sources/monocle/build.py --check
+```
+
+The builder uses a locked release build, normalizes source and Cargo cache
+paths and prints the SHA-256 of the WASM under the plugin’s
+`target/wasm32-wasip1/release/` directory. Check mode compares it with
+**both** committed copies. It also checks MPL archives against `Cargo.lock`
+and `SHA256SUMS`, the dependency notices against the WASM dependency tree
+including build dependencies, and the Rust notices against the pinned compiler.
+
+For a deliberate change, publish in two commits so the config can name an
+immutable artifact without referring to its own commit ID.
+
+1. Build without `--check`. Review the source, lockfile, toolchain, licenses,
+   [notices and source archives](../THIRD_PARTY_NOTICES.md). Copy the rebuilt
+   WASM beside the plugin’s `build.py` and commit those inputs and that copy.
+2. Copy the same bytes to `plugins/`. Point `versions.json` and the alias in
+   `config.kdl` at the first commit and artifact path. Record the new digest,
+   refresh deployment notices and regenerate `VERSIONS.md` and `plugins.sha256`
+   using the [generator functions](../tools/zjconfig/versions.py).
+3. Run `build.py --check` for the changed plugin and the full repository
+   checks. Test it with the selected host and review the diff. Commit the
+   integration changes and push both commits together.
 
 ## Release checklist
 

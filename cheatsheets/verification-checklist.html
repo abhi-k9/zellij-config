@@ -51,42 +51,71 @@
   .note{color:var(--muted);font-size:10.5px;font-style:italic}
   footer{margin-top:18px;padding-top:10px;border-top:1px solid var(--overlay);
     font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:20px}
+  a{color:var(--sky);text-underline-offset:3px}
+  a:hover,a:focus-visible{color:var(--text)}
+  nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px;font-size:13px}
+  nav strong{color:var(--teal)}
+  nav+nav{font-size:12px;gap:6px 14px;padding:10px 12px;border-radius:6px;background:var(--overlay)}
+  nav+nav a{color:var(--text)}
+  h2{scroll-margin-top:18px}
+  h2:target{color:var(--yellow)}
+  header,footer{flex-wrap:wrap;gap:6px 16px}
+  body{overflow-wrap:anywhere}
+  @media screen and (max-width:700px){
+    body{padding:14px}
+    header .meta{text-align:left}
+    .row .val,.row .lbl{display:block;width:auto}
+  }
   @media print{
-    body{background:#fff;color:#000;max-width:none}
-    .item,.intro{border-color:#bbb;background:#fff;break-inside:avoid}
-    .item-head{background:#f5f5f5;border-color:#bbb}
-    .item-head input[type=checkbox]{border-color:#333}
-    header h1,.item-head h2{color:#000}
-    code{background:#eee;color:#1e66f5}
-    kbd{background:#eee;color:#000;border:1px solid #999}
-    .row .val,.intro{color:#222}.item-head .opt{color:#555;border-color:#999;background:#eee}
+    nav,footer>a{display:none}
+    body{background:#fff;color:#000;padding:0;line-height:1.35;max-width:none}
+    body *{color:#222!important;background:transparent!important;border-color:#bbb!important}
+    header{break-after:avoid}
+    kbd,.badge{border:1px solid #999}
+    .item,.intro{break-inside:avoid}
+    .item-head input[type=checkbox]{border-color:#333!important}
+    .row .val,.intro{font-size:11px}
   }
 </style>
 </head>
-<body>
+<body id="top">
 
 <header>
-  <h1>Verification Checklist <span style="font-size:11px;font-weight:500;color:var(--muted)">— run these on your own machine</span></h1>
-  <div class="meta">Zellij 0.46.1<br>Terminal and hardware checks</div>
+  <h1>Terminal checklist</h1>
+  <div class="meta">Zellij 0.46.1</div>
 </header>
+
+<nav aria-label="Cheatsheets">
+  <a href="zellij-cheatsheet.html">Keys and commands</a>
+  <a href="zellij-plugins-cheatsheet.html">Plugins and themes</a>
+  <a href="kdl-syntax-cheatsheet.html">KDL syntax</a>
+  <strong aria-current="page">Terminal checklist</strong>
+</nav>
+<nav aria-label="On this page">
+  <a href="#item-1">Clipboard</a>
+  <a href="#item-3">Mouse</a>
+  <a href="#item-4">Theme</a>
+  <a href="#item-5">Notifications</a>
+  <a href="#item-6">Recovery</a>
+  <a href="#item-8">Status bar</a>
+  <a href="#item-9">Multitask</a>
+  <a href="#item-10">Windows keys</a>
+  <a href="#item-11">Lock</a>
+  <a href="#item-12">Groups</a>
+  <a href="#item-13">Quit</a>
+  <a href="#item-14">Monocle</a>
+  <a href="#item-15">Nested sessions</a>
+</nav>
 
 <!-- Each checkbox is named by its item title via aria-labelledby, so screen
      readers announce e.g. "Local clipboard (copy-on-select), checkbox". -->
 <div class="intro">
-  Automated checks cover configuration parsing and helper regressions against
-  the selected Zellij binary. They do not establish interactive behavior for
-  your terminal.
-  <strong>Run these checks on your own machine</strong> — they need a real
-  terminal, GUI, clipboard, or a reboot. Tick each once confirmed; investigate
-  configuration, application and terminal capabilities when a check fails.
-  Use disposable named sessions for these checks. Shell command examples use
-  a POSIX shell unless marked PowerShell; on native Windows use
-  <code>zj.cmd</code> for the launcher and the equivalent native application commands.
-  Start a new <code>zj</code> session after source/local-preference edits; reconnecting
-  an existing session retains its startup snapshot.
+  Use disposable sessions with unused names. Save work first.
+  Run <code>zj doctor</code> and <code>zj --version</code> to record the active files and executable.
+  Use <code>zj.cmd</code> on native Windows. Shell commands use POSIX syntax unless marked otherwise.
+  After changing settings, start a new session. Tick each check as you go.
 </div>
 
-<!-- 1 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-1"><h2 id="item-1">Local clipboard (copy-on-select)</h2></div>
   <div class="item-body">
@@ -96,7 +125,6 @@
   </div>
 </div>
 
-<!-- 2 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-2"><h2 id="item-2">Clipboard over SSH (OSC52) <span class="opt">if you SSH</span></h2></div>
   <div class="item-body">
@@ -107,7 +135,6 @@
   </div>
 </div>
 
-<!-- 3 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-3"><h2 id="item-3">Mouse behavior</h2></div>
   <div class="item-body">
@@ -117,18 +144,16 @@
   </div>
 </div>
 
-<!-- 4 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-4"><h2 id="item-4">Theme colors</h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>theme "catppuccin-mocha"</code> (confirmed a real built-in; colors are visual)</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">Look at it: dark background, soft mauve/blue/green accents, rounded pane frames.</span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">It reads as Catppuccin Mocha, not zellij's default palette.</span></div>
-    <div class="row"><span class="lbl">Bonus</span><span class="val" style="color:var(--muted)">If your terminal supports CSI 2031, comment out the static <code>theme</code> and uncomment both <code>theme_dark</code>/<code>theme_light</code> lines in <code>config.kdl</code>, start a new <code>zj</code> session, then flip the terminal's light/dark mode. Leave <code>explicit_theme_hue</code> commented: it pins one hue and stops switching. The optional zjstatus bar keeps its own palette.</span></div>
+    <div class="row"><span class="lbl">Bonus</span><span class="val" style="color:var(--muted)">If you have a spare checkout without local theme overrides and a terminal supporting CSI 2031, comment out the static <code>theme</code> and uncomment both <code>theme_dark</code>/<code>theme_light</code> lines in <code>config.kdl</code>, start a new <code>zj</code> session, then flip the terminal's light/dark mode. Leave <code>explicit_theme_hue</code> commented: it pins one hue and stops switching. The optional zjstatus bar keeps its own palette.</span></div>
   </div>
 </div>
 
-<!-- 5 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-5"><h2 id="item-5">Desktop notifications <span class="opt">if you want them</span></h2></div>
   <div class="item-body">
@@ -138,68 +163,63 @@
   </div>
 </div>
 
-<!-- 6 -->
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-6"><h2 id="item-6">Crash → reattach → nvim <code>:qa</code> safety <span class="opt key">the important one</span></h2></div>
+  <div class="item-head"><input type="checkbox" aria-labelledby="item-6"><h2 id="item-6">Recover an editor session <span class="opt">Neovim example</span></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>session_serialization true</code> + the two-tab default; use a disposable named test session</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">
       1. Run <code>zj -s recovery-test -n default</code> → a named session with <kbd>main</kbd> + <kbd>shell</kbd> tabs.<br>
-      2. In the <kbd>main</kbd> tab, open nvim and edit something.<br>
-      3. Save your work. Simulate a crash only for this disposable session using your platform's process tools, or reboot when convenient.<br>
-      4. Reattach: <code>zj attach --create recovery-test</code>.<br>
-      5. If the <kbd>main</kbd> tab returns running nvim without a parent shell, type <code>:qa</code>. Record whether the editor/application state was restored; a plain shell cannot verify this case.
+      2. Open a scratch file in Neovim in the <kbd>main</kbd> tab. Give a pane a distinctive name so you can tell a restored session from a new one.<br>
+      3. Save your work and wait longer than the 60-second serialization interval. Test after a planned restart.<br>
+      4. Run <code>zj list-sessions</code>. Look for the saved name before running <code>zj attach --create recovery-test</code>. If no saved session exists, this command creates a new one.<br>
+      5. Check the pane name and editor state. If Neovim returns, use <code>:qa</code> to quit it.
+
     </span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">Record whether <code>:qa</code> returns to a shell, leaves a held command pane, or closes the editor pane. If it closes, the retained <kbd>shell</kbd> tab remains usable and the session stays alive. Closing the last pane in a single-tab session would instead end it.</span></div>
-    <div class="row"><span class="lbl">Note</span><span class="val" style="color:var(--muted)">The extra tab helps only while it exists. Editor session plugins and backups can provide separate recovery, but must be tested too. See <code>docs/CONFIGURATION.md</code>.</span></div>
+    <div class="row"><span class="lbl">Note</span><span class="val" style="color:var(--muted)">The extra tab helps only while it exists. Editor session plugins and backups can provide separate recovery, but must be tested too. See <a href="../docs/CONFIGURATION.md#session-recovery-clipboard-and-terminal-behavior">recovery limits</a>.</span></div>
   </div>
 </div>
 
-<!-- 7 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-7"><h2 id="item-7">Reboot recovery</h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>session_serialization</code> across a full machine restart</span></div>
-    <div class="row"><span class="lbl">Do</span><span class="val">Save work in the <code>recovery-test</code> session, reboot when convenient, then run <code>zj attach --create recovery-test</code>. Use your own session name for normal recovery; no singleton name is configured by default.</span></div>
-    <div class="row pass"><span class="lbl">Pass</span><span class="val">The expected tabs and panes return. Compare application state and recent structure changes with what you recorded before reboot. Panes redraw blank because <code>serialize_pane_viewport</code> is off. Record any recovery limitations.</span></div>
+    <div class="row"><span class="lbl">Do</span><span class="val">In a disposable session, create an extra tab and rename it. Record the session and tab names. Save your work, wait over a minute and check after a planned reboot. Use <code>zj list-sessions</code> and attach to the saved session by name.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">The extra tab and its name return. Record which applications resume. Previous screen contents are excluded by <code>serialize_pane_viewport false</code>.</span></div>
+
   </div>
 </div>
 
-<!-- 8 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-8"><h2 id="item-8">zjstatus status bar renders <span class="opt">if you adopt zjstatus</span></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>layouts/zjstatus.kdl</code>; clock, colors, frame behavior and optional Git widget need visual checks</span></div>
-    <div class="row"><span class="lbl">Do</span><span class="val">Run <code>zj -s zjs -n zjstatus</code>. Focus the bar to read and respond to any permission prompt. Toggle frames with <kbd>Ctrl+p</kbd>, then <kbd>z</kbd> if needed, or save <code>--pane-frames off</code> through the configure helper.</span></div>
+    <div class="row"><span class="lbl">Do</span><span class="val">Run <code>zj -s zjs -n zjstatus</code> in a checkout with portable defaults. Focus the bar to read and respond to any permission prompt. Toggle frames with <kbd>Ctrl+p</kbd>, then <kbd>z</kbd> if needed, or save <code>--pane-frames off</code> through the configure helper.</span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">The bar shows mode, session, tabs and UTC clock. With 2+ panes, the swap layout name changes when cycling <kbd>Alt+]</kbd>, without frame flicker. Git appears only when explicitly enabled and Git is available; verify it against the session's startup directory.</span></div>
-    <div class="row"><span class="lbl">Note</span><span class="val" style="color:var(--muted)">UTC and no Git command are the portable defaults. Configure <code>--timezone Europe/Paris --git-status on</code> locally if wanted, then start a new <code>zj</code> session. Plain <code>zellij</code> ignores the local JSON preferences.</span></div>
+    <div class="row"><span class="lbl">Note</span><span class="val" style="color:var(--muted)">UTC and no Git command are the portable defaults. <a href="../docs/GENERALIZATION.md#timezones-and-optional-commands">Enable the Git widget or change the timezone</a> if wanted, then start a new <code>zj</code> session. Plain <code>zellij</code> ignores the local JSON preferences.</span></div>
   </div>
 </div>
 
-<!-- 9 -->
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-9"><h2 id="item-9">multitask runs commands on save <span class="opt">if you use multitask (Linux/macOS)</span></h2></div>
+  <div class="item-head"><input type="checkbox" aria-labelledby="item-9"><h2 id="item-9">Run a Multitask pipeline <span class="opt">Linux, WSL or macOS</span></h2></div>
   <div class="item-body">
-    <div class="row"><span class="lbl">Tests</span><span class="val">Explicit opt-in multitask invocation; no <kbd>Ctrl+o</kbd> <kbd>t</kbd> binding is shipped</span></div>
-    <div class="row"><span class="lbl">Do</span><span class="val"><code>cd</code> into a project in a Unix shell and run <code>zellij action start-or-reload-plugin multitask --configuration "shell=$SHELL,ccwd=$(pwd)"</code>. Respond to any permission prompt. In the file opened by your configured editor, add <code>pwd</code> as its own command line and save.</span></div>
-    <div class="row pass"><span class="lbl">Pass</span><span class="val">A pane runs the command and displays the project directory. Verify command-on-save behavior on your machine.</span></div>
-    <div class="row"><span class="lbl">If it fails</span><span class="val" style="color:var(--muted)">Record the plugin error, permissions, <code>EDITOR</code> and <code>SHELL</code>; compare your invocation with the pinned plugin's documentation.</span></div>
+    <div class="row"><span class="lbl">Do</span><span class="val">Follow the <a href="zellij-plugins-cheatsheet.html#multitask">two-step example</a> in an empty scratch directory with one Multitask instance. Save the task file, then send the run message from a shell pane in that session.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">The first step writes <code>passed</code> to <code>first-step</code>. The second reads it and writes the same text to <code>second-step</code>.</span></div>
+    <div class="row"><span class="lbl">If it fails</span><span class="val">Check the editor, shell path, working directory, plugin permissions and whether you sent <code>multitask_run</code>.</span></div>
   </div>
 </div>
 
-<!-- 10 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-10"><h2 id="item-10">Ctrl keys and the Windows terminal host <span class="opt">native Windows</span></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val">NORMAL-mode <kbd>Ctrl+o</kbd> and <kbd>Ctrl+p</kbd>; PowerShell is the shell, Windows Terminal is the terminal host</span></div>
-    <div class="row"><span class="lbl">Do</span><span class="val">Open Windows Terminal and choose its PowerShell profile. From the full checkout, run <code>.\launcher\zj.cmd --config-dir . -s keyboard-test -n minimal</code> with an unused session name. Confirm NORMAL; unlock with <kbd>F12</kbd>, or <kbd>Ctrl+g</kbd> if explicitly selected in local preferences. Press <kbd>Ctrl+o</kbd>, <kbd>Esc</kbd>, then <kbd>Ctrl+p</kbd>, <kbd>Esc</kbd>.</span></div>
+    <div class="row"><span class="lbl">Do</span><span class="val">Open Windows Terminal and choose its PowerShell profile. From the full checkout, run <code>.\launcher\zj.cmd --config .\config.kdl --config-dir . -s keyboard-test -n minimal</code> with an unused session name. Confirm NORMAL; unlock with <kbd>F12</kbd>, or <kbd>Ctrl+g</kbd> if explicitly selected in local preferences. Press <kbd>Ctrl+o</kbd>, <kbd>Esc</kbd>, then <kbd>Ctrl+p</kbd>, <kbd>Esc</kbd>.</span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">The status bar enters Session and Pane mode respectively. The shell does not receive literal <code>[111;5u</code> or <code>[112;5u</code> reports.</span></div>
-    <div class="row"><span class="lbl">Record</span><span class="val">Terminal host, native Windows versus WSL, and <code>zellij --version</code>; if <code>ZJ_ZELLIJ_BIN</code> is set, check <code>&amp; $env:ZJ_ZELLIJ_BIN --version</code> instead.</span></div>
-    <div class="row"><span class="lbl">Note</span><span class="val" style="color:var(--muted)">If the older Windows PowerShell console window prints these reports without changing mode, compare the same config in Windows Terminal before editing keybindings. See the <a href="../docs/CONFIGURATION.md#ctrl-keys-print-keyboard-reports-in-a-windows-console">keyboard troubleshooting guide</a>.</span></div>
+    <div class="row"><span class="lbl">Record</span><span class="val">Terminal host, native Windows versus WSL, and the output of <code>.\launcher\zj.cmd --version</code> on native Windows.</span></div>
+    <div class="row"><span class="lbl">Note</span><span class="val" style="color:var(--muted)">If the older Windows PowerShell console window prints these reports without changing mode, compare the same config in Windows Terminal before editing keybindings. See the <a href="../docs/TROUBLESHOOTING.md#ctrl-keys-print-keyboard-reports-in-a-windows-console">keyboard troubleshooting guide</a>.</span></div>
   </div>
 </div>
 
-<!-- 11 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-11"><h2 id="item-11">F12 locking and application Ctrl+g</h2></div>
   <div class="item-body">
@@ -210,7 +230,6 @@
   </div>
 </div>
 
-<!-- 12 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-12"><h2 id="item-12">Bulk pane selection</h2></div>
   <div class="item-body">
@@ -220,21 +239,19 @@
   </div>
 </div>
 
-<!-- 13 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-13"><h2 id="item-13">Quit confirmation and cancellation</h2></div>
   <div class="item-body">
-    <div class="row"><span class="lbl">Tests</span><span class="val">Disposable sessions only; test popup and status styles with both compact-bar and zjstatus layouts. Save work before the affirmative case.</span></div>
-    <div class="row"><span class="lbl">Styles</span><span class="val">From the checkout, save <code>python3 tools/manage.py configure --config-dir . --quit-confirmation status</code>, then start a fresh <code>zj</code> session; use <code>popup</code> for the default. Status overlays one row above the original bar and needs 36 columns; popup needs 26 columns and 3 content rows. Cancellation must preserve the original bar and tiled pane geometry.</span></div>
-    <div class="row"><span class="lbl">Do</span><span class="val">Press <kbd>Ctrl+o</kbd>, <kbd>q</kbd>. If first-use permission is requested, grant <code>ChangeApplicationState</code> (also <code>ReadApplicationState</code> for status style) and wait for the separate <strong>Quit Zellij?</strong> question. Try <kbd>n</kbd>, then reopen and try <kbd>Esc</kbd>. Reopen and check that Enter does not quit; cancel. Resize the terminal while the question is open and check the small-pane case below. Finally, enlarge it, reopen and answer <kbd>y</kbd> in a scratch session.</span></div>
-    <div class="row pass"><span class="lbl">Pass</span><span class="val">The question renders with either status bar and without pane frames. Permission approval, cancel and Enter leave the session alive. An explicit y closes the current client; programs stop only when it is the last active client. With two clients attached, the other client and session stay alive.</span></div>
+    <div class="row"><span class="lbl">Tests</span><span class="val">Disposable sessions only; test popup and status styles with both compact-bar and zjstatus layouts. Use a <a href="../docs/INSTALLATION_OPTIONS.md#custom-config-directory">separate test checkout</a> for preference changes. Save work before the affirmative case.</span></div>
+    <div class="row"><span class="lbl">Styles</span><span class="val">From the test checkout, save <code>python3 tools/manage.py configure --config-dir . --quit-confirmation status</code>, then <a href="../docs/INSTALLATION_OPTIONS.md#custom-config-directory">launch that checkout explicitly</a> in a new session. Use <code>popup</code> for the default. On Windows use <code>py -3</code> for <code>python3</code>. Status overlays one row above the original bar and needs 36 columns; popup needs 26 columns and 3 content rows. Cancellation must preserve the original bar and tiled pane geometry.</span></div>
+    <div class="row"><span class="lbl">Do</span><span class="val">Press <kbd>Ctrl+o</kbd>, <kbd>q</kbd>. Test denial in a disposable session. Reopen the prompt and, if you trust the plugin, grant <code>ChangeApplicationState</code> (also <code>ReadApplicationState</code> for status style) and wait for the separate <strong>Quit Zellij?</strong> question. Try <kbd>n</kbd>, then reopen and try <kbd>Esc</kbd>. Reopen and check that Enter leaves the session running, then cancel. Resize the terminal while the question is open and check the small-pane case below. Finally, enlarge it, reopen and answer <kbd>y</kbd> in a scratch session.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">The question renders with either bar and with frames off. Permission approval, denial, cancel and Enter leave the session alive. An explicit y closes the current client; programs stop only when it is the last active client. With two clients attached, the other client and session stay alive.</span></div>
     <div class="row"><span class="lbl">Small pane</span><span class="val">Below 26 columns or 3 content rows in popup style, or 36 columns in status style, y must not quit. Enlarge the pane to read the question or cancel with n/Esc.</span></div>
     <div class="row"><span class="lbl">Recovery</span><span class="val">If Zellij saves a layout while the dialog is open, resurrection can reopen it. It must never quit automatically; dismiss with n/Esc. Cancellation does not guarantee an updated saved layout before the next periodic serialization.</span></div>
     <div class="row"><span class="lbl">Note</span><span class="val" style="color:var(--muted)">The dialog guards Ctrl+o, q only. Pane/tab/group close, shell exit and CLI kill commands have separate behavior. See the <a href="../docs/QUIT_CONFIRMATION.md">confirmation guide</a>.</span></div>
   </div>
 </div>
 
-<!-- 14 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-14"><h2 id="item-14">Monocle mouse-event compatibility</h2></div>
   <div class="item-body">
@@ -244,7 +261,6 @@
   </div>
 </div>
 
-<!-- 15 -->
 <div class="item">
   <div class="item-head"><input type="checkbox" aria-labelledby="item-15"><h2 id="item-15">Nested-session client sizing</h2></div>
   <div class="item-body">
@@ -255,9 +271,9 @@
 </div>
 
 <footer>
-  <span>Zellij 0.46.1 · See VERSIONS.md for current pins and upgrades.</span>
-  <span>See <a href="../docs/TROUBLESHOOTING.md">Troubleshooting</a> for common failures.</span>
-  <span>Catppuccin Mocha · print me &amp; tick as you go</span>
+  <span>Zellij 0.46.1 · <a href="../VERSIONS.md">Version pins</a></span>
+  <span><a href="../docs/TROUBLESHOOTING.md">Troubleshooting</a></span>
+  <a href="#top">Back to top</a>
 </footer>
 </body>
 </html>

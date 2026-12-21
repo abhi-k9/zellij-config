@@ -23,24 +23,19 @@ alongside each plugin notice. Setup verifies its digest and deploys it once.
 | multitask | <https://github.com/leakec/multitask> | [MIT notice](licenses/multitask.txt) |
 | confirm-quit | Adapted from [qdelettre/zellij-confirm at 9d15b816](https://github.com/qdelettre/zellij-confirm/tree/9d15b816523b92d98bcff0d921030ff26a044abf) | [Original MIT and dependency notices](licenses/confirm-quit.txt) |
 
-The adapted dialog's source, locked dependencies, pinned Rust toolchain and build
-instructions are in [plugin-sources/confirm-quit](plugin-sources/confirm-quit/README.md).
-The original upstream MIT notice is preserved. The
-[full dependency notices](plugin-sources/confirm-quit/THIRD_PARTY_LICENSES.txt)
-are also included in `licenses/confirm-quit.txt`, so normal setup deploys the
-complete notice with the binary. Corresponding source archives for the MPL-2.0
-dependencies `colored` and `option-ext` accompany the build; see the
-[MPL source record](plugin-sources/confirm-quit/mpl-sources/README.md).
-Its reviewed build is pinned to an immutable artifact commit; it is not updated
-through an upstream release query. See the [rebuild guide](docs/QUIT_CONFIRMATION.md#rebuild-and-publish-the-dialog).
+## Source builds
 
-Monocle's [compatibility source build](plugin-sources/monocle/README.md) preserves
-the original MIT notice and records the exact SDK changes and dependency lock.
-Its [dependency notices](plugin-sources/monocle/THIRD_PARTY_LICENSES.txt) are
-included in `licenses/monocle.txt`, and its corresponding MPL sources are
-recorded in [mpl-sources](plugin-sources/monocle/mpl-sources/README.md). Setup
-copies this complete combined notice alongside the plugin too. The source build
-is pinned to an immutable artifact commit and is not an upstream release.
+| Component | Source and build notes | Dependency notices | MPL source archives |
+| --- | --- | --- | --- |
+| Quit confirmation | [Adapted dialog](plugin-sources/confirm-quit/README.md) | [Dependency licenses](plugin-sources/confirm-quit/THIRD_PARTY_LICENSES.txt) | [Source record](plugin-sources/confirm-quit/mpl-sources/README.md) |
+| Monocle | [Compatibility build](plugin-sources/monocle/README.md) | [Dependency licenses](plugin-sources/monocle/THIRD_PARTY_LICENSES.txt) | [Source record](plugin-sources/monocle/mpl-sources/README.md) |
 
-Zellij itself is installed separately from its official release. This repository
-pins its artifact hashes and provides an optional verified downloader.
+Both builds include the original MIT notice and dependency notices in the
+combined files above. They ship corresponding sources for the MPL-2.0
+dependencies `colored` and `option-ext`. Keep the notices and source availability
+information with redistributed copies. Each build is pinned to an immutable
+artifact commit. See [rebuild and publication steps](docs/CONTRIBUTING.md#rebuild-and-publish-a-bundled-plugin).
+
+Zellij itself is [installed separately](docs/INSTALL.md#1-before-you-clone).
+The optional [verified downloader](docs/INSTALLATION_OPTIONS.md#use-a-pinned-zellij-executable)
+uses the release hashes in `versions.json`.

@@ -1,49 +1,92 @@
-# Portable defaults and local preferences
+# Local preferences
 
-The shared files provide independent sessions, an F12 lock toggle that leaves
-`Ctrl+g` available to applications, no pane debug export, and a UTC zjstatus clock
-with no Git command.
-The shared quit binding opens a [confirmation dialog](QUIT_CONFIRMATION.md);
-`Ctrl+o`, then `q` never quits until you answer its question with `y`.
-The default layout has `main` and `shell` tabs; these names do not force a session called
-`main`. The `minimal` layout has a single shell and compact bar.
+[Home](../README.md) · [Options](#preference-options) ·
+[Clock and Git](#timezones-and-optional-commands) ·
+[Paths and environment](#executables-and-paths) · [Reset](#reset-local-preferences)
+
+Use `zj` to apply personal choices without editing the shared KDL files.
+Plain `zellij` reads the KDL directly and ignores the local preferences file.
 
 ## Save choices outside shared KDL
 
-Run from the checkout, using `python` instead of `python3` on Windows and
-`.\launcher\zj.cmd` for launcher examples. If bare `zj` selects a policy-blocked
-PowerShell script, use the [CMD workaround](INSTALL.md#windows-powershell-says-scripts-are-disabled).
+Start in the [Git checkout](INSTALL.md#update-the-checkout). The examples use
+the current folder (`.`) as the active config. For a [separate deployment](INSTALLATION_OPTIONS.md#deploy-a-separate-copy),
+run the same commands from the source checkout and replace `.` after
+`--config-dir` with the deployed directory. Check `zj doctor` first if
+you use [custom config selectors](CONFIGURATION.md#config-directory-selection).
 
-The examples use `--config-dir .` because the checkout itself is active.
-For a [separate deployment](INSTALLATION_OPTIONS.md#deploy-a-separate-copy),
-keep running the commands from the source checkout and replace `.` after
-`--config-dir` with the deployed folder’s path for both configuration and launch.
+For example, preview the richer status bar with a UTC clock, save the same
+settings, then try them in a **new** session. Use an unused session name.
+
+**Linux, WSL or macOS**
 
 ```sh
-python3 tools/manage.py configure --config-dir . --profile portable --dry-run
-python3 tools/manage.py configure --config-dir . --timezone Europe/Paris --layout zjstatus
-./launcher/zj --config-dir . -s project -n zjstatus
+python3 tools/manage.py configure --config-dir . --layout zjstatus --timezone UTC --dry-run
+python3 tools/manage.py configure --config-dir . --layout zjstatus --timezone UTC
+./launcher/zj --config-dir . -s status-demo
 ```
 
-`configure` saves preferences in `.zellij-config-local.json` in the chosen config
-directory. Git ignores this file. Schema version 1 rejects unknown fields,
-duplicate JSON keys, wrong types and control characters in strings. Use a
-regular file. The 64 KiB limit includes UTF-8 encoding and JSON formatting. Both saved changes and dry runs check that limit before replacing an
-existing preference file; a rejected change leaves the previous choices intact.
-A missing file leaves the actual source KDL in control, including any manual source edits.
-CLI options are optional, and explicit preferences override the selected preset.
-Changing one option preserves unspecified existing choices. Switching profiles
-also preserves explicit overrides; use `--reset` first to discard them. Running
-`configure --config-dir DIRECTORY` without preference options prints the resolved
-preference values without writing. If no local file exists, that display shows
-portable preset values; it does not inspect or dump the source KDL. `--project-sessions` cannot be combined with
-`--session-name` or `--attach-to-session`; `--reset` cannot be combined with
-preference changes.
+**Windows PowerShell or Command Prompt**
 
-A local file selects a complete preset and then applies its explicit keys. It is
-not a sparse KDL overlay: even `{ "schema": 1 }` applies all portable preference
-values to their managed settings. Settings outside that preference schema stay
-in the source KDL. For example:
+```bat
+py -3 tools/manage.py configure --config-dir . --layout zjstatus --timezone UTC --dry-run
+py -3 tools/manage.py configure --config-dir . --layout zjstatus --timezone UTC
+.\launcher\zj.cmd --config-dir . -s status-demo
+```
+
+Use `python` if `py -3` is unavailable. The bar requests permission to run
+commands even with Git disabled. [Review the permissions](CONFIGURATION.md#plugins-and-permissions)
+before accepting. Choose `default` to keep the built-in compact bar.
+
+`configure` writes `.zellij-config-local.json` beside `config.kdl`. Git ignores
+it. Reattaching leaves the running session’s settings intact. A deployment
+preserves the target’s own preferences and ignores those in the source checkout.
+
+## Preference options
+
+Run `python3 tools/manage.py configure --config-dir .` to display the resolved
+preferences without saving. On Windows use `py -3` for `python3`. Append any
+of the options below to the management command. `zj configure` would forward
+the command to Zellij.
+
+| Option | Effect |
+| --- | --- |
+| `--profile portable` | Independent sessions, UTC, Git widget and debug export off |
+| `--profile classic` | Autoattach to `main`, Denver time, Git widget and debug export on |
+| `--layout NAME` | Choose [default, dev, minimal or zjstatus](QUICK_START.md#work-on-a-project) |
+| `--timezone ZONE` | Set the zjstatus clock, for example `Europe/Paris` |
+| `--git-status on/off` | Show or hide the branch in zjstatus |
+| `--theme NAME` | Select a built-in or [custom theme](CONFIGURATION.md#layouts-and-themes) |
+| `--pane-frames on/off` | Override the frame choice for the saved layout |
+| `--lock-key F12` or `--lock-key "Ctrl g"` | Choose the key that locks and unlocks |
+| `--quit-confirmation popup/status/native` | [Choose the prompt and who quits](QUIT_CONFIRMATION.md) |
+| `--session-name NAME` | Use a fixed session name |
+| `--attach-to-session on/off` | Control automatic attachment to that session |
+| `--project-sessions` | Clear the fixed name and automatic attachment. Use separately from the two options above. |
+| `--rust-backtrace on/off` | Control the `RUST_BACKTRACE=1` export in panes |
+| `--dry-run` | Preview the change without writing, downloading or running Zellij |
+| `--reset` | Remove all local choices. Use separately from preference changes. |
+
+For options separated by `/`, choose one value. Both profiles start with
+`default`, Catppuccin Mocha, pane frames on, **F12** and the popup quit dialog.
+The `classic` profile enables the Git widget but you still need the `zjstatus`
+layout to see it.
+
+### How overrides work
+
+- Without a local file, your KDL controls these settings. The display command
+  shows the portable preset in that case, even if you edited the KDL.
+- Saving any option applies a **complete preset** plus your explicit choices.
+  Even `{"schema": 1}` selects all portable values. Other KDL settings stay intact.
+- Each change preserves earlier explicit options, including when switching
+  profiles. [Reset](#reset-local-preferences) first for a clean preset.
+- Session and layout flags on the launch command take precedence for that
+  launch. Use named layouts to pick up rendered preferences. A path to a
+  layout file loads that file directly.
+
+If you edit the JSON by hand, use a regular UTF-8 file no larger than 64 KiB.
+The helper rejects unknown or duplicate keys, invalid types and control
+characters. Files in the same config directory share one preferences file.
 
 ```json
 {
@@ -55,167 +98,51 @@ in the source KDL. For example:
 }
 ```
 
-`configure --dry-run` checks the schema and helper-supported KDL syntax without
-requiring Zellij. It does not prove that a custom theme exists or that a selected
-terminal supports the keys, glyphs or clipboard protocol. Run the full repository
-check and the on-machine checks before relying on new choices.
+## Timezones and optional commands
 
-`zj` renders private config and layout snapshots when local preferences apply. Source
-files and version pins stay unchanged; already running sessions retain their
-snapshots. Plain `zellij` reads KDL directly and always ignores local JSON. Setup
-for a separate deployed directory preserves that target's preferences and
-validates a rendered temporary copy, without baking choices into deployed KDL
-or copying preferences from the source checkout. `zj` applies the target's JSON
-on startup; `--reset` restores the source KDL's settings for the next new session.
-Detaching and reattaching does not reload a running session's snapshot. Use a new
-name for a test session, or save work before fully stopping and recreating an old
-one.
+The saved `zjstatus` layout turns frames off unless you explicitly set
+`--pane-frames`. Choosing it only with `-n zjstatus` leaves the frame setting
+unchanged. Press **Ctrl+p**, then **z** to toggle frames for the session.
 
-Preference writes and resets share setup's lock beside the physical config
-directory. Its parent must be writable. If another helper is using it, retry
-after that operation finishes; do not delete the lock file. This prevents setup
-from overwriting preferences saved during staging. Dry runs and preference
-display create no lock. Manual editor writes are outside this coordination.
+- **Clock** — `UTC`, `Etc/UTC` and `America/Denver` work without extra
+  Python packages. Other IANA zones use Python’s `zoneinfo` database.
+  If a zone is unavailable, install system timezone data or the `tzdata`
+  package for the Python interpreter the launcher uses.
+- **Git** — `--git-status on` runs Git in the layout’s startup directory.
+  Changing focus or directories in a pane leaves the widget there. If Git
+  is missing from PATH, the launcher disables the widget for that launch
+  and keeps the saved choice.
+- **Colors** — The bar has its own Mocha palette. The Zellij theme preference
+  controls the rest of the workspace.
 
-Preferences are read beside the selected config file, so different config files
-in the same directory share that local preferences file. Explicit config-directory
-selection can still supply separate layouts/themes. The launcher snapshots
-layout pairs and keeps theme lookup in the selected resource directory. An
-explicit layout file path is outside these layout preference overrides, including
-paths to shipped files. Use a named layout such as `--layout zjstatus` to apply
-the rendered timezone and Git settings. Without local preferences, the launcher
-can still snapshot managed plugin locations in the config, but layouts remain
-in the original resource directory.
+## Reset local preferences
 
-| Option | Choice |
-| --- | --- |
-| `--config-dir DIRECTORY` | Select the config directory containing the local file |
-| `--profile portable` | Independent sessions, F12, popup quit confirmation, UTC, no Git/debug export |
-| `--profile classic` | Session `main` with autoattach, F12, popup quit confirmation, Denver, Git widget and debug export |
-| `--timezone ZONE` | IANA clock timezone, such as `Europe/Paris` or `Etc/UTC` |
-| `--git-status on/off` | Enable/disable the startup-directory Git widget |
-| `--layout NAME` | `default`, `dev`, `zjstatus` or `minimal` |
-| `--session-name NAME` | Choose a fixed session name |
-| `--attach-to-session on/off` | Enable/disable automatic attachment to that session |
-| `--project-sessions` | Clear the fixed session name and automatic attachment |
-| `--rust-backtrace on/off` | Enable/disable the `RUST_BACKTRACE=1` pane export |
-| `--lock-key "Ctrl g"` or `--lock-key F12` | Select the lock toggle |
-| `--quit-confirmation popup/status/native` | Plugin popup (default), status line, or Zellij’s native close dialog |
-| `--theme NAME` | Select a Zellij theme; default is `catppuccin-mocha` |
-| `--pane-frames on/off` | Select pane frames; defaults off for a selected zjstatus layout |
-| `--dry-run` | Preview without writing |
-| `--reset` | Remove the local file and return to shared defaults |
-
-Both presets default to F12. Existing schema-1 preference files that omit
-`lock_key` inherit F12 without being rewritten; an explicit `"lock_key": "Ctrl g"`
-remains respected. To change that explicit choice, run
-`python3 tools/manage.py configure --config-dir . --lock-key F12`.
-Start a fresh session after updating: existing sessions keep their old bindings.
-Refresh any standalone installed helpers with `install --launcher-only` from the
-updated checkout so their portable preset also uses F12. Confirm that your
-terminal forwards F12; some keyboards require Fn+F12.
-
-Both presets default to `"quit_confirmation": "popup"`; existing schema-1 files
-that omit the field inherit that choice. Save `--quit-confirmation status` to use
-a single-line overlay above the existing bar, or `popup` to return to the dialog.
-Both require an unmodified `y` to quit; `n` and `Esc` cancel. Status style also
-requests permission to read pane/tab geometry. See
-[display styles and permissions](QUIT_CONFIRMATION.md#choose-a-display-style).
-
-The timezone and Git choices affect the optional zjstatus bar; enabling Git does
-not select that layout. Likewise, automatic frame disabling follows the saved
-`layout: "zjstatus"` preference. Selecting zjstatus only with a Zellij CLI flag
-does not change that saved frame choice; use `--pane-frames off` explicitly if
-needed. Zellij's own session/layout CLI selectors still take precedence over
-the corresponding generated config settings.
-
-For example, keep the previous workflow but choose a different clock:
-
-```sh
-python3 tools/manage.py configure --config-dir . --profile classic --timezone Europe/Paris
-./launcher/zj --config-dir . attach --create main
-```
+Back up the JSON first if you want to keep your choices. Preview the removal
+with `python3 tools/manage.py configure --config-dir . --reset --dry-run`.
+To remove it, run the same command without `--dry-run`. On Windows use
+`py -3`. Start a fresh session to use your source KDL settings again.
+If a write fails, [check the target lock and parent directory](CONFIGURATION.md#deployment-snapshots-and-locks).
 
 ## Executables and paths
 
-Config directories still follow Zellij's platform conventions. Explicit
-`--config`, `--config-dir`, `ZELLIJ_CONFIG_FILE` and `ZELLIJ_CONFIG_DIR` selectors
-retain their roles; see [directory selection](CONFIGURATION.md#config-directory-selection).
+[Config selection](CONFIGURATION.md#config-directory-selection) determines
+which directory supplies your settings. Use these optional variables for the
+launcher itself.
 
-`ZJ_PYTHON` accepts one Python 3.10+ interpreter path, without arguments.
-`ZJ_ZELLIJ_BIN` accepts one Zellij executable path and is shared by launch,
-setup and full validation. `ZJ_STATE_DIR` selects the private launcher runtime
-and update-state directory. These overrides support paths with spaces. Otherwise
-the wrappers try Unix `python3` then `python`, or Windows `py -3`/`python`, with
-Zellij on PATH. Invoke real script paths or install helpers with
-`--launcher-only`; external symlink entry points are unsupported.
+| Variable | Purpose |
+| --- | --- |
+| `ZJ_PYTHON` | One Python 3.10+ executable path without arguments. The wrappers otherwise try `python3` then `python` on Unix, or `py -3` then `python` on Windows. |
+| `ZJ_ZELLIJ_BIN` | One Zellij executable for the launcher, setup and full validation. An invalid override fails. Leave unset to use PATH. |
+| `ZJ_STATE_DIR` | Writable private directory for runtime snapshots, plugin cache and update notices |
+| `ZJ_OFFLINE` | [Use verified local plugins](QUICK_START.md#start-without-a-network-connection) and skip launcher update checks |
+| `ZJ_NO_UPDATE_CHECK` | Skip [automatic notices](CONFIGURATION.md#update-notices) while allowing startup downloads |
 
-Use `python3 tools/manage.py configure ...` from the source checkout for the
-preference command. The `zj` wrapper forwards arguments to Zellij; `zj configure`
-does not invoke the helper's `configure` subcommand.
+The last two switches accept any nonempty value, including `0`. Clear or
+unset them to turn them off. Paths may contain spaces. Use the checkout’s
+launcher directly or [install a complete helper copy](INSTALLATION_OPTIONS.md#standalone-launcher-helpers).
+External symlinks to just the wrapper are unsupported.
 
-Default launcher state lives under `${XDG_STATE_HOME:-~/.local/state}/zellij-config`
-on Unix or `%LOCALAPPDATA%\zellij-config` on Windows.
-Offline startup still needs writable state for verified plugin/config snapshots.
-State is separate from setup backups and is not automatically pruned. Preserve
-generations referenced by running or recoverable sessions.
-
-`ZJ_OFFLINE` and `ZJ_NO_UPDATE_CHECK` keep their existing semantics: every
-nonempty value, including `0`, enables them. Unset them or use an empty value
-to turn them off. `./check.sh --updates [CONFIG_FILE]` performs an explicit live
-release check; ordinary checks remain deterministic and use the selected pins.
-
-On native Windows, use PowerShell inside Windows Terminal if the older console
-host prints `[111;5u`/`[112;5u` for `Ctrl+o`/`Ctrl+p` without changing Zellij's
-mode. Confirm NORMAL rather than LOCKED first; unlock with F12, or `Ctrl+g` if
-explicitly selected in local preferences. PowerShell is the shell, and Windows
-Terminal supplies the terminal host. See the [keyboard checks](CONFIGURATION.md#ctrl-keys-print-keyboard-reports-in-a-windows-console)
-for a fresh-session test and actual executable-version check. Compare terminal
-hosts before changing preferences or global keyboard settings.
-
-## Timezones and optional commands
-
-UTC and the `classic` Denver zone work without an extra Python package. Other
-explicit IANA zones are validated using Python's `zoneinfo` database. Unix
-usually supplies it through the OS; Windows may need the optional `tzdata`
-package installed into the selected interpreter. An unavailable zone produces a
-diagnostic rather than silently selecting a different clock.
-
-The Git widget requires Git on PATH and Zellij command-execution permission.
-If Git is missing, `zj` disables the widget for that launch with a diagnostic;
-the saved preference stays unchanged.
-It observes the layout's startup directory, not the focused pane. It is disabled
-by default; `--git-status on` or `classic` opts in. Editor, log viewer, clipboard
-and shell examples require the applications and shell syntax you choose to
-enable. The shared config does not install or auto-select those applications.
-
-The `theme` preference selects Zellij's theme. The optional zjstatus layout keeps
-its own Mocha palette; changing the Zellij theme does not recolor that palette.
-
-The release updater checks zjstatus and Multitask. Monocle's published
-`v0.100.2` binary crashed on newer mouse events, so this repository builds
-Monocle and the adapted quit dialog with the Zellij 0.46.1 SDK. Changing the
-host pin leaves those two builds unchanged. Rebuild them explicitly when
-updating the SDK. See [current pins](../VERSIONS.md)
-and [Monocle troubleshooting](TROUBLESHOOTING.md#monocle-payload-error).
-
-## Migration and validation checklist
-
-1. Inspect local edits before pulling. Keep personal KDL edits until the desired
-   choices are represented by local preferences.
-2. Preview `configure --config-dir DIRECTORY --profile classic --dry-run` if
-   preserving the old workflow, or choose individual portable preferences.
-3. Save the choices, then start a new named `zj` session with an explicit layout.
-   Reattach to existing sessions by their actual names; do not infer the session
-   name from a tab called `main`.
-4. Run `./check.sh` and `python3 -m unittest discover -s tests -v` with the
-   selected Zellij executable. `./check.sh --static` omits real-binary parsing.
-5. For a separate deployment, preview and rerun setup against that target. Check
-   that its own preferences survive, then exercise restore in a scratch target.
-6. On the target terminal, check lock/unlock, clipboard locally and over SSH,
-   fonts, permissions, Git cwd, timezone, detach/reattach and recovery. Test the
-   single-tab exit behavior when choosing `minimal`.
-
-Native CI covers Linux/macOS/Windows helpers and parser regressions. It does not
-establish interactive clipboard, font, permission or crash/reboot behavior; use
-the [on-machine checklist](../cheatsheets/verification-checklist.html).
+By default, state lives in `${XDG_STATE_HOME:-~/.local/state}/zellij-config` on
+Unix or `%LOCALAPPDATA%\zellij-config` on Windows. Keep snapshots used by
+running or recoverable sessions. These files persist independently of
+[setup backups](CONFIGURATION.md#recovery-and-backups).

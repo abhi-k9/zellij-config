@@ -1,498 +1,219 @@
-# Zellij configuration guide
+# Configuration reference
 
-For a first session and common daily tasks, start with the
-[quick start](QUICK_START.md).
-For Monocle mouse crashes, terminal color replies appearing in Fish or a border
-gap after nested sessions, see [troubleshooting](TROUBLESHOOTING.md).
+[Home](../README.md) · [Config paths](#config-directory-selection) ·
+[Layouts](#layouts-and-themes) · [Plugins](#plugins-and-permissions) ·
+[Update notices](#update-notices) · [Recovery](#recovery-and-backups)
 
-The config targets the version selected in [VERSIONS.md](../VERSIONS.md).
-Catppuccin Mocha is built into Zellij; the custom theme file is an optional
-template. Files use **KDL v1**, not KDL v2. Inline blocks need semicolons:
-`pane { name "shell"; }`.
-
-## Installation and updates
-
-Follow the [installation guide](INSTALL.md) for your shell. The direct clone
-is ready to use. On Windows, use [`zj.cmd` if PowerShell blocks scripts](INSTALL.md#windows-powershell-says-scripts-are-disabled).
-Plain Zellij reads HTTPS aliases in a checkout and local plugin paths in a
-deployed copy. The `zj` launcher adds plugin verification and local preferences.
-
-The repository root contains `config.kdl`, `layouts/`, `themes/` and backup
-`plugins/`. `versions.json` selects the pinned artifacts; `plugins.sha256` and
-`VERSIONS.md` are generated references. `docs/` contains documentation only.
-
-The launcher first reuses a verified prior download, then attempts the pinned
-HTTPS release, then verifies and uses the bundled backup if fetching fails, for
-the upstream release plugins `zjstatus` and `multitask`. The repository-built
-`monocle` and `confirm-quit` plugins use verified bundled bytes without a network
-request.
-Download/cache checksum errors cannot select unverified bytes. `ZJ_OFFLINE=1`
-skips startup network access and uses a verified download cache or bundled files.
-Private per-user config snapshots leave the checkout untouched. Local preferences
-also produce snapshots of named layouts. Create a new session to apply changed
-config or preferences; reattaching to a running session keeps its startup state.
-Missing downloads run concurrently, with at most three requests in flight.
-Failed downloads have a five-minute per-pin cooldown, during which backups are
-still hash-verified. Changed pins and unusable backups bypass the cooldown.
-In offline mode a verified private fallback can serve subsequent launches
-without reading the checkout copy again. Online launches retry the release
-after the cooldown.
-The repository-built Monocle and quit dialog reuse their private cached WASM
-after verifying its hash on every launch. A valid cached build needs no bundle
-reread or repeated startup notice; a missing or corrupt cache is rebuilt from
-the verified bundle without downloading.
-
-Follow the [update steps for your installation](INSTALL.md#update-the-checkout),
-including any copied launchers or deployed configs. The
-[Zellij executable](INSTALL.md#update-or-revert-zellij) changes separately.
-
-For maintainers, the [upgrade guide](../VERSIONS.md) covers release checks,
-digest verification and installing the selected Zellij binary. The updater
-stops if a pinned digest or license terms change. The two source builds have
-separate instructions for [Monocle](../plugin-sources/monocle/README.md)
-and [quit confirmation](QUIT_CONFIRMATION.md#rebuild-and-publish-the-dialog).
+For installation and everyday use, start with [setup](INSTALL.md) or
+[working in a session](QUICK_START.md). This reference explains how `zj`
+selects files, verifies plugins and prepares a session.
 
 ## Config directory selection
 
-The launcher's config-file selection follows this order:
+Run **`zj doctor`** (Windows **`zj.cmd doctor`**) to see the executable,
+source config, layout directories and plugin cache. It starts no session and
+downloads nothing. To inspect a specific checkout, run the command from its root.
 
-| Priority | Config file |
+| Shell | Check this checkout |
 | --- | --- |
-| 1 | Explicit `--config FILE` / `-c FILE` |
+| Bash, zsh or fish | `./launcher/zj doctor --config ./config.kdl --config-dir .` |
+| PowerShell or Command Prompt | `.\launcher\zj.cmd doctor --config .\config.kdl --config-dir .` |
+
+The launcher uses the first applicable file selector below. For repeated
+command-line options, the last occurrence of each selector wins.
+
+| Priority | Source config |
+| --- | --- |
+| 1 | `--config FILE` or `-c FILE` |
 | 2 | `ZELLIJ_CONFIG_FILE` |
-| 3 | Explicit `--config-dir DIRECTORY`, using `DIRECTORY/config.kdl` |
-| 4 | `ZELLIJ_CONFIG_DIR`, using its `config.kdl` |
-| 5 | Platform directory below, using its `config.kdl` |
+| 3 | `config.kdl` in `--config-dir DIRECTORY` |
+| 4 | `config.kdl` in `ZELLIJ_CONFIG_DIR` |
+| 5 | `config.kdl` in the platform directory |
 
-The last occurrence of each CLI selector wins. A config-file selector and a
-config-directory selector have different jobs: an explicit directory can supply
-layouts/themes without replacing an explicit config file. In particular,
-`ZELLIJ_CONFIG_FILE` still wins over `--config-dir` for the file. Unset an old
-file variable when intending to select an entire different checkout.
+### Platform directories
 
-Put root selectors **before** the Zellij subcommand: for example,
-`zj --config-dir /path/to/config attach -c project`. Here `attach -c` means
-"create the session if missing"; it is unrelated to root `-c FILE`, which selects
-a config file. `attach --create project` is the equivalent long spelling.
-Arguments after `--` belong to the initial command and pass through unchanged.
+| Platform | Directory when no override is set |
+| --- | --- |
+| Linux and WSL | Existing `~/.config/zellij` first, then `$XDG_CONFIG_HOME/zellij` if set. Otherwise `~/.config/zellij`. |
+| macOS | Existing `~/.config/zellij` first, then an existing `~/Library/Application Support/org.Zellij-Contributors.Zellij`. Fresh installs use `~/.config/zellij`. |
+| Native Windows | `%APPDATA%\Zellij\config` |
 
-When the helper prepares a runtime config, layout/theme lookup uses explicit
-`--config-dir`, then `ZELLIJ_CONFIG_DIR`, then the selected config file's parent;
-active KDL `layout_dir`/`theme_dir` options can override those resource paths.
-Without matching managed plugin aliases or local preferences, no runtime config
-is prepared: arguments pass through and Zellij's native resource discovery applies.
-Relative paths use the current working directory. The launcher location alone
-never selects a custom checkout.
+The location of the launcher itself never selects the config. Setup and
+`configure` target a **directory**. They use `--config-dir`, then
+`ZELLIJ_CONFIG_DIR`, then the platform directory. They ignore `ZELLIJ_CONFIG_FILE`.
 
-Run `zj doctor` to see the selected executable, config, layout directories and
-plugin cache without starting a session or downloading anything. To check the
-current checkout even when the shell points elsewhere, run
-`./launcher/zj doctor --config ./config.kdl --config-dir .` from its root.
-In Windows PowerShell use
-`.\launcher\zj.cmd doctor --config .\config.kdl --config-dir .`.
+### File and directory overrides
 
-The installer's and `configure` command's `--config-dir` select a directory
-containing `config.kdl`; they do not use `ZELLIJ_CONFIG_FILE` as a target.
-Their default is `ZELLIJ_CONFIG_DIR` when set, otherwise the platform directory.
-On Unix, an existing `~/.config/zellij` wins first. Linux then uses
-`${XDG_CONFIG_HOME:-~/.config}/zellij`; macOS also recognizes the existing legacy
-`~/Library/Application Support/org.Zellij-Contributors.Zellij` directory. Fresh
-macOS installs use `~/.config/zellij`. Windows uses `%APPDATA%\Zellij\config`.
-
-`configure` and `configure --dry-run` check named layouts in the active KDL
-`layout_dir`, falling back to `layouts/` under the selected directory. If you
-use a relative `layout_dir`, run both commands and the launcher from the same
-working directory.
-
-See [installation options](INSTALLATION_OPTIONS.md) for separate deployments,
-launcher-only copies and custom paths. The
-[executable and state overrides](GENERALIZATION.md#executables-and-paths)
-apply to both installed and checkout launchers.
+- **File** — `ZELLIJ_CONFIG_FILE` still wins over `--config-dir`. Pass both
+  options as in the table above to test a checkout independently.
+- **Resources** — When `zj` prepares a snapshot, it looks for layouts and
+  themes under `--config-dir`, then `ZELLIJ_CONFIG_DIR`, then the selected
+  config file’s parent. Active `layout_dir` and `theme_dir` in KDL can
+  override those locations. Resolve relative paths from your working
+  directory. Use the same working directory for `configure` and launch.
+- **Argument order** — Put root selectors before subcommands. In
+  `zj --config-dir /path/to/config attach -c project`, the second option
+  means `attach --create`. At the root, `-c` selects the config file.
+  Arguments after `--` pass through to the command.
 
 ## Local preferences
 
-The shared config leaves session names and pane environment variables unset,
-uses F12 to lock/unlock while freeing `Ctrl+g` for applications, and gives
-zjstatus a UTC clock without command widgets. Save personal choices separately with:
+[Save or reset preferences](GENERALIZATION.md) with `tools/manage.py configure`.
+The launcher reads `.zellij-config-local.json` beside the selected config file
+and applies it to **new sessions**. Shared KDL and version pins stay untouched.
 
-```sh
-python3 tools/manage.py configure --config-dir . --timezone Europe/Paris --layout dev
-```
+For managed plugin aliases or preferences, `zj` prepares a private config
+snapshot. With preferences it also renders named layouts, so **Effective
+layout directory** in `doctor` can differ from **Layout source directory**.
+Without either, Zellij handles resource discovery directly. Reattaching
+keeps a running session’s startup settings.
 
-This creates a gitignored `.zellij-config-local.json` in the selected directory.
-It changes no shared KDL or version pins. The launcher renders private snapshots
-from preferences beside the selected config file for new sessions. Plain Zellij
-does not read this JSON. Optional setup deployment preserves the target's local
-file, revalidates it against the updated config, and ignores the source checkout's
-preferences. Deployed KDL retains portable defaults; use `zj` to apply preferences
-to either direct or deployed configs.
+## Layouts and themes
 
-For the previous workflow, use `configure --config-dir . --profile classic`.
-It restores session `main` with automatic attachment, F12 locking, Denver time,
-the startup-directory Git widget, and `RUST_BACKTRACE=1` in panes. Individual
-options can override the preset. `--project-sessions` clears the singleton
-session choice, `--reset` removes the local file, and `--dry-run` previews without
-writing. Individual options retain unspecified existing choices, including
-explicit overrides when changing profiles. Running `configure --config-dir .`
-without changes prints resolved preference settings without writing. This is not
-a dump of the actual loaded KDL: without a local file it prints portable preset
-values even if the source KDL has been edited. See the
-[options and migration checklist](GENERALIZATION.md).
+Choose a [workspace layout](QUICK_START.md#work-on-a-project) with `-n`.
+Each file in [layouts/](../layouts/) has a companion `.swap.kdl` that
+controls pane arrangements. Cycle them with **Alt+[** and **Alt+]**.
 
-## Layouts
+Catppuccin Mocha is built in. For a custom theme, copy
+[the starter file](../themes/example-custom.kdl.example) to
+`themes/my-custom.kdl` and select the name **inside** it with
+`--theme my-custom` in [local preferences](GENERALIZATION.md#preference-options).
+Zellij ignores files ending in `.kdl.example`.
 
-| Layout | Behavior |
-| --- | --- |
-| `default` | Two tabs: `main` for work/editor and `shell` as a safety net |
-| `dev` | Editor, terminal and log-oriented development tabs |
-| `zjstatus` | Optional rich status bar; read the comments about frames and permissions |
-| `minimal` | One shell with a compact bar, without a separate safety tab |
-
-Every layout has a matching `.swap.kdl`, enabling `Alt+[` and `Alt+]`.
-Create a separate project session with `zellij -s project -n dev`.
-`--session project --layout dev` adds tabs to an existing session. The shared
-config has no forced session name; `classic` or an explicit local session name
-can make a bare `--layout dev` attach to that configured session instead.
+Use **KDL v1** in [config.kdl](../config.kdl), layouts and themes.
+Write booleans as `true` or `false`. Terminate inline nodes with a semicolon,
+as in `pane { name "shell"; }`. See the [KDL sheet](../cheatsheets/kdl-syntax-cheatsheet.html).
 
 ## Keybindings
 
-Zellij's defaults remain active except for the explicit customizations:
+The shared config extends Zellij’s default bindings. **F12** locks and
+unlocks, leaving **Ctrl+g** for applications. **Ctrl+q** is unbound.
+In Session mode (**Ctrl+o**), **q** opens [quit confirmation](QUIT_CONFIRMATION.md),
+**m** opens Monocle and **h** opens the built-in configuration screen.
 
-| Key | Action |
-| --- | --- |
-| `F12` | Lock/unlock toggle; locking forwards other keys to the focused application |
-| `Ctrl+q` | Unbound to prevent accidental quits |
-| `Ctrl+o`, then `q` | Ask before quitting: `y` confirms; `n` / `Esc` cancels |
-| `Ctrl+o`, then `d` | Detach and leave the session running |
-| `Ctrl+o`, then `m` | Open/focus the monocle file finder |
-| `Ctrl+o`, then `h` | Open the built-in configuration/keybinding screen |
-| `Alt+p` | Mark/unmark the focused pane for group actions |
-
-Both shared defaults and the `portable` / `classic` presets use F12, leaving
-`Ctrl+g` available to Neovim and other applications in either lock state.
-`configure --lock-key "Ctrl g"` explicitly selects Zellij's upstream lock key
-instead. There is no application-specific automatic locking. Confirm that your
-terminal forwards F12; some keyboards require Fn+F12.
-
-The former third-party keybinding popup was removed because its redistribution
-permission was unestablished. The built-in screen uses Zellij's actual bindings.
-
-### Quit confirmation
-
-By default, `Ctrl+o`, then `q` opens a fresh floating **Quit Zellij?** dialog. Only unmodified
-`y` confirms; `n` or `Esc` cancels, and Enter does not confirm. Its initial
-`ChangeApplicationState` permission approval is separate from the quit answer.
-If the popup is smaller than 26 columns or 3 content rows, enlarge it or cancel;
-confirmation is disabled until the question can be displayed.
-
-Popup is the default in both presets. To show a borderless, one-line question
-above the existing bar, save
-`python3 tools/manage.py configure --config-dir . --quit-confirmation status`
-and start a fresh `zj` session. Switch back with `--quit-confirmation popup`.
-Status style needs at least 36 columns and adds `ReadApplicationState` permission
-for positioning; it leaves the bar and tiled pane geometry intact. The
-[style guide](QUIT_CONFIRMATION.md#choose-a-display-style) includes JSON and
-direct KDL configuration for plain Zellij.
-
-Both plugin styles close the current client. The session and its programs stop
-only when no other active clients remain. The plugin guards this binding only.
-
-On stable Zellij 0.46 or newer, `--quit-confirmation native` selects the
-[host dialog](QUIT_CONFIRMATION.md#maintenance-and-native-alternatives) for
-new sessions. **Choosing Quit there ends the session for all attached clients.**
-Press `Ctrl+o`, then `d` to detach and leave the workspace running.
-See [behavior, permissions and rebuilding](QUIT_CONFIRMATION.md).
-
-### Close several panes together
-
-Zellij 0.46.1 includes visual pane selection and group actions. Mark the focused
-pane with `Alt+p`, move focus with `Alt+arrows`, and repeat to mark others.
-Alternatively, `Alt+left-click` toggles a pane's selection, or `Alt+left-drag`
-adds panes. Mouse selection needs the default `advanced_mouse_actions` enabled
-and a terminal that forwards the modified clicks.
-
-The **Multiple Pane Select** overlay appears and handles its action keys without
-taking pane focus. Review its selected count, then press `c` to close the marked
-panes, or `Esc` to cancel and clear marks.
-The close is immediate and stops those panes' processes; save work first.
-Selection can span tabs. This is a visual group interface, not a searchable
-checklist; it requires no additional third-party plugin. Opening it without any
-marked panes closes it again.
+[Everyday shortcuts](QUICK_START.md#keys-you-will-use-most) ·
+[Group pane actions](QUICK_START.md#close-several-panes) ·
+[Printable key reference](../cheatsheets/zellij-cheatsheet.html)
 
 ### Ctrl keys print keyboard reports in a Windows console
 
-If `Ctrl+o` prints `[111;5u` or `Ctrl+p` prints `[112;5u` and the status bar does
-not change mode, first check that Zellij shows **NORMAL**, not **LOCKED**. Unlock
-with F12, or `Ctrl+g` if you explicitly selected that local preference.
-Locked mode forwards these keys to the application.
-
-These strings resemble CSI-u keyboard reports. If the older console window
-opened by **Windows PowerShell** prints them without changing mode, compare the
-same config in **Windows Terminal**. PowerShell is the shell; Windows Terminal
-is the terminal host. Open Windows Terminal and
-choose its Windows PowerShell or PowerShell profile. This does not require
-changing PowerShell's execution policy, Zellij keybindings or global settings.
-
-From the full checkout, confirm the executable version in that terminal:
-
-```powershell
-if ($env:ZJ_ZELLIJ_BIN) { & $env:ZJ_ZELLIJ_BIN --version } else { zellij --version }
-```
-
-Start a fresh test session with an unused name:
-
-```powershell
-.\launcher\zj.cmd --config-dir . -s keyboard-test -n minimal
-```
-
-In NORMAL mode, press `Ctrl+o`, then `Esc`; press `Ctrl+p`, then `Esc`. The status
-bar should enter Session and Pane mode respectively, without printing the
-reports into the shell. Use `zj.cmd` again in new PowerShell windows: the
-`Set-Alias` workaround above lasts only for the session where it was created.
-
-Record the terminal host, actual Zellij version, and whether the executable is
-native Windows or runs inside WSL when comparing results. WSL uses its Linux
-executable, config paths and Unix launcher. Upstream has a similar
-[Windows Ctrl-key report](https://github.com/zellij-org/zellij/issues/5017);
-the [0.46.1 Windows input implementation](https://github.com/zellij-org/zellij/blob/v0.46.1/zellij-client/src/os_input_output_windows.rs#L12-L34)
-selects raw terminal input when either `WT_SESSION` or `TERM` is set. Windows
-Terminal sets `WT_SESSION` automatically.
+If you see `[111;5u` or `[112;5u`, [check the lock mode and terminal host](TROUBLESHOOTING.md#ctrl-keys-print-keyboard-reports-in-a-windows-console).
 
 ## Plugins and permissions
 
-The four managed aliases are `zjstatus`, `monocle`, `multitask` and `confirm-quit`.
-`zjstatus` and `multitask` use upstream releases. The repository builds Monocle
-and the adapted quit dialog with the Zellij 0.46.1 SDK. Versions,
-source commits, URLs and hashes are listed in
-[VERSIONS.md](../VERSIONS.md). They load on demand rather than in a background
-`load_plugins` block.
+Zellij asks for permissions when a plugin needs them. Approve only actions
+you trust. A verified hash identifies the plugin bytes. It cannot tell you
+whether to allow a plugin to run commands.
 
-The checked-in aliases use HTTPS. The launcher generates private config snapshots
-with verified file locations and retains source pins for update checks. Optional
-setup deployment records upstream pins in `.zellij-config-versions.json`.
-Launch, diagnostics and update notices use that ledger even when the target
-also contains an unrelated `versions.json`. A malformed or symlinked ledger
-requires attention before launch.
-Plugin permissions are granted by Zellij, not by the installer. Grant only the
-permissions needed for the features you intend to use. `RunCommands` permits
-host commands; WASM is not a reason to grant it indiscriminately.
+| Alias | How it starts | What to review |
+| --- | --- | --- |
+| `monocle` | **Ctrl+o**, then **m** | Searches filenames and contents. Requests `OpenFiles`, `ChangeApplicationState` and `OpenTerminalsOrPlugins`. |
+| `confirm-quit` | **Ctrl+o**, then **q** with popup or status style | Can change application state. Status also reads pane geometry. [Compare quit styles](QUIT_CONFIRMATION.md#choose-a-display-style). |
+| `zjstatus` | Select the `zjstatus` layout | Requests `ReadApplicationState`, `ChangeApplicationState` and `RunCommands` even with the Git widget off. Click the bar to focus a truncated prompt. |
+| `multitask` | [Open the editor and send the run message](../cheatsheets/zellij-plugins-cheatsheet.html#multitask) | Can read and change application state, open files and run host commands. Review the tasks, shell and working directory before triggering a run. |
 
-`confirm-quit` requests `ChangeApplicationState` to perform native Quit. Its
-optional status style also requests `ReadApplicationState` to position its line
-using tab/pane geometry. It runs no host commands and needs no network or
-filesystem permission. Through
-`zj` and setup it always uses the verified local bundle. In a direct checkout,
-plain Zellij follows its immutable HTTPS alias using the native downloader/cache.
+### How the launcher verifies plugins
 
-The bundled Monocle build corrects an older SDK's mouse-event payload mismatch;
-its file-search behavior and permissions remain explicit. If an old session
-still shows `ERROR IN PLUGIN` when moving the pointer into Monocle, start a fresh
-session after updating. See [Monocle troubleshooting](TROUBLESHOOTING.md#monocle-payload-error)
-for the source change and validation limits.
+The checkout’s [aliases](../config.kdl) point to HTTPS locations.
+Plain `zellij` uses its own downloader and cache. In a deployed copy,
+setup writes absolute `file:` locations.
 
-The pinned zjstatus build requests `ReadApplicationState`, `ChangeApplicationState`
-and `RunCommands` even when the Git widget is disabled. Grant these only if you
-trust the plugin. The one-row prompt can be truncated. Click the bar to focus it
-before responding, or use the default layout to keep the built-in bar. Set
-`pane_frames false` or toggle frames for that session with `Ctrl+p`, then `z` to
-avoid competing frame management. The clock defaults to UTC. Use
-`configure --timezone Europe/Paris` for another IANA timezone; see the
-[timezone dependency note](GENERALIZATION.md#timezones-and-optional-commands).
+`zj` verifies only aliases matching the adjacent [version inventory](../versions.json).
+A deployment’s `.zellij-config-versions.json` takes priority over any unrelated
+`versions.json`. If that metadata is damaged, [refresh the deployment](INSTALLATION_OPTIONS.md#deploy-a-separate-copy)
+from a reviewed checkout. Custom URLs in arbitrary layouts are outside this check.
 
-The Git widget is an explicit `configure --git-status on` opt-in, also selected
-by `classic`. It requires Git on PATH and command-execution permission. Its
-directory is the layout's startup directory, not the focused pane; changing
-panes does not retarget it. No editor, log viewer or native clipboard command is
-launched by default; platform-specific command examples remain opt-ins.
+- **zjstatus and Multitask** — The launcher checks a cached release against
+  its SHA-256, attempts the pinned release if needed and verifies the bundled
+  fallback if fetching fails. After a failed download it waits up to five
+  minutes before retrying that pin, unless the fallback is unusable.
+- **Monocle and quit confirmation** — These use [repository builds](../VERSIONS.md).
+  The launcher verifies a cached local copy or the bundled bytes without
+  requesting an upstream release.
+
+If no verified copy is available, startup fails. [Offline mode](QUICK_START.md#start-without-a-network-connection)
+skips downloads and keeps verification enabled. Keep the [launcher state](GENERALIZATION.md#executables-and-paths)
+used by running and recoverable sessions.
 
 ## Update notices
 
-`zj` forwards arguments literally to Zellij and periodically checks the selected
-config's pins. `--config`, `-c`, `--config-dir` and their environment equivalents
-are respected. Checks are cached separately for each config and pinset: a
-complete scan waits 30 days, and an incomplete scan retries after one day.
-A partial scan reports any different releases found before a later request
-fails; a new scan replaces the previous cached notice.
-Automatic requests run in a detached worker with no terminal handles; startup
-reads only cached results and schedules work when due. A notice is displayed once
-on a later launch after the worker finishes. Rapid launches share a reservation;
-if a worker crashes, scheduling can retry after ten minutes. Workers never change
-pins or the configuration. Explicit checks below run live in the foreground.
+For a live comparison of eligible GitHub plugin release tags, run
+`zj --check-updates` or `zj.cmd --check-updates`. To check a different file,
+append its path, for example `zj --check-updates ./config.kdl`. The Unix
+wrapper `./check.sh --updates ./config.kdl` uses the same check.
 
-For a separately deployed config, checks validate the adjacent
-`.zellij-config-versions.json` ledger before interpreting local plugin paths.
-Malformed metadata produces an incomplete check (status 2). Refresh a damaged
-deployment through setup from a reviewed source checkout; arbitrary JSON is not
-treated as a valid inventory. The schema field must be the integer `1`, not a
-boolean or floating-point value.
+| Exit code | Meaning |
+| --- | --- |
+| `0` | All eligible pins match the latest releases. |
+| `1` | A tag differs. A different tag may be older. |
+| `2` | Offline, incomplete, unavailable or no eligible release pins. A partial report can still show differences. |
 
-```sh
-zj --check-updates
-zj --check-updates /path/to/config.kdl
-./check.sh --updates /path/to/config.kdl
-```
+Automatic checks run in the background for each config and set of pins.
+A later launch displays a difference or failure once. Completed scans wait
+30 days, incomplete scans retry after a day, and a crashed worker’s reservation
+expires after ten minutes. The reports omit unrecognized URLs.
 
-For these launcher checks, exit status is 0 for current eligible pins, 1 for a
-different latest release, and 2 for an incomplete/unavailable check or no eligible
-GitHub release pins. These commands inspect plugin pins only. By contrast,
-`python3 tools/manage.py versions check` checks Zellij and plugins from the source
-manifest and returns success after a completed query even if tags differ.
-A different tag is not necessarily newer. Release checks do not change pins or
-configuration. Automatic notices use a private cache. Each scan requests the latest tag once
-per GitHub repository, even if several plugins share it. The report omits
-unrecognized URLs, which can contain private paths or access parameters.
-`ZJ_NO_UPDATE_CHECK=1`
-skips startup notices; `ZJ_OFFLINE=1` also skips plugin downloads. Both Windows wrappers use this same logic; tags and URLs
-are compared case-sensitively. Requests follow bounded HTTPS redirects with
-timeouts; ordinary CI tests use deterministic fixtures instead of live releases.
-These two environment switches treat every nonempty value, including `0`, as
-enabled. Unset the variable or set an empty value to disable it.
+Use `ZJ_NO_UPDATE_CHECK=1` to skip automatic notices. `ZJ_OFFLINE=1` also
+disables explicit launcher checks and startup downloads. Clear either variable
+to turn it off. These checks leave all pins unchanged.
+
+For everyday upgrades, [update the package and Git checkout](INSTALL.md#update-the-checkout).
+Maintainers can [compare Zellij and plugin versions](../VERSIONS.md#change-repository-pins)
+with `versions check`, which returns success for a completed query even if tags differ.
 
 ## Recovery and backups
 
-For a direct checkout, [roll back with Git](INSTALL.md#roll-back-a-checkout-update)
-or [put back the original folder](INSTALL.md#undo-a-direct-installation).
-For a separate deployment, [restore the latest snapshot](INSTALLATION_OPTIONS.md#restore-a-deployment).
+| What changed | How to recover |
+| --- | --- |
+| Git checkout | [Roll back a revision](INSTALL.md#roll-back-a-checkout-update) or [put back the original folder](INSTALL.md#undo-a-direct-installation) |
+| Local settings | [Reset preferences](GENERALIZATION.md#reset-local-preferences) or restore your saved JSON |
+| Separate deployment | [Restore the latest snapshot](INSTALLATION_OPTIONS.md#restore-a-deployment) |
+| Running or saved workspace | [Reattach by name](QUICK_START.md#return-to-your-workspace) |
 
-New snapshots contain `snapshot.json` metadata and the original `tree/` inside a
-private directory. Creation order comes from numeric metadata, independent of
-lexical filename ordering. Legacy `zellij.backup-YYYYMMDD-HHMMSS[-N]` snapshots
-are also readable, with numeric suffix ordering.
+### Deployment snapshots and locks
 
-Setup replaces the entire staged target on restore, so stale dotfiles, including
-names beginning with two dots, do not survive. Private staging names are unique
-and only owned resources are cleaned up. Dry runs create no lock, staging,
-backup, network request or cleanup trap. Never delete a recovery journal or
-snapshot while an installer is running.
+Normal setup preserves unrelated files and replaces shipped files with the
+same names. It validates retained custom layouts too. Redeploy after moving
+a target because its plugin paths are absolute. Avoid editing or pulling the
+source while setup is running.
 
-Normal deployment preserves unrelated target files but replaces `config.kdl` and
-same-named shipped layouts/themes/plugins. Keep portable personal choices in the
-target's local JSON or use distinct names for custom layouts and themes; direct
-edits to shipped target files can be overwritten on the next setup. Deployment
-writes absolute `file:` plugin locations, so redeploy after moving a deployed
-tree to a different physical location. All retained target layouts are parser
-checked too; an invalid custom layout can block deployment.
+A replacement saves the previous tree in a private directory beside the
+target. `snapshot.json` records creation order and `tree/` holds the full
+config, including local choices. Legacy timestamped backups are also
+recognized. Restore validates the newest snapshot using its own plugin
+hashes when available. The helpers and Zellij must still be available.
 
-Setup deploys the source configuration captured when its plugin aliases were
-validated. Editing that source during staging cannot introduce a new, unchecked
-plugin URL into the deployed config. Avoid concurrent source changes when you
-need the deployment to reflect a particular revision; the installer does not
-serialize Git operations or other editors.
+If validation fails, review the named snapshot, ledger or recovery journal.
+Restore stops on damaged metadata or a symlink in place of the saved tree.
+It will not silently fall back to an older backup. Preserve the journal and
+snapshots while investigating.
 
-Launcher copying preserves unrelated files, directories and symlinks at its
-wrapper names, including binary files that are not UTF-8 text. A skipped wrapper
-name is reported; use a separate `--bin-dir` if needed. Zellij parser diagnostics
-are decoded as UTF-8 even under a different Python locale, so configuration
-errors retain non-ASCII paths and messages.
-
-Restore selects the newest recognized snapshot and validates it before restoring
-the whole config tree, including its old local preferences. Run restore from
-the source checkout. It uses the snapshot's own plugin hashes when present,
-so a missing source `versions.json` or `config.kdl` does not block recovery.
-The Python helpers and Zellij must still be available. A corrupt selected
-snapshot fails restore rather than silently choosing an older one. Restore does
-not undo source Git changes or change the Zellij executable. A binary directory
-outside the config is installed separately before publication and survives a
-config restore. If you select a binary directory inside the config, setup stages
-those helpers with the config. They follow the same backup and restore history.
-
-Malformed snapshot metadata or recovery journals stop the operation with a
-diagnostic naming the file to inspect. Recovery also refuses a symlink in place
-of its saved `tree/`. These cases leave the active config and recovery resources
-untouched; review them before retrying instead of deleting the journal blindly.
-
-Setup, restore and `configure` writes/resets share a lock beside the physical
-config directory, so a concurrent setup cannot discard newly saved preferences.
-The parent directory must be writable. Contending commands fail promptly with
-the lock path and a retry instruction; retry after the other command completes.
-Read-only preference display and dry runs create no locks. Refresh copied launcher
-helpers after updating the checkout so both commands use the current protocol.
-This coordination does not cover manual editor writes or Git operations.
-
-Lock files can remain after successful commands. The OS lock is released when
-its owning process closes the file or exits; a leftover lock filename alone
-does not mean setup is still running. Busy locks fail promptly rather than
-waiting. Do not delete lock files to bypass a running helper.
-
-Runtime plugin/config/layout generations under the launcher state directory are
-not setup backups. They are retained without automatic garbage collection;
-deleting them can affect running sessions or saved sessions that reference them.
+Setup, restore and preference writes share a lock beside the physical target.
+Its parent must be writable. A lock file can remain after its owner exits.
+Wait for a busy helper and retry. Never remove a lock to bypass a running
+operation. Manual edits and Git operations do not share this lock.
 
 ## Session recovery, clipboard and terminal behavior
 
-`session_serialization true` saves the session structure once per minute.
-`serialize_pane_viewport false` keeps restored screens clean; the similarly
-named `pane_viewport_serialization` is not the parser key. Use
-`zj attach --create project` with your actual session name after a crash/reboot.
-Plain `zellij` can create a fresh session instead of resurrecting the saved one.
+Zellij saves session structure every 60 seconds with `session_serialization true`.
+After a crash or reboot, use `zj attach --create project` with your actual name.
+If no saved session exists, that command creates a new one. With
+`serialize_pane_viewport false`, previous screen contents stay out of the snapshot.
 
-Restored applications may have no shell beneath them; the extra `shell` tab
-helps keep the session alive after an editor exits. This is not a substitute for
-an editor session plugin or backups of unsaved work. Verify crash/reboot recovery
-in your own environment rather than inferring it from config parser success.
-The `minimal` layout has one tab and does not provide the extra safety shell.
+A restored editor may have no shell beneath it. The separate `shell` tab
+can keep the workspace alive if that editor exits. The `minimal` layout
+has only one pane. Save your work and use your editor’s own recovery for
+unsaved buffers. [Test recovery on your machine](../cheatsheets/verification-checklist.html#item-6).
 
-The shared layouts inherit the launch directory and Zellij's shell selection;
-they do not choose an editor or auto-launch development tools. Scroll-mode
-editing needs a usable `EDITOR`/`VISUAL` environment choice or an explicit
-`scrollback_editor` in KDL. Local preferences do not install those applications
-or supply editor/shell command strings.
-
-Clipboard copy defaults to OSC52 so it can work through SSH. Terminal support
-still matters; the commented `pbcopy`, `wl-copy`, `xclip` and `clip.exe` examples
-are platform-specific alternatives. Mouse, notifications, font glyphs and
-clipboard behavior need the [on-machine checklist](../cheatsheets/verification-checklist.html).
+Scrollback editing needs `EDITOR`, `VISUAL` or a configured `scrollback_editor`.
+Clipboard copy uses OSC 52 by default, including over SSH. Your terminal
+must allow it. [Check clipboard behavior](TROUBLESHOOTING.md#copying-text-does-nothing)
+before setting a platform-specific `copy_command`.
 
 ## Validation and debugging
 
-Full `./check.sh` requires Zellij and checks the required file inventory, active
-KDL pins, exact bundled hashes, license notices, generated references, HTML
-structure and Python syntax. It then parses the actual config, all layout/swap
-pairs, both portable/classic preference presets and example theme. With local
-preferences it also validates a rendered temporary tree. `--static` explicitly
-omits the real-binary phase.
-Read/checksum errors fail validation. The staged git hook also fails if its
-checker is missing and prints the actual diagnostic output.
-
-```sh
-zellij --config-dir . setup --check
-zellij --config-dir . --layout dev setup --check
-python3 -m unittest discover -s tests -v
-```
-
-These checks have different scopes:
-
-| Check | What it establishes |
-| --- | --- |
-| `configure --dry-run` | Preference schema and helper KDL syntax; no Zellij execution or downloads |
-| `install --dry-run` | Normalized target plan; it does not fetch artifacts or validate a staged install |
-| `check --static` | Repository inventory, pins and both copies of bundled WASM, generated references, local links including guide headings and HTML IDs, helper KDL/HTML/Python checks |
-| `check` / `./check.sh` | Static checks plus real Zellij config, preset, layout/swap and theme parsing |
-| `python3 -m unittest discover -s tests -v` | The separate regression suite; unavailable native tools cause explicit skips |
-
-The staged pre-commit hook runs the repository check against exported staged
-files, not the working tree. It does not run the entire regression or lint suite.
-CI additionally runs Markdown lint, ShellCheck, Ruff, actionlint and HTML Tidy.
-To reproduce those development checks, install the locked tools and run:
-
-```sh
-python3 -m pip install --only-binary=:all: --require-hashes -r requirements-dev.txt
-npm ci --ignore-scripts --no-audit --no-fund
-npm run lint:markdown
-python3 -m ruff check tools tests plugin-sources
-shellcheck -s sh setup.sh check.sh hooks/pre-commit launcher/zj
-python3 tools/lint_workflow.py
-```
-
-ShellCheck and HTML Tidy are external development tools. The workflow's HTML
-step runs `tidy -q -e` for each cheatsheet and accepts warning-only status 1.
-The pinned actionlint downloader is Linux AMD64-specific and uses the network;
-other platforms can use an appropriate separately installed actionlint binary.
-See [which checks run for each change](CONTRIBUTING.md#which-checks-run-on-github)
-and the [workflow](../.github/workflows/check.yml) for the exact commands.
-
-Zellij can silently ignore unknown option names, so parser success is not proof
-that an arbitrary new option works. Compare it with the version's official
-options/source. Likewise, parsing does not prove interactive recovery, permission
-prompts or terminal rendering. See the [contributor guide](CONTRIBUTING.md) for test coverage and the
-[terminal checklist](../cheatsheets/verification-checklist.html) for hands-on checks.
+[Run the repository checks](CONTRIBUTING.md#run-the-checks-from-a-fresh-checkout)
+after editing KDL. Zellij can silently ignore unknown options, so verify
+spelling against `zellij setup --dump-config` and try the change in a new
+session. Use the [terminal checklist](../cheatsheets/verification-checklist.html)
+for behavior that requires your own keyboard, clipboard or display.

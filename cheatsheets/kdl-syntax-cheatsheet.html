@@ -22,7 +22,7 @@
     border-bottom:1px solid var(--overlay);padding-bottom:12px;margin-bottom:20px;gap:20px}
   header h1{font-size:18px;font-weight:700;color:var(--lavender);letter-spacing:-.3px}
   header .meta{font-size:10.5px;color:var(--muted);font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;text-align:right}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
   .col-2{grid-column:span 2}.col-full{grid-column:span 3}
   .card{background:var(--surface);border:1px solid var(--overlay);border-radius:7px;overflow:hidden}
   .card-header{display:flex;align-items:center;gap:7px;padding:6px 10px;border-bottom:1px solid var(--overlay)}
@@ -34,16 +34,10 @@
   table{width:100%;border-collapse:collapse}
   tr:not(:last-child) td{border-bottom:1px solid rgba(49,50,68,.5)}
   td{padding:3.5px 10px;vertical-align:middle}
-  td:first-child{width:1%;white-space:nowrap}
-  /* full-width rows (dividers, notes, code) have only one cell, which is also
-     :first-child — let those wrap, or they widen the table and get clipped */
+  td:first-child{width:30%}
+  .col-full td:first-child{width:auto}
   td[colspan]{white-space:normal;width:auto}
-  /* white-space inherits: a nowrap cell must not force nested tables to
-     nowrap too, so description cells always wrap */
-  td:not(:first-child){white-space:normal}
-  @media (max-width:1000px){ td:first-child{white-space:normal} }
   td code{overflow-wrap:anywhere}
-  td pre{white-space:pre-wrap;overflow-wrap:anywhere}
   td:last-child{color:var(--subtext);font-size:11px}
   .divider td{padding:3px 10px;font-size:9px;font-weight:700;text-transform:uppercase;
     letter-spacing:.6px;color:var(--muted);background:rgba(49,50,68,.4);
@@ -52,55 +46,99 @@
     font-weight:600;padding:1px 5px;border-radius:4px;background:var(--overlay);
     color:var(--text);white-space:nowrap}
   .note{color:var(--muted);font-size:10.5px;font-style:italic}
-  code{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10.5px;color:var(--subtle)}
+  code{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10.5px;color:var(--subtext)}
   .k-node{color:var(--blue)}
   .k-str{color:var(--green)}
   .k-num{color:var(--peach)}
   .k-bool{color:var(--mauve)}
   .k-prop{color:var(--yellow)}
-  .k-punc{color:var(--subtle)}
+  .k-punc{color:var(--subtext)}
   .k-com{color:var(--muted);font-style:italic}
   .k-dash{color:var(--red);font-weight:600}
-  code.bad{color:var(--red);text-decoration:line-through}
   .badge{font-size:9px;font-weight:700;border-radius:3px;padding:0 4px;
     vertical-align:middle;margin-left:3px;text-transform:uppercase;letter-spacing:.3px}
   .active{color:var(--teal);border:1px solid rgba(148,226,213,.3);background:rgba(148,226,213,.1)}
   .warn  {color:var(--red);border:1px solid rgba(243,139,168,.3);background:rgba(243,139,168,.1)}
   pre{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10px;color:var(--text);
-    line-height:1.7;white-space:pre;overflow-x:auto}
+    line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:auto}
   .lead{padding:8px 12px;color:var(--subtext);font-size:11px}
   .lead strong{color:var(--text)}
   footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--overlay);
     font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:20px}
+  a{color:var(--sky);text-underline-offset:3px}
+  a:hover,a:focus-visible{color:var(--text)}
+  nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px;font-size:13px}
+  nav strong{color:var(--teal)}
+  nav+nav{font-size:12px;gap:6px 14px;padding:10px 12px;border-radius:6px;background:var(--overlay)}
+  nav+nav a{color:var(--text)}
+  h2{scroll-margin-top:18px}
+  h2:target{color:var(--yellow)}
+  header,footer{flex-wrap:wrap;gap:6px 16px}
+  body{overflow-wrap:anywhere}
+  @media screen and (max-width:700px){
+    body{padding:14px}
+    header .meta{text-align:left}
+  }
+  .card-header{flex-wrap:wrap}
+  @media screen and (max-width:1000px){
+    .grid{grid-template-columns:1fr}
+    .col-2,.col-full{grid-column:1}
+  }
+  @media screen and (max-width:700px){
+    .card table,.card tbody{display:block}
+    .card tr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+    .card td{width:auto!important;white-space:normal!important}
+    .card td[colspan],.card td:has(table){grid-column:1/-1}
+  }
   @media print{
-    body{background:#fff;color:#000;padding:5mm;font-size:8px}
-    .card{border-color:#ccc;break-inside:avoid}
-    .card-header{background:#f5f5f5;border-color:#ccc}
-    .divider td{background:#ebebeb;color:#555;border-color:#ccc!important}
-    kbd{background:#eee;color:#000;border:1px solid #bbb}
-    .note,.badge{color:#555;border:1px solid #bbb;background:#eee}
-    td:last-child{color:#333}
-    header h1{color:#000} code{color:#555}
-    pre{color:#000}
-    .k-node{color:#1e66f5}.k-str{color:#40a02b}.k-num{color:#fe640b}
-    .k-bool{color:#8839ef}.k-prop{color:#df8e1d}.k-com{color:#777}
-    .k-dash{color:#d20f39}.k-punc{color:#555}
+    nav,footer>a{display:none}
+    body{background:#fff;color:#000;padding:0;line-height:1.35;max-width:none}
+    body *{color:#222!important;background:transparent!important;border-color:#bbb!important}
+    header{break-after:avoid}
+    kbd,.badge{border:1px solid #999}
+    .grid{display:block;columns:2;column-gap:12px}
+    .card{margin-bottom:6px;overflow:visible}
+    .col-full{column-span:all}
+    .card-header{padding:4px 6px}
+    .card-header,.divider{break-after:avoid}
+    .card td{white-space:normal!important;padding:2px 5px}
+    td,td:last-child,pre,code,kbd,.note{font-size:9.5px}
+    pre{line-height:1.3}
+    tr,pre{break-inside:avoid}
+    .k-node{color:#1540a8!important}.k-str{color:#207319!important}
+    .k-num{color:#9c4000!important}.k-bool{color:#7025a7!important}
+    .k-prop{color:#825909!important}.k-dash{color:#b00c34!important}
   }
 </style>
 </head>
-<body>
+<body id="top">
 
 <header>
   <h1>KDL — Syntax Cheat Sheet <span style="font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0">for the zellij config</span></h1>
-  <div class="meta">KDL Document Language<br>config.kdl &middot; layouts &middot; themes</div>
+  <div class="meta">Config · layouts · themes</div>
 </header>
+
+<nav aria-label="Cheatsheets">
+  <a href="zellij-cheatsheet.html">Keys and commands</a>
+  <a href="zellij-plugins-cheatsheet.html">Plugins and themes</a>
+  <strong aria-current="page">KDL syntax</strong>
+  <a href="verification-checklist.html">Terminal checklist</a>
+</nav>
+<nav aria-label="On this page">
+  <a href="#node">Nodes</a>
+  <a href="#values">Values</a>
+  <a href="#comments">Comments</a>
+  <a href="#properties">Properties</a>
+  <a href="#structure">Structure</a>
+  <a href="#check">Check an edit</a>
+  <a href="#colors">Color key</a>
+</nav>
 
 <div class="grid">
 
-  <!-- ═══════════════════════ ANATOMY ═══════════════════════ -->
-  <div class="card col-2">
-    <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2>Anatomy of a Node</h2><span class="note" style="margin-left:8px">everything in KDL is a node: a name, then values, then an optional block</span></div>
-    <div class="lead">A <strong>node</strong> is one line of config. It has a <span class="k-node">name</span>, zero or more <span class="k-str">arguments</span> (positional values) and <span class="k-prop">properties</span> (<span class="k-prop">key</span>=value), and an optional <span class="k-punc">{ }</span> block of <strong>child nodes</strong>.</div>
+    <div class="card col-2">
+    <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2 id="node">Anatomy of a Node</h2><span class="note" style="margin-left:8px">Read a layout from the outer tab to its panes</span></div>
+    <div class="lead">A <strong>node</strong> has a <span class="k-node">name</span>, zero or more <span class="k-str">arguments</span> (positional values) and <span class="k-prop">properties</span> (<span class="k-prop">key</span>=value), and an optional <span class="k-punc">{ }</span> block of <strong>child nodes</strong>.</div>
     <table>
       <tr><td colspan="2"><pre><span class="k-node">tab</span> <span class="k-prop">name</span>=<span class="k-str">"code"</span> <span class="k-prop">focus</span>=<span class="k-bool">true</span> <span class="k-punc">{</span>
     <span class="k-node">pane</span> <span class="k-prop">size</span>=<span class="k-str">"75%"</span> <span class="k-punc">{</span> <span class="k-node">name</span> <span class="k-str">"editor"</span><span class="k-punc">;</span> <span class="k-punc">}</span>
@@ -115,9 +153,8 @@
     </table>
   </div>
 
-  <!-- ═══════════════════════ VALUES ═══════════════════════ -->
-  <div class="card">
-    <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2>Values &amp; Types</h2></div>
+    <div class="card">
+    <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="values">Values &amp; Types</h2></div>
     <table>
       <tr><td><span class="k-str">"quoted string"</span></td><td>string value; keep booleans/numbers unquoted when an option expects those types</td></tr>
       <tr><td><span class="k-str">"with \n \t \" \\"</span></td><td>escapes: newline, tab, quote, backslash</td></tr>
@@ -128,12 +165,11 @@
       <tr><td><span class="k-bool">true</span> &nbsp; <span class="k-bool">false</span></td><td>booleans <span class="badge active">zellij v1 style</span></td></tr>
       <tr><td><span class="k-bool">null</span></td><td>the null value (rare in zellij)</td></tr>
     </table>
-    <div class="lead" style="border-top:1px solid var(--overlay)"><strong style="color:var(--red)">Watch out — KDL v2:</strong> the newer KDL 2.0 spec writes these as <code>#true</code> / <code>#false</code> / <code>#null</code> and raw strings as <code>#"..."#</code>. Zellij 0.46.1 does <strong>not</strong> accept them — its config and layout parser is <strong>KDL v1 only</strong>, and v2 syntax is a parse error (verified; even with a <code>kdl-version 2</code> marker). Write bare <code>true</code>/<code>false</code> and <code>r"…"</code> raw strings.</div>
+    <div class="lead">Use <strong>KDL v1</strong> in Zellij 0.46.1. Write <code>true</code>, <code>false</code>, <code>null</code> and raw strings such as <code>r"…"</code>. KDL v2 forms such as <code>#true</code> cause a parse error.</div>
   </div>
 
-  <!-- ═══════════════════════ COMMENTS ═══════════════════════ -->
-  <div class="card">
-    <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2>Comments &amp; Disabling</h2></div>
+    <div class="card">
+    <div class="card-header"><div class="dot" style="background:var(--red)"></div><h2 id="comments">Comments &amp; Disabling</h2></div>
     <table>
       <tr><td><span class="k-com">// line</span></td><td>to end of line — the workhorse</td></tr>
       <tr><td><span class="k-com">/* block */</span></td><td>spans multiple lines</td></tr>
@@ -152,15 +188,14 @@
     </table>
   </div>
 
-  <!-- ═══════════════════════ ARGS VS PROPS ═══════════════════════ -->
-  <div class="card">
-    <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2>Arguments vs Properties</h2><span class="note" style="margin-left:8px">the #1 confusion</span></div>
+    <div class="card">
+    <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="properties">Arguments vs Properties</h2><span class="note" style="margin-left:8px">Position and names</span></div>
     <table>
       <tr><td><span class="k-str">"F12"</span></td><td><strong>argument</strong> — a bare value, meaning set by position</td></tr>
       <tr><td><span class="k-prop">size</span>=<span class="k-str">"50%"</span></td><td><strong>property</strong> — a <code>key=value</code> pair</td></tr>
     </table>
     <table>
-      <tr class="divider"><td colspan="2">Rules that bite</td></tr>
+      <tr class="divider"><td colspan="2">Writing values</td></tr>
       <tr><td>Order</td><td>arguments are <strong>positional</strong> (order matters); properties are not</td></tr>
       <tr><td>Spacing</td><td>no spaces around <code>=</code> &nbsp;→&nbsp; <span class="k-prop">focus</span>=<span class="k-bool">true</span>, never <code>focus = true</code></td></tr>
       <tr><td>Dupes</td><td>if a property repeats, the <strong>last</strong> one wins</td></tr>
@@ -170,35 +205,27 @@
 <span class="k-com">//   ↑ arg   ↑ child node ↑ its arg</span></pre></div>
   </div>
 
-  <!-- ═══════════════════════ STRUCTURE ═══════════════════════ -->
-  <div class="card">
-    <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2>Structure &amp; Tokens</h2></div>
+    <div class="card">
+    <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="structure">Structure &amp; Tokens</h2></div>
     <table>
       <tr><td><span class="k-punc">{ }</span></td><td>children block — indent is cosmetic, braces are real</td></tr>
-      <tr><td><span class="k-punc">;</span></td><td>ends a node; lets several share one line. <strong style="color:var(--red)">⚠ zellij:</strong> on one line a <code>}</code> does <em>not</em> end a node — end <strong>every</strong> node with <code>;</code>, including the last one and each closed block: <code>ui { pane_frames { rounded_corners true; }; }</code>. Without them the file (config <em>or</em> layout) fails to load. Across lines, newlines do this job — no <code>;</code> needed. (verified on 0.46.1)</td></tr>
+      <tr><td><span class="k-punc">;</span></td><td>End a node with a newline or semicolon. When another node or closing brace follows on the same line, include the semicolon. For example, <code>ui { pane_frames { rounded_corners true; }; }</code>.</td></tr>
       <tr><td><span class="k-punc">\</span></td><td>line continuation — wrap a long node</td></tr>
       <tr><td><span class="k-node">bare-ident</span></td><td>names/keys need no quotes if plain</td></tr>
     </table>
-    <table>
-      <tr class="divider"><td colspan="2">Seen in the keybinds block</td></tr>
-      <tr><td colspan="2"><pre><span class="k-node">bind</span> <span class="k-str">"F12"</span> <span class="k-punc">{</span> <span class="k-node">SwitchToMode</span> <span class="k-str">"Locked"</span><span class="k-punc">;</span> <span class="k-punc">}</span>
-<span class="k-com">//                              ↑ ';' ends the</span>
-<span class="k-com">//                                inner node</span></pre></td></tr>
-    </table>
+
     <div class="lead"><span class="k-node">clear-defaults</span>=<span class="k-bool">true</span> is a Zellij block property, for example on <code>keybinds</code> to remove inherited bindings. It is not a general KDL instruction; use it only on blocks documented to support it.</div>
   </div>
 
-  <!-- ═══════════════════════ ZELLIJ GOTCHAS ═══════════════════════ -->
-  <div class="card col-2">
-    <div class="card-header"><div class="dot" style="background:var(--peach)"></div><h2>KDL as zellij reads it — gotchas</h2><span class="note" style="margin-left:8px">where KDL and zellij's parser surprise you</span></div>
+    <div class="card col-2">
+    <div class="card-header"><h2 id="check">Check a KDL edit</h2></div>
     <table>
       <tr>
         <td style="width:50%;vertical-align:top;padding:8px 12px">
           <table>
-            <tr><td><span class="badge warn">silent</span></td><td>Unknown top-level option names can be <strong>ignored without error</strong>. <code>serialize_pane_veiwport true</code> (note the typo) does nothing; layout/action/plugin parsing has its own rules and may reject unknown nodes.</td></tr>
-            <tr><td><span class="badge warn">v1</span></td><td>Write <code>true</code>/<code>false</code>, not <code>#true</code>. Copy-pasting v2 KDL from the web makes the whole file fail to parse on 0.46.1.</td></tr>
-            <tr><td><span class="badge warn">;</span></td><td>On <strong>one line</strong>, a closing <code>}</code> doesn't end a node — write <code>{ floating true; }</code>, not <code class="bad">{ floating true }</code>, and put <code>;</code> after each closed block too (<code>…}; }</code>). Otherwise the file won't load. Multi-line blocks need none.</td></tr>
-            <tr><td><span class="badge active">live</span></td><td>Plain Zellij watches its loaded config, but some options require restart. The <code>zj</code> launcher loads a private snapshot: source/local JSON edits require a new session; reattaching an existing session keeps its snapshot.</td></tr>
+            <tr><td><span class="badge warn">spelling</span></td><td>Zellij can silently ignore an unknown option. Check names such as <code>serialize_pane_viewport</code> against <code>zellij setup --dump-config</code>.</td></tr>
+
+            <tr><td><span class="badge active">live</span></td><td>Plain Zellij watches its loaded config, but some options require restart. Start a fresh <code>zj</code> session to apply source or preference edits.</td></tr>
           </table>
         </td>
         <td style="vertical-align:top;padding:8px 12px">
@@ -210,12 +237,11 @@
         </td>
       </tr>
     </table>
-    <div class="lead" style="border-top:1px solid var(--overlay)"><strong>Quick self-check when an edit doesn't take effect:</strong> &nbsp;1) the intended config file and resource directory selected? &nbsp;2) a new <code>zj</code> session after source/JSON edits? &nbsp;3) exact option spelling and supported value type? &nbsp;4) KDL v1 booleans, quoting, braces and inline semicolons correct? &nbsp;Use <code>zellij --config-dir . setup --check</code> from the checkout, and add <code>--layout NAME</code> before <code>setup</code> to check a layout too. Parser success cannot prove that an unknown option is implemented.</div>
+    <div class="lead">From the checkout, run <code>zellij --config-dir . setup --check</code>. Add <code>--layout NAME</code> before <code>setup</code> to parse a layout too. If the edit has no effect, <a href="../docs/TROUBLESHOOTING.md#settings-have-no-effect">check the selected files and session</a>.</div>
   </div>
 
-  <!-- ═══════════════════════ COLOR KEY ═══════════════════════ -->
-  <div class="card">
-    <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2>Reading the colors</h2></div>
+    <div class="card">
+    <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="colors">Reading the colors</h2></div>
     <table>
       <tr><td><span class="k-node">node</span></td><td>node / child name</td></tr>
       <tr><td><span class="k-str">"string"</span></td><td>string argument or value</td></tr>
@@ -226,13 +252,12 @@
       <tr><td><span class="k-com">// note</span></td><td>comment</td></tr>
     </table>
   </div>
-
 </div><!-- .grid -->
 
 <footer>
-  <span>Printable API reference snapshot: Zellij 0.46.1. Current selected pins and explicit upgrades: VERSIONS.md.</span>
-  <span>KDL 1.0 dialect (zellij 0.46.1 reads v1 only — v2 syntax fails to parse) &nbsp;·&nbsp; spec: <code>kdl.dev</code></span>
-  <span>Plain Zellij watches loaded config &nbsp;·&nbsp; new zj sessions render snapshots &nbsp;·&nbsp; Catppuccin Mocha</span>
+  <span>Zellij 0.46.1 · <a href="../VERSIONS.md">Version pins</a></span>
+  <span><a href="https://kdl.dev/spec-v1/">KDL v1 specification</a> · <a href="../docs/CONFIGURATION.md">Configuration reference</a></span>
+  <a href="#top">Back to top</a>
 </footer>
 
 </body>

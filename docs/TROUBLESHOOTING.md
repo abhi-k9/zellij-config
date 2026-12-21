@@ -1,140 +1,128 @@
-# Terminal and plugin troubleshooting
+# Troubleshooting
 
-These notes cover Zellij 0.46.1, symptoms reported on 0.45.1, and the plugins listed in
-[VERSIONS.md](../VERSIONS.md). Check the executable actually used by the launcher
-before comparing results:
+[Home](../README.md) · [Install](INSTALL.md) · [Config reference](CONFIGURATION.md) ·
+[Terminal checklist](../cheatsheets/verification-checklist.html)
 
-```sh
-zj --version
-fish --version
-```
+From a new terminal outside Zellij, check **which launcher and executable
+you’re using**. A repository update can leave an older binary, copied launcher
+or running session in use.
 
-Use `zj.cmd --version` on native Windows; the Fish command applies only where you
-use Fish. Record the terminal application and its version too. The manifest
-does not replace an installed executable or override `ZJ_ZELLIJ_BIN`.
+| Platform | Check paths | Check version |
+| --- | --- | --- |
+| Linux, WSL or macOS | `zj doctor` | `zj --version` |
+| Windows | `zj.cmd doctor` | `zj.cmd --version` |
+
+Use `zj.cmd` for the commands below on native Windows. In WSL, run the Linux
+commands inside the distribution.
+
+| Symptom | Where to start |
+| --- | --- |
+| Command missing, wrong executable or old launcher | [Compare command paths](MIGRATE.md#1-find-the-active-commands) |
+| PowerShell blocks scripts | [Use the CMD wrapper](INSTALL.md#windows-powershell-says-scripts-are-disabled) |
+| Zellij rejects `doctor` | [Check the launcher](#zellij-reports-an-unrecognized-doctor-subcommand) |
+| Edits have no effect | [Check the selected files and session](#settings-have-no-effect) |
+| Ctrl keys print numbers | [Windows terminal input](#ctrl-keys-print-keyboard-reports-in-a-windows-console) |
+| A color code appears at the prompt | [Fish and terminal replies](#rgb-text-at-the-fish-prompt) |
+| Copy fails locally or over SSH | [Clipboard support](#copying-text-does-nothing) |
+| Screen has a blank strip after reattaching | [Check other clients](#blank-border-after-reattaching-a-nested-session) |
+| Monocle crashes on mouse movement | [Check the plugin build](#monocle-payload-error) |
+| Status bar or quit prompt looks wrong | [Plugin prompts](#plugin-prompts) |
 
 ## Zellij reports an unrecognized doctor subcommand
 
-The launcher handles `doctor` before starting Zellij. An old copy on PATH
-can forward it to Zellij instead. [Compare both launchers](MIGRATE.md#1-find-the-active-commands)
-and check for a manual binary that takes precedence over the system package.
+The launcher handles `doctor` before starting Zellij. An old launcher can
+forward it to Zellij instead. [Run the Git copy directly](MIGRATE.md#1-find-the-active-commands).
+If that works, [put it first on PATH](MIGRATE.md#4-make-the-checkout-launcher-the-default).
+Verify the result in a new terminal before [removing old copies](MIGRATE.md#6-uninstall-old-manual-copies).
 
-## Monocle payload error
+## Settings have no effect
 
-The published Monocle `v0.100.2` WASM was built with `zellij-tile` 0.41.2.
-With Zellij 0.45.1, mouse events can crash that artifact with:
+1. Check **Source config** and **Layout source directory** in `zj doctor`.
+   [File selectors](CONFIGURATION.md#config-directory-selection) can override
+   the directory you chose. A generated **Effective layout directory** is
+   normal with local preferences.
+2. Start a **new** session using an unused name. Plain `zellij` ignores local
+   JSON. Reattaching keeps the session’s original settings. To test a saved
+   default layout, omit `-n`. To test the rendered clock, use `-n zjstatus`
+   instead of a path to a layout file.
+3. [Inspect explicit preferences](GENERALIZATION.md#how-overrides-work) and
+   [refresh any deployed copy or standalone launcher](INSTALL.md#update-the-checkout).
+   If setup reports a lock or a damaged snapshot, [check recovery guidance](CONFIGURATION.md#deployment-snapshots-and-locks).
 
-```text
-ERROR: <NO PAYLOAD>
-PanicHookInfo
-file: "src/main.rs"
-line: 16
-ERROR IN PLUGIN
+## Ctrl keys print keyboard reports in a Windows console
+
+If **Ctrl+o** prints `[111;5u` or **Ctrl+p** prints `[112;5u`, check the bar.
+In **LOCKED**, press **F12** to unlock, or **Ctrl+g** if you chose that key.
+
+If this happens in **NORMAL**, open **Windows Terminal** and select the same
+PowerShell profile. Compare the same checkout in both hosts. From its root,
+run these commands with an unused session name.
+
+```powershell
+.\launcher\zj.cmd --version
+.\launcher\zj.cmd --config .\config.kdl --config-dir . -s keyboard-test -n minimal
 ```
 
-That line is the plugin registration macro. In the reproduced case, the crash
-comes from interpreting a newer mouse-event payload using the older plugin API;
-it is not a missing file-search payload or a Windows path problem. The same
-published artifact is used across platforms.
-
-[Upstream PR #20](https://github.com/imsnif/monocle/pull/20) identifies this API
-mismatch and updates the SDK and affected file-opening calls. This repository
-ships a compatible source build using the exact Zellij 0.46.1 SDK and the two
-required file-opening-call changes. Its refreshed dependency lock also avoids
-the upstream lock's affected `crossbeam-channel` 0.5.14. The
-[source and build instructions](../plugin-sources/monocle/README.md) identify the
-upstream baseline and complete local changes; [VERSIONS.md](../VERSIONS.md)
-records the selected artifact and hash. This is a repository build, not a newly
-published upstream release.
-
-[Update the checkout and any installed copies](INSTALL.md#update-the-checkout),
-then start a **fresh session** through `zj` or `zj.cmd`. Existing sessions
-retain their old plugin locations. The compatible build has a different
-artifact location, so you can keep the cache.
-
-Until the compatible build is active, keyboard-only Monocle use avoids the reproduced
-mouse trigger: open it with `Ctrl+o`, then `m`, and keep the pointer outside the
-popup. Disabling mouse support for the entire workspace changes unrelated pane
-selection, scrolling and resizing behavior.
+Press **Ctrl+o**, **Esc**, **Ctrl+p**, **Esc**. The bar should enter Session
+and Pane modes in turn. If it still prints characters, record the terminal
+host, Zellij version and whether you use native Windows or WSL. See the
+[upstream input report](https://github.com/zellij-org/zellij/issues/5017).
 
 ## RGB text at the Fish prompt
 
-Text such as `11;rgb:2e2e/3434/4040` is a terminal background-color reply: OSC 11
-reporting `#2e3440`. It should be consumed by the terminal-query handler, but can
-reach the shell as input. This can happen in a fresh session without nesting.
-Press **Ctrl+u** to clear the affected command line before typing a command.
+If you see text such as `11;rgb:2e2e/3434/4040`, press **Ctrl+u** to clear
+the command line. That text is a terminal reply about the background color.
 
-This symptom matches the Zellij 0.45.1 startup-query ownership bug described in
-[issue #5566](https://github.com/zellij-org/zellij/issues/5566). The upstream fix,
-[PR #5655](https://github.com/zellij-org/zellij/pull/5655), merged after 0.45.1.
-The selected 0.46.1 release includes that fix. If `zj --version` still reports
-0.45.1, update the executable selected by PATH or `ZJ_ZELLIJ_BIN`. Updating
-the configuration alone only changes the recorded version. See the
-[release changelog](https://github.com/zellij-org/zellij/blob/v0.46.1/CHANGELOG.md)
-and the [executable update steps](INSTALL.md#update-or-revert-zellij).
+Zellij 0.46.1 includes the [startup query fix](https://github.com/zellij-org/zellij/pull/5655)
+for [an issue seen on 0.45.1](https://github.com/zellij-org/zellij/issues/5566).
+Check `zj --version` and [update the selected executable](INSTALL.md#update-or-revert-zellij)
+if needed. If it persists, record `fish --version`, the terminal version and
+whether it happens in a fresh session outside any other multiplexer.
 
-If replies still reach Fish on 0.46.1, record the Zellij, terminal and Fish
-versions and whether it occurs outside a nested session. The earlier Fish
-startup-delay workaround adds latency to each shell and is unnecessary for
-testing whether the upstream fix resolves this symptom.
+## Copying text does nothing
+
+Try selecting text in a local pane and pasting into another app. If local
+copy works, repeat over SSH. Check the local terminal’s OSC 52 permission
+and any intervening multiplexer. A remote clipboard utility usually writes
+to the remote machine’s clipboard. See the [local and SSH checks](../cheatsheets/verification-checklist.html#item-1)
+and the optional `copy_command` examples in [config.kdl](../config.kdl).
 
 ## Blank border after reattaching a nested session
 
-Detaching an outer session keeps its panes running. If one pane contains an
-attached inner Zellij client, that client remains connected even after you
-attach to the inner session from a separate, larger terminal.
+A smaller client can still be attached inside a detached parent session.
+Zellij sizes a shared tab to the smallest client viewing it. From the
+reattached inner session, run `zj action list-clients`. From outside Zellij,
+use `zj --session inner action list-clients` with your actual session name.
 
-Zellij sizes a shared tab to the smallest client viewing that tab. For example,
-a 40-row terminal can give its nested client only 37 rows. The later standalone
-attachment still uses 37 rows while that smaller client is attached, leaving a
-blank strip. A terminal resize alone cannot remove the smaller client's limit.
-This is different from restoring a saved layout with only one attached client.
+To remove just the nested client, return to the parent, focus the inner
+session and detach that client. To disconnect **all other clients**, including
+collaborators, use the following steps from the larger inner attachment.
 
-From the reattached inner session, inspect the attached clients:
-
-```sh
-zj action list-clients
-```
-
-From an ordinary terminal outside Zellij, name the target session explicitly:
-
-```sh
-zj --session inner action list-clients
-```
-
-Replace `inner` with your session name; use `zj.cmd` on native Windows.
-
-In NORMAL mode, keep your current attachment and disconnect the others:
-
-**From the reattached inner session: Ctrl+o → w → Ctrl+x → Esc.**
-
-1. Press **Ctrl+o, then w** to open the built-in session manager.
-2. Press **Ctrl+x** to disconnect other clients of the current session.
+1. Press **Ctrl+o**, then **w** to open the session manager.
+2. Press **Ctrl+x** to disconnect the other clients.
 3. Press **Esc** to close the manager.
 
-**Ctrl+x disconnects all other clients of this session.** Use it only when that
-is intended; collaborators will also be detached. Their session programs keep
-running. Alternatively, return to the outer session and detach only its inner
-client. Do not kill or delete the parent session to clear the gap.
+The tab can now expand. The parent session and the inner session’s programs
+keep running. See [upstream issue #5624](https://github.com/zellij-org/zellij/issues/5624).
 
-In the Linux PTY reproduction, the tab expanded immediately from 37×118 to
-40×120 after the old client disconnected, and the parent server remained alive.
-A genuine shutdown followed by one-client resurrection used the full size.
-No permanent padding change to the shipped layouts was needed. See
-[upstream issue #5624](https://github.com/zellij-org/zellij/issues/5624), the
-[per-tab size calculation](https://github.com/zellij-org/zellij/blob/v0.45.1/zellij-server/src/screen.rs#L2387)
-and the [session-manager shortcut](https://github.com/zellij-org/zellij/blob/v0.45.1/default-plugins/session-manager/src/main.rs#L655).
+## Monocle payload error
 
-## Validation boundaries
+If moving the pointer into Monocle produces `<NO PAYLOAD>`, `PanicHookInfo`
+or `ERROR IN PLUGIN`, [update the checkout and any installed copies](INSTALL.md#update-the-checkout).
+Start a **fresh** session through `zj`. Open Monocle with **Ctrl+o**, then **m**
+and [test search and mouse input](../cheatsheets/verification-checklist.html#item-14).
 
-On Linux, `python3 tools/smoke_plugin_compatibility.py` exercises the compatible
-Monocle through the offline launcher, including mouse events and real search
-results. It also grants Multitask permission in the disposable session and checks
-the output of a two-step task. Separate sessions exercise first-use permission,
-`n`, `Esc` and affirmative quit with the popup over the compact bar and the
-one-line prompt over a live zjstatus bar. The test also cancels Zellij's native
-dialog. CI runs these tests in the Linux Python 3.14 regression job.
+The old upstream WASM could crash on newer mouse events. The
+[compatibility build](../plugin-sources/monocle/README.md) uses a different
+artifact location. Keep the cache. In an older session, keep the pointer
+outside the popup and search with the keyboard until you can switch.
 
-Check Windows input, clipboard access, nested sessions and terminal-specific
-timing on the affected machine. Use the
-[on-machine checklist](../cheatsheets/verification-checklist.html).
+## Plugin prompts
+
+- **zjstatus** — Click the bar to focus the one-line permission prompt.
+  [Review what it requests](CONFIGURATION.md#plugins-and-permissions).
+  For competing frames, press **Ctrl+p**, then **z**, or
+  [save the layout preference](GENERALIZATION.md#timezones-and-optional-commands).
+- **Quit** — Permission approval leaves the quit question unanswered.
+  If the question is clipped, enlarge the terminal or cancel with **Esc**.
+  [Compare space requirements and keys](QUIT_CONFIRMATION.md#choose-a-display-style).
