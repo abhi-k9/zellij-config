@@ -1,8 +1,9 @@
 # Switch from a manual installation
 
 Keep one package-managed `zellij` and use the `zj` launcher inside your Git
-checkout. You can switch either part independently. If both already resolve
-correctly, go straight to [verification](#5-verify-in-a-new-terminal).
+checkout. You can switch either part independently. Already switched?
+[Verify the new setup](#5-verify-in-a-new-terminal) or
+[uninstall old manual copies](#6-uninstall-old-manual-copies).
 
 Save work and close sessions using the old executable before moving it.
 Work outside Zellij. In WSL, run the Linux steps inside the distribution.
@@ -53,10 +54,11 @@ binary or shim. On many Linux systems `/bin` links to `/usr/bin`. Leave both
 alone. Check symlinks and aliases before moving anything. If another manager
 such as Cargo or Scoop owns a copy, use that manager to remove it.
 
-Before renaming a wrapper, check its header for `zellij-config launcher`.
-Setup can skip unrelated files with the same names. Run only the applicable
-lines below. Use a different backup name if any destination already exists.
-Keep the backups until verification succeeds.
+Before renaming a wrapper, [check its header](#6-uninstall-old-manual-copies)
+for `zellij-config launcher`. Setup can skip unrelated files with the same
+names. Run only the applicable lines below. Use a different backup name
+if any destination already exists. Keep the backups and the adjacent
+`.zellij-config/` helper folder together until verification succeeds.
 
 ### Linux, WSL and macOS
 
@@ -85,17 +87,6 @@ ren "%LOCALAPPDATA%\Programs\zellij-config\bin\zj.cmd" zj.cmd.manual-backup
 ren "%LOCALAPPDATA%\Programs\zellij-config\bin\zj.ps1" zj.ps1.manual-backup
 ```
 
-### Other files from setup
-
-Setup can copy **all three** wrappers (`zj`, `zj.cmd`, `zj.ps1`) on any OS.
-Rename any remaining confirmed copies the same way.
-
-When no remaining wrapper uses it, rename the old bin directory’s
-`.zellij-config` subfolder to `.zellij-config.manual-backup`. First check
-that it contains the copied `manage.py`, `zjconfig/` and `versions.json`.
-Leave unfamiliar contents or links alone. Never move the Git checkout’s
-`launcher/` or `tools/` directories.
-
 ## 4. Make the checkout launcher the default
 
 Keep shared directories such as `~/.local/bin` on PATH. Remove entries
@@ -112,9 +103,9 @@ Command Prompt. Keep intentional custom config selectors.
 | fish | `~/.config/fish/config.fish` | `fish_add_path --path --move "$HOME/.config/zellij/launcher"` |
 | PowerShell or Command Prompt | Environment Variables → User variables → Path | Add or move `%APPDATA%\Zellij\config\launcher` ahead of old launcher entries. |
 
-In fish, inspect `set --show ZJ_ZELLIJ_BIN` and `set --show fish_user_paths`
-for persistent changes. If the override was saved as a universal variable,
-remove it with `set --erase --universal ZJ_ZELLIJ_BIN`. Keep unrelated PATH entries.
+In fish, check `set --show fish_user_paths` first. If the checkout’s launcher
+already comes first, skip the startup edit. If `set --show ZJ_ZELLIJ_BIN`
+shows an obsolete universal override, use `set --erase --universal ZJ_ZELLIJ_BIN`.
 
 ## 5. Verify in a new terminal
 
@@ -134,37 +125,160 @@ If anything is wrong, undo the PATH and override changes and rename the
 backups to their original names, checking for collisions first. If you
 replaced a deployed config, [restore the old folder](INSTALL.md#undo-a-direct-installation).
 
-## 6. Clean up after verification
+## 6. Uninstall old manual copies
 
-Delete only the backups you made and no longer need. These examples ask for
-confirmation. Skip any names you didn’t back up.
+Even when `zj doctor` works, an old bin directory can still contain wrappers
+and hidden files. These steps remove copies left by `install-zellij` or setup
+while keeping the packaged Zellij and Git checkout.
 
-**Linux, WSL and macOS**
+- [Linux, WSL and macOS](#uninstall-on-linux-wsl-and-macos)
+- [Windows](#uninstall-on-windows)
+- [Verify after cleanup](#verify-after-cleanup)
+
+**Before deleting anything**, [verify the replacements](#5-verify-in-a-new-terminal),
+close any session using the old binary and wait for installers to finish.
+Keep files you need for rollback. Leave shared bin folders, package files,
+links, the checkout, config backups and local preferences alone.
+
+| What you find in an old bin directory | How to decide what to remove |
+| --- | --- |
+| `zellij` or `zellij.exe` | [Check ownership](#2-confirm-the-replacements-first). [Move a confirmed manual binary aside](#3-move-confirmed-manual-copies-aside) and verify again before deleting its backup. |
+| `zj`, `zj.cmd`, `zj.ps1` | Setup can copy all three on **any OS**. Look for `zellij-config launcher` in the first three lines. Skip unfamiliar files. |
+| `.zellij-config/` | Expect `manage.py`, `versions.json` and `zjconfig/` with Python modules and possibly `__pycache__/`. Keep the folder if anything looks unfamiliar or a wrapper still uses it. |
+| `.zj-helper.lock` and `.zj-binary.lock` | These can remain after a successful install. Only remove them if you retired the corresponding installer in this folder and **no installer is running**. |
+| Names ending in `.manual-backup` | Delete only backups you made and no longer need. |
+
+### Uninstall on Linux, WSL and macOS
+
+**Find candidates.** In Bash, zsh or fish, check the old bin directory,
+including hidden files. Repeat for `~/.local/opt/zellij/bin`,
+`~/.local/opt/zellij-test/bin` or a custom `--bin-dir` if you used one.
+In WSL, work inside the Linux distribution.
 
 ```sh
-rm -i "$HOME/.local/bin/zellij.manual-backup" "$HOME/.local/bin/zj.manual-backup"
+find "$HOME/.local/bin" -maxdepth 1 \
+  \( -name 'zj*' -o -name 'zellij*' -o -name '.zj-*' -o -name '.zellij-config*' \) -ls
 ```
 
-**Windows PowerShell**
+**Check persistent settings.** In fish, check both universal variables and
+startup files. Keep `~/.config/zellij/launcher` and `~/.local/bin` in
+`fish_user_paths` if they already appear in that order. An empty search of
+the startup files is normal when fish saved the path as a universal variable.
+
+```fish
+set --show fish_user_paths ZJ_ZELLIJ_BIN ZJ_PYTHON ZELLIJ_CONFIG_DIR ZELLIJ_CONFIG_FILE
+grep -rnE 'zellij|ZJ_|fish_add_path' ~/.config/fish/config.fish ~/.config/fish/conf.d/ 2>/dev/null
+```
+
+In Bash or zsh, check the environment and your shell’s startup files.
+
+```sh
+env | grep -E '^(ZJ_ZELLIJ_BIN|ZJ_PYTHON|ZELLIJ_CONFIG_DIR|ZELLIJ_CONFIG_FILE)='
+grep -nE 'zellij|ZJ_' ~/.profile ~/.bash_profile ~/.bashrc ~/.zprofile ~/.zshrc 2>/dev/null
+```
+
+Unset overrides are normal. [Correct only obsolete settings](#4-make-the-checkout-launcher-the-default).
+
+**Inspect the matches.** Use only the paths you found. Substitute the actual
+names throughout, including `.manual-backup` for renamed files or folders.
+
+```sh
+head -n 3 "$HOME/.local/bin/zj"
+head -n 3 "$HOME/.local/bin/zj.cmd" "$HOME/.local/bin/zj.ps1"
+ls -laR "$HOME/.local/bin/.zellij-config"
+```
+
+**Remove confirmed leftovers only.** Run one applicable line at a time.
+Skip the locks if you still use either installer in this folder.
+The last command prompts for each item. On Linux with GNU `rm`, use
+`rm -rIv` in place of `rm -ri` for one prompt after reviewing the entire folder.
+
+```sh
+rm -i "$HOME/.local/bin/zellij.manual-backup"
+rm -i "$HOME/.local/bin/zj.manual-backup"
+rm -i "$HOME/.local/bin/zj.cmd"
+rm -i "$HOME/.local/bin/zj.ps1"
+rm -i "$HOME/.local/bin/.zj-helper.lock"
+rm -i "$HOME/.local/bin/.zj-binary.lock"
+rm -ri "$HOME/.local/bin/.zellij-config"
+```
+
+### Uninstall on Windows
+
+**Find candidates.** Use PowerShell for the inspection and confirmation
+prompts. From Command Prompt, enter `powershell.exe -NoProfile` first and
+`exit` when done. Adjust the paths for any custom `--bin-dir`.
 
 ```powershell
-Remove-Item -Confirm -LiteralPath "$env:LOCALAPPDATA\Programs\Zellij\bin\zellij.exe.manual-backup"
-Remove-Item -Confirm -LiteralPath "$env:LOCALAPPDATA\Programs\zellij-config\bin\zj.cmd.manual-backup"
-Remove-Item -Confirm -LiteralPath "$env:LOCALAPPDATA\Programs\zellij-config\bin\zj.ps1.manual-backup"
+$launcherBin = "$env:LOCALAPPDATA\Programs\zellij-config\bin"
+$binaryBin = "$env:LOCALAPPDATA\Programs\Zellij\bin"
+$testBin = "$env:LOCALAPPDATA\Programs\Zellij-test\bin"
+foreach ($dir in $launcherBin, $binaryBin, $testBin) {
+    if (Test-Path -LiteralPath $dir -PathType Container) {
+        Get-ChildItem -LiteralPath $dir -Force
+    }
+}
 ```
 
-**Windows Command Prompt**
+**Check persistent settings.** Review **Environment Variables → User variables**
+for old Path entries or overrides. Check the current shell too.
 
-```bat
-del /p "%LOCALAPPDATA%\Programs\Zellij\bin\zellij.exe.manual-backup"
-del /p "%LOCALAPPDATA%\Programs\zellij-config\bin\zj.cmd.manual-backup"
-del /p "%LOCALAPPDATA%\Programs\zellij-config\bin\zj.ps1.manual-backup"
+```powershell
+[Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+Get-ChildItem Env: | Where-Object Name -In 'ZJ_ZELLIJ_BIN','ZJ_PYTHON','ZELLIJ_CONFIG_DIR','ZELLIJ_CONFIG_FILE'
 ```
 
-In your file manager, show hidden files and review any other renamed
-wrappers and the retired helper folder before moving them to Trash.
-The old bin folder’s `.zj-helper.lock` and `.zj-binary.lock` can stay.
-Remove them only after retiring those installers and confirming none is
-running. Remove only empty, dedicated directories. Preserve shared bin
-folders, config backups, local preferences and [launcher state](GENERALIZATION.md#executables-and-paths)
-that running or recoverable sessions may still use.
+**Inspect the matches.** Use the same PowerShell window and only the paths
+you found. Include `.manual-backup` for any renamed files or folders.
+Leave links and junctions alone.
+
+```powershell
+Get-Content -LiteralPath "$launcherBin\zj" -TotalCount 3
+Get-Content -LiteralPath "$launcherBin\zj.cmd" -TotalCount 3
+Get-Content -LiteralPath "$launcherBin\zj.ps1" -TotalCount 3
+Get-ChildItem -LiteralPath "$launcherBin\.zellij-config" -Force -Recurse
+```
+
+**Remove confirmed leftovers only.** Run one applicable line at a time.
+Use `$testBin` in place of `$binaryBin` for a retired test installation.
+Skip locks for installers you still use. The last three commands use
+`-Force` for hidden items and still ask for confirmation. Skip the folder
+if it contains anything you want to keep.
+
+```powershell
+Remove-Item -LiteralPath "$binaryBin\zellij.exe.manual-backup" -Confirm
+Remove-Item -LiteralPath "$launcherBin\zj.cmd.manual-backup" -Confirm
+Remove-Item -LiteralPath "$launcherBin\zj.ps1.manual-backup" -Confirm
+Remove-Item -LiteralPath "$launcherBin\zj" -Confirm
+Remove-Item -LiteralPath "$launcherBin\.zj-helper.lock" -Force -Confirm
+Remove-Item -LiteralPath "$binaryBin\.zj-binary.lock" -Force -Confirm
+Remove-Item -LiteralPath "$launcherBin\.zellij-config" -Recurse -Force -Confirm
+```
+
+### Verify after cleanup
+
+Repeat the directory scan. Unrelated files and any copies you chose to
+keep should remain. Open a new terminal outside the checkout and run
+the checks for your shell.
+
+| Shell | Check command paths | Check the launcher |
+| --- | --- | --- |
+| Bash, zsh or fish | `command -v zellij` and `command -v zj` | `zj doctor` |
+| PowerShell | `Get-Command zellij,zj.cmd -All` | `zj.cmd doctor` |
+| Command Prompt | `where.exe zellij` and `where.exe zj.cmd` | `zj.cmd doctor` |
+
+- The first `zellij` should come from [your package manager](#2-confirm-the-replacements-first).
+  On Arch, `pacman -Qo /usr/bin/zellij` should report the `zellij` package
+  and `pacman -Qkk zellij` should report no altered files. Seeing both
+  `/bin/zellij` and `/usr/bin/zellij` is normal when `/bin` links to `/usr/bin`.
+- The first `zj` or `zj.cmd` should be in the checkout’s `launcher/` directory.
+  In `doctor`, **Zellij executable** should resolve to the same package.
+  **Source config** and **Layout source directory** should point to the
+  checkout’s `config.kdl` and `layouts/`.
+- Keep the **Launcher plugin cache**. A `runtime-…` path under
+  [launcher state](GENERALIZATION.md#executables-and-paths) is expected.
+  With local preferences, **Effective layout directory** can point to a
+  generated snapshot there.
+
+If a command still points to the old location, [check all matches and overrides](#1-find-the-active-commands)
+before removing anything else.

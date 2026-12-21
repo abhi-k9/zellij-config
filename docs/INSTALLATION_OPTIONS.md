@@ -134,10 +134,9 @@ Setup reports and skips unrelated files at wrapper names. If a name is taken,
 choose another bin directory. [Add that directory to PATH](#use-the-copied-launcher).
 
 [Update](INSTALL.md#update-the-checkout) or [roll back](INSTALL.md#roll-back-a-checkout-update)
-the checkout, then repeat `--launcher-only` with the same bin directory. To undo the copy,
-move aside only the wrappers setup installed and their `.zellij-config/`
-directory. Keep unrelated files and shared PATH entries. Config restore
-does not remove external helpers.
+the checkout, then repeat `--launcher-only` with the same bin directory.
+Config restore leaves external helpers in place. To remove them,
+[identify and uninstall the copied launcher files](MIGRATE.md#6-uninstall-old-manual-copies).
 
 ### Use the copied launcher
 
@@ -187,3 +186,5 @@ launcher, setup and validation. Plain `zellij` still uses PATH. Close the
 terminal to end the override. To update this binary, save a copy, then
 repeat the download from the updated checkout. To revert, restore the copy
 or download from the [previous revision](INSTALL.md#roll-back-a-checkout-update).
+When you finish testing, [remove the manual copy](MIGRATE.md#6-uninstall-old-manual-copies)
+from the test directory.
