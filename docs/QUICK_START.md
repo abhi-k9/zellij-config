@@ -19,7 +19,7 @@ layout. Each pane opens a shell in your launch directory.
 | `default` | A `main` tab, a separate `shell` tab and a compact bar | `zj -s project -n default` |
 | `dev` | `code` with a large editor pane and a smaller shell, `git`, and a split `logs` tab | `zj -s myproject -n dev` |
 | `minimal` | One shell and a compact bar | `zj -s scratch -n minimal` |
-| `zjstatus` | The two default tabs with a [richer status bar](GENERALIZATION.md#timezones-and-optional-commands) | `zj -s dashboard -n zjstatus` |
+| `zjstatus` | The two default tabs with a [numbered tabs and mode hints](ZJSTATUS.md) | `zj -s dashboard -n zjstatus` |
 
 - [ ] Run one command from the table. The tab names and pane arrangement
   should match its **What opens** column. Pane labels describe where to run

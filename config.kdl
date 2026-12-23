@@ -19,7 +19,7 @@ theme "catppuccin-mocha"
 // Set explicit_theme_hue only to force one side and ignore terminal reports.
 // explicit_theme_hue "dark"
 
-// Ctrl+p, z toggles frames for this session. Turn them off for zjstatus.
+// Ctrl+p, z toggles frames for this session. The optional bar leaves frames to Zellij.
 pane_frames true                        // default
 
 // Choose full, titles or none. Rounded corners need a full border.

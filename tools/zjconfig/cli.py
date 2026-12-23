@@ -140,7 +140,7 @@ def main(argv=None) -> int:
     preferences.add_argument('--config-dir', type=Path)
     preferences.add_argument('--profile', choices=['portable', 'classic'])
     preferences.add_argument('--timezone')
-    preferences.add_argument('--git-status', choices=['on', 'off'])
+    preferences.add_argument('--git-status', choices=['on', 'off'], help='Show the startup directory Git branch in zjstatus')
     preferences.add_argument('--session-name')
     preferences.add_argument('--attach-to-session', choices=['on', 'off'])
     preferences.add_argument('--project-sessions', action='store_true')

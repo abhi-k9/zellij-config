@@ -148,3 +148,39 @@ kbd { display: inline-block; font-weight: 600; background: #313244; padding: 0 5
   .k-prop { color: #825909 !important }
   .k-dash { color: #b00c34 !important }
 }
+
+/* Offline mode chooser. Keep every example readable on paper. */
+.preview { min-width: 0; padding: 4px 12px; border: 0; margin-top: 10px; font-size: .85rem }
+.preview legend { color: var(--muted); margin-bottom: 5px }
+.preview input { accent-color: var(--blue) }
+.preview label { display: inline-block; cursor: pointer; padding: 4px 12px 4px 2px }
+.preview :checked + label { color: var(--blue); text-decoration: underline; text-underline-offset: 4px }
+.demo {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+  padding: 12px; margin-top: 6px; background: var(--bg); white-space: pre-wrap;
+  font: .82rem/1.65 ui-monospace, Consolas, "DejaVu Sans Mono", monospace;
+}
+.demo b, .demo strong { display: inline-block; background: var(--blue); color: var(--bg); padding: 0 .5ch }
+.demo .pane b { background: var(--green) }
+.demo .tab b { background: var(--peach) }
+.demo .session b { background: var(--mauve) }
+.demo .locked b, .demo strong { background: var(--red) }
+@media screen {
+  .demo > span:not(.tabs, .context), .demo strong,
+  #compact:checked ~ .demo .tabs, #compact:checked ~ .demo .context { display: none }
+  #compact:checked ~ .demo .compact, #normal:checked ~ .demo .normal,
+  #pane:checked ~ .demo .pane, #tab:checked ~ .demo .tab,
+  #session:checked ~ .demo .session, #locked:checked ~ .demo .locked,
+  #sync:checked ~ .demo .sync, #sync:checked ~ .demo strong { display: inline-block }
+}
+@media screen and (max-width: 920px) {
+  .demo .context { display: none }
+}
+@media print {
+  .preview :is(input, label, legend), .demo .sync { display: none }
+  .demo { font-size: 8pt; padding: 0; margin: 0; gap: 2px 12px }
+}
+@media print {
+  .plugins td, .plugins code, .plugins kbd, .plugins .lead, .plugins .note { font-size: 7.5pt; line-height: 1.2 }
+  .plugins .card td { padding: 1px 4px }
+}

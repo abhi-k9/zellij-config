@@ -113,8 +113,8 @@ The parent session and the inner session’s programs keep running. See [upstrea
 
 - **zjstatus** — Click the bar to focus the one-line permission prompt.
   [Review what it requests](CONFIGURATION.md#plugins-and-permissions).
-  For competing frames, press **Ctrl+p**, then **z**, or
-  [save the layout preference](GENERALIZATION.md#timezones-and-optional-commands).
+  Try `zj action show-bars`. Widen the terminal if [tabs or clock disappear](ZJSTATUS.md#read-the-row).
+  Use **Ctrl+p**, then **z** for pane frames.
   If CPU usage rises, compare a fresh `-n default` session and disable the
   optional Git widget. Upstream tracks [session updates](https://github.com/dj95/zjstatus/issues/321)
   and [command refreshes](https://github.com/dj95/zjstatus/issues/327).
