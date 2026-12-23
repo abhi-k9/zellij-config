@@ -148,6 +148,11 @@ the whole push. Renames count on both paths. An unknown or empty comparison,
 a tag or **Run workflow** selects all checks. The live network test still
 requires the manual `network_smoke` option.
 
+The Linux 3.15 job supplies Fish and zsh so the suite can run bare `zj`
+and the setup wrapper in both shells and Bash. Other Unix runners skip
+individual shell tests if the shell is missing. Windows runners check
+bare `zj` in Windows PowerShell, PowerShell 7 and Command Prompt.
+
 The [Linux terminal smoke test](../tools/smoke_terminal.py)
 runs in disposable offline sessions. It covers native quit and cancellation,
 both detach paths, reattachment to the same shell, locking, keybinding

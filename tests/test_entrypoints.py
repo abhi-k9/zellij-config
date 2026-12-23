@@ -1,8 +1,4 @@
-"""Native entry-point discovery and argument forwarding without real installs.
-
-Windows fixtures use process-scoped PowerShell policy flags for reviewed test
-scripts. They do not change user/machine policy; normal users can use zj.cmd.
-"""
+"""Native entry-point discovery and argument forwarding without real installs."""
 from __future__ import annotations
 
 import base64
@@ -99,14 +95,28 @@ class EntrypointTests(unittest.TestCase):
         self.assertIn('Usage: check.sh --updates [CONFIG_FILE]', result.stderr)
         self.assertEqual(result.stdout, '')
 
+    def check_unix_shell(self, name, *flags):
+        shell = shutil.which(name)
+        if not shell:
+            self.skipTest(f'{name} is not installed')
+        self.environment.pop('BASH_ENV', None)
+        self.environment['PATH'] = str(self.root / 'launcher') + os.pathsep + os.environ['PATH']
+        result = self.run_entry([shell, *flags, '-c', 'zj -s "workspace 雪" -n default'], cwd=self.root.parent)
+        self.assertEqual(self.arguments(result), ['launch', '--', '-s', 'workspace 雪', '-n', 'default'])
+        result = self.run_entry([shell, *flags, '-c', './setup.sh --dry-run'], cwd=self.root)
+        self.assertEqual(self.arguments(result), ['install', '--dry-run'])
+
     @unittest.skipIf(os.name == 'nt', 'Unix Fish invocation')
     def test_fish_can_invoke_launcher_and_setup(self):
-        fish = shutil.which('fish')
-        if not fish:
-            self.skipTest('Fish is not installed')
-        for name, prefix in [('launcher/zj', ['launch', '--']), ('setup.sh', ['install'])]:
-            result = self.run_entry([fish, '-c', '$argv[1] $argv[2..-1]', str(self.root / name), '--dry-run'])
-            self.assertEqual(self.arguments(result), [*prefix, '--dry-run'])
+        self.check_unix_shell('fish', '--no-config')
+
+    @unittest.skipIf(os.name == 'nt', 'Unix Bash invocation')
+    def test_bash_can_invoke_launcher_and_setup(self):
+        self.check_unix_shell('bash', '--noprofile', '--norc')
+
+    @unittest.skipIf(os.name == 'nt', 'Unix zsh invocation')
+    def test_zsh_can_invoke_launcher_and_setup(self):
+        self.check_unix_shell('zsh', '-f')
 
     @unittest.skipUnless(os.name == 'nt', 'Native Windows entry points')
     def test_windows_override_preserves_arguments_and_exit_status(self):

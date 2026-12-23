@@ -89,6 +89,13 @@ jobs:
         run: |
           zellij --version
           python tools/manage.py check
+      - name: Provide Fish and zsh for launcher tests
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.15'
+        run: |
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q --no-install-recommends fish zsh >/dev/null
+          fish --version
+          zsh --version
       - name: Direct-clone, fallback and deployment regressions
         run: python -m unittest discover -s tests -v
       - name: Exercise sessions, native controls and zjstatus in a real terminal
