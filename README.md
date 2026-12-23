@@ -4,7 +4,7 @@ Keep an editor, shells and logs in a named terminal workspace. Detach, then
 return to the same running programs. This config includes four layouts,
 Catppuccin Mocha and a launcher called `zj`. The default, minimal and dev
 layouts use Zellij’s built-in compact bar. The only external plugin, zjstatus,
-is optional.
+is optional. [Try numbered tabs, keyboard hints and sync warnings](docs/ZJSTATUS.md).
 
 **Detach with Ctrl+o, then d to leave programs running.** Ctrl+o, then q
 opens Zellij’s dialog with Quit selected. **Confirming Quit ends the session

@@ -213,6 +213,43 @@ class SmokeSession:
         self.key(b'\r')
         self.reattach()
 
+    def check_status(self):
+        """Require fresh output from the WASM bar after each transition."""
+        import fcntl
+        import termios
+
+        for key, hint in [(b'\x10', 'x:Close f:Full'), (b'\x14', 'r:Rename 1-9:Go'),
+                          (b'\x0f', 'h:Help d:Detach q:Quit'), (b'\x1b[24~', 'F12 unlock'),
+                          (b'\x1b[24~', 'NORMAL')]:
+            self.expect(key, hint)
+
+        def observe(action, *labels):
+            start = len(self.log)
+            action()
+            self.wait(lambda: all(label in self.text(start) for label in labels),
+                      f'Missing status labels: {labels}')
+
+        def resize(cols):
+            fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack('HHHH', 40, cols, 0, 0))
+
+        observe(lambda: resize(40), 'NORMAL', '[1:main]', '2:shell')
+        observe(lambda: resize(150), '[1:main]', self.name)
+        observe(lambda: self.cli('action', 'rename-tab', 'shell'), '[1:shell]', '2:shell')
+        observe(lambda: self.cli('action', 'rename-tab', '雪'), '[1:雪]')
+        self.key(b'\x10r')
+        self.wait(lambda: sum(not p['is_plugin'] for p in self.panes()) == 3, 'Split failed')
+        observe(lambda: self.cli('action', 'next-swap-layout'), 'vertical', '[1:雪]')
+        self.expect(b'\x14s', 'SYNC')
+        observe(lambda: self.key(b'\x10f'), 'SYNC', '[1:雪] F')
+        self.key(b'\x10f')
+        self.key(b'\x14s')
+        observe(lambda: self.cli('action', 'toggle-floating-panes'), '[1:雪] +')
+        self.cli('action', 'toggle-floating-panes')
+        self.cli('action', 'hide-bars')
+        observe(lambda: self.cli('action', 'show-bars'), '[1:雪]')
+        self.key(b'\x10Z')
+        self.expect(b'\x10Z', r'\[1:雪\]')
+
     def exercise(self):
         self.wait(lambda: any(not p['is_plugin'] for p in self.panes()), 'No terminal pane')
         if self.layout == 'zjstatus':
@@ -223,6 +260,7 @@ class SmokeSession:
             self.key(b'y')
             self.wait(lambda: 'NORMAL' in self.text(start) and self.name in self.text(start),
                       'Missing mode or session name in zjstatus')
+            self.check_status()
         else:
             self.wait(lambda: 'NORMAL' in self.text(), 'Missing compact bar')
             if 'Allow?' in self.text() or any(p['plugin_url'] == 'zjstatus' for p in self.panes()):

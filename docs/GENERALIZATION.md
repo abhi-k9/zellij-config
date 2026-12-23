@@ -117,7 +117,7 @@ unchanged. Press **Ctrl+p**, then **z** to toggle frames for the session.
   Python packages. Other IANA zones use Python’s `zoneinfo` database.
   If a zone is unavailable, install system timezone data or the `tzdata`
   package for the Python interpreter the launcher uses.
-- **Git** — `--git-status on` runs Git in the layout’s startup directory.
+- **Git** — [`start:branch`](ZJSTATUS.md#clock-and-git) reports the startup directory with `--git-status on`.
   Changing focus or directories in a pane leaves the widget there. If Git
   is missing from PATH, the launcher disables the widget for that launch
   and keeps the saved choice.

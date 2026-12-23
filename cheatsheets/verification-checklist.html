@@ -133,10 +133,10 @@
 <div class="item">
   <div class="item-head"><input type="checkbox" id="check-item-8"><h2 id="item-8"><label for="check-item-8">zjstatus status bar renders <span class="opt">if you adopt zjstatus</span></label></h2></div>
   <div class="item-body">
-    <div class="row"><span class="lbl">Tests</span><span class="val"><code>layouts/zjstatus.kdl</code>; clock, colors, frame behavior and optional Git widget need visual checks</span></div>
-    <div class="row"><span class="lbl">Do</span><span class="val">Run <code>zj -s zjs -n zjstatus</code> in a checkout with portable defaults. Focus the bar to read and respond to any permission prompt. Toggle frames with <kbd>Ctrl+p</kbd>, then <kbd>z</kbd> if needed, or save <code>--pane-frames off</code> through the configure helper.</span></div>
-    <div class="row pass"><span class="lbl">Pass</span><span class="val">The bar shows mode, session, tabs and UTC clock. With 2+ panes, the swap layout name changes when cycling <kbd>Alt+]</kbd>, without frame flicker. Git appears only when explicitly enabled and Git is available; verify it against the session's startup directory.</span></div>
-    <div class="row"><span class="lbl">Note</span><span class="val" style="color:var(--muted)">UTC and no Git command are the portable defaults. <a href="../docs/GENERALIZATION.md#timezones-and-optional-commands">Enable the Git widget or change the timezone</a> if wanted, then start a new <code>zj</code> session. Plain <code>zellij</code> ignores the local JSON preferences.</span></div>
+    <div class="row"><span class="lbl">Do</span><span class="val">Start <code>zj -s zjs -n zjstatus</code> in a disposable session. <a href="../docs/ZJSTATUS.md">Review permissions</a>. Check <kbd>Ctrl+t</kbd> then <kbd>Esc</kbd>. Rename a tab and split a pane.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">One row shows <code>x:Close</code> in Tab mode. Normal restores the numbered tabs. Click a tab, then cycle swaps with <code>zj action next-swap-layout</code>. The bar stays in place.</span></div>
+    <div class="row"><span class="lbl">Safety</span><span class="val">In a wide window press <kbd>Ctrl+t</kbd> then <kbd>s</kbd>. Expect red SYNC. Repeat immediately to turn it off before typing. Check <kbd>Ctrl+p</kbd> then <kbd>Shift+z</kbd> hides and restores the bar on successive uses. Lowercase <kbd>z</kbd> toggles frames.</span></div>
+    <div class="row"><span class="lbl">Compare</span><span class="val">Narrow the window. The clock should give way to tabs. Widen for the UTC clock on portable. If enabled, compare <code>start:</code> with the branch at launch. <a href="zellij-plugins-cheatsheet.html#preview">Preview modes</a>.</span></div>
   </div>
 </div>
 

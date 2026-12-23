@@ -23,6 +23,7 @@
 <nav aria-label="On this page">
   <a href="#builtin">Built-ins</a>
   <a href="#search">Search</a>
+  <a href="#preview">Preview</a>
   <a href="#zjstatus">Optional bar</a>
   <a href="#permissions">Trust and offline use</a>
   <a href="#widgets">Bar styling</a>
@@ -30,6 +31,33 @@
 </nav>
 
 <main id="content" class="grid plugins">
+<section class="card col-full">
+  <div class="card-header"><h2 id="preview">Compare the bars</h2><span class="mode-badge">Illustrations · default keys</span></div>
+  <fieldset class="preview">
+    <legend>Choose a view with the arrow keys</legend>
+    <input id="compact" name="view" type="radio"><label for="compact">Compact</label>
+    <input id="normal" name="view" type="radio" checked><label for="normal">Normal</label>
+    <input id="pane" name="view" type="radio"><label for="pane">Pane</label>
+    <input id="tab" name="view" type="radio"><label for="tab">Tab</label>
+    <input id="session" name="view" type="radio"><label for="session">Session</label>
+    <input id="locked" name="view" type="radio"><label for="locked">Locked</label>
+    <input id="sync" name="view" type="radio"><label for="sync">Sync</label>
+    <div class="demo">
+      <span class="compact">Zellij (studio)  NORMAL  main  shell</span>
+      <span class="normal"><b>NORMAL</b></span>
+      <span class="pane"><b>PANE</b> r:Right d:Down x:Close f:Full</span>
+      <span class="tab"><b>TAB</b> n:New x:Close r:Rename 1-9:Go</span>
+      <span class="session"><b>SESSION</b> w:List h:Help d:Detach q:Quit</span>
+      <span class="locked"><b>LOCKED</b> F12 unlock</span>
+      <span class="sync"><b>NORMAL</b></span>
+      <span class="tabs"><strong> SYNC </strong><b>[1:main]</b>  2:shell</span>
+      <span class="context"><span class="mauve">studio</span>  <span class="peach">vertical</span>  Wed 23 Dec | 15:42</span>
+    </div>
+  </fieldset>
+  <div class="lead">Use <kbd>Ctrl+p</kbd>, <kbd>Ctrl+t</kbd> or <kbd>Ctrl+o</kbd> for Pane, Tab or Session hints.
+    Click a tab label to focus it or the swap name to cycle arrangements.
+    <a href="../docs/ZJSTATUS.md">Setup and controls</a></div>
+</section>
 <div class="card">
   <div class="card-header"><h2 id="builtin">Built into Zellij</h2></div>
   <table>
@@ -60,10 +88,10 @@ pane size=1 borderless=true {
 <div class="card">
   <div class="card-header"><h2 id="zjstatus">Optional bar · zjstatus</h2></div>
   <table>
-    <tr><td>Try once</td><td><code>zj -s dashboard -n zjstatus</code> starts a new session with mode, session name, tabs, swap layout and a UTC clock.</td></tr>
+    <tr><td>Try once</td><td><code>zj -s dashboard -n zjstatus</code> uses the new bar. Compare <code>zj -s plain -n default</code>.</td></tr>
     <tr><td>Keep it</td><td>From the checkout run <code>python3 tools/manage.py configure --config-dir . --layout zjstatus</code>. On Windows use <code>py -3</code> for Python. Start a new session with <code>zj</code>.</td></tr>
-    <tr><td>Frames</td><td>Saving the layout defaults frames off. For a one-off launch press <kbd>Ctrl+p</kbd> <kbd>z</kbd> if frames flicker.</td></tr>
-    <tr><td>Clock and Git</td><td>Append <code>--timezone Europe/Paris --git-status on</code> to the save command. Git on PATH checks the startup directory every 15 seconds per tab. <a href="../docs/GENERALIZATION.md#timezones-and-optional-commands">Clock and Git settings</a></td></tr>
+    <tr><td>Frames</td><td>After <kbd>Ctrl+p</kbd> use <kbd>z</kbd> for frames or <kbd>Shift+z</kbd> to hide or show bars. Neither switches layouts.</td></tr>
+    <tr><td>Clock and Git</td><td>Append <code>--timezone Europe/Paris --git-status on</code> to the save command. <code>start:</code> shows the startup branch. Each enabled bar requests a 60-second interval. <a href="../docs/GENERALIZATION.md#timezones-and-optional-commands">Clock and Git settings</a></td></tr>
     <tr><td>Return</td><td>Save <code>--layout default</code> or use <code>-n default</code> for one launch.</td></tr>
   </table>
 </div>
@@ -85,10 +113,12 @@ pane size=1 borderless=true {
     <tr class="divider"><td colspan="2">Widget tokens</td></tr>
     <tr><td><code>{mode}</code></td><td>Current mode, styled per <code>mode_normal</code>, <code>mode_locked</code>, …</td></tr>
     <tr><td><code>{session}</code></td><td>Session name</td></tr>
-    <tr><td><code>{tabs}</code></td><td>Tab list, styled per <code>tab_normal</code> / <code>tab_active</code></td></tr>
+    <tr><td><code>{tabs}</code></td><td>One-based tabs. <code>[1:main]</code> is active. <code>&lt;2</code> and <code>3&gt;</code> count omitted tabs on each side.</td></tr>
+    <tr><td>States</td><td>Red <b>SYNC</b> warns of shared input. Check before typing. <code>F</code> means fullscreen. <code>+</code> includes hidden floats.</td></tr>
+    <tr><td>Narrow</td><td><code>NORMAL [1:main] 2:shell</code>. Tabs and warnings can also disappear. Widen the window to check sync.</td></tr>
     <tr><td><code>{datetime}</code></td><td>Clock — <code>datetime "{format}"</code> + a strftime <code>datetime_format</code> + <code>datetime_timezone</code></td></tr>
     <tr><td><code>{swap_layout}</code></td><td>Active swap layout (<code>swap_layout_format</code>)</td></tr>
-    <tr><td><code>{command_NAME}</code></td><td>Output of a shell command: <code>command_NAME_command</code>, <code>_format</code>, <code>_interval</code> (seconds), <code>_rendermode</code></td></tr>
+    <tr><td><code>{command_NAME}</code></td><td>Direct command output with <code>command_NAME_command</code>, <code>_format</code>, <code>_interval</code> (seconds), <code>_rendermode</code></td></tr>
     <tr><td colspan="2" class="note"><a href="https://github.com/dj95/zjstatus/wiki">zjstatus widget reference</a></td></tr>
     </table>
 </div>

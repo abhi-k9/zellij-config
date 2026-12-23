@@ -254,38 +254,46 @@ def render_layout(text: str, name: str, settings: dict) -> str:
     if name.removesuffix('.kdl') != 'zjstatus':
         return text
     settings = validate_settings(settings)
-    for root in parse(text):
-        if root.name != 'layout':
-            continue
-        for template in root.children:
-            if template.name != 'default_tab_template':
-                continue
-            for pane in template.children:
-                for plugin in pane.children:
-                    if plugin.name != 'plugin' or plugin.properties.get('location') != 'zjstatus':
-                        continue
-                    right = next((node.arguments[0] for node in plugin.children
-                                  if node.name == 'format_right' and node.arguments), '{swap_layout}{datetime}')
-                    right = right.replace('{command_git_branch}', '')
-                    if settings['git_status']:
-                        marker = '{swap_layout}'
-                        right = (right.replace(marker, marker + '{command_git_branch}', 1)
-                                 if marker in right else '{command_git_branch}' + right)
-                    return apply_edits(text, _child_edits(plugin, {
-                        'datetime_timezone': 'datetime_timezone ' + quote(settings['timezone']),
-                        'format_right': 'format_right ' + quote(right),
-                        'command_git_branch_command': ('command_git_branch_command "git rev-parse --abbrev-ref HEAD"'
-                                                       if settings['git_status'] else None),
-                        'command_git_branch_format': ('command_git_branch_format "#[fg=$green,bg=$bg]  {stdout} "'
-                                                      if settings['git_status'] else None),
-                        'command_git_branch_interval': 'command_git_branch_interval "15"' if settings['git_status'] else None,
-                        'command_git_branch_rendermode': ('command_git_branch_rendermode "static"'
-                                                         if settings['git_status'] else None),
-                        'command_git_branch_cwd': None if not settings['git_status'] else next(
-                            (text[node.start:node.end] for node in plugin.children
-                             if node.name == 'command_git_branch_cwd'), None),
-                    }, '                '))
-    raise ConfigError('Cannot render zjstatus preferences: expected the zjstatus plugin in its default tab template')
+    plugin = next((child for root in parse(text) if root.name == 'layout'
+                   for template in root.children if template.name == 'default_tab_template'
+                   for pane in template.children if pane.name == 'pane'
+                   for child in pane.children if child.name == 'plugin'
+                   and child.properties.get('location') == 'zjstatus'), None)
+    if plugin is None:
+        raise ConfigError('Cannot render zjstatus preferences: expected the zjstatus plugin in its default tab template')
+
+    options = {node.name: node.arguments[0] for node in plugin.children if node.arguments}
+    values = {'datetime_timezone': settings['timezone']}
+    # Change just our hint, preserving styles and unrelated custom mode text.
+    locked = options.get('mode_locked', '')
+    shortcut = settings['lock_key'].replace(' ', '+')
+    for key in ('F12', 'Ctrl+g'):
+        if f' {key} unlock' in locked:
+            values['mode_locked'] = locked.replace(f' {key} unlock', f' {shortcut} unlock', 1)
+            break
+
+    right = options.get('format_right', '{swap_layout}{datetime}').replace('{command_git_branch}', '')
+    if settings['git_status']:
+        marker = '{swap_layout}'
+        right = (right.replace(marker, marker + '{command_git_branch}', 1)
+                 if marker in right else '{command_git_branch}' + right)
+    values['format_right'] = right
+    # v0.25.0 can miss focused-directory updates. Keep Git tied to startup.
+    git = {
+        'command': 'git symbolic-ref --quiet --short HEAD',
+        'format': '#[fg=$green,bg=$bg] start:{stdout} ',
+        'interval': '60',
+        'rendermode': 'static',
+        'hideonemptystdout': 'true',
+    }
+    edits = {key: key + ' ' + quote(value) for key, value in values.items()}
+    # Respect an existing custom working directory. Remove it when disabling Git.
+    if not settings['git_status']:
+        edits['command_git_branch_cwd'] = None
+    for suffix, value in git.items():
+        key = 'command_git_branch_' + suffix
+        edits[key] = key + ' ' + quote(value) if settings['git_status'] else None
+    return apply_edits(text, _child_edits(plugin, edits, '                '))
 
 
 def render_directory(directory: Path, settings: dict | None = None) -> None:

@@ -125,7 +125,7 @@ you trust. A verified hash identifies the plugin bytes. It cannot tell you
 whether to allow a plugin to run commands.
 
 The built-in `compact-bar`, settings, session manager and file browser ship
-with Zellij. Only the optional `zjstatus` layout needs an external plugin.
+with Zellij. Only the optional [zjstatus layout](ZJSTATUS.md) needs an external plugin.
 It requests `ReadApplicationState`, `ChangeApplicationState` and `RunCommands`
 even with the Git widget off. Click the one-line bar to focus the prompt.
 If unsure, decline and use `-n default`.

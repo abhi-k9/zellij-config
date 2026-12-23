@@ -199,11 +199,64 @@ class RenderingTests(unittest.TestCase):
                 assert_lock_bindings(restored, 'F12')
                 self.assertEqual(preferences.render_config(restored, defaults), restored)
 
+    def test_status_mode_hints_and_managed_unlock(self):
+        modes = {
+            'normal': ['NORMAL'], 'locked': ['F12 unlock'],
+            'pane': ['r:Right', 'd:Down', 'x:Close', 'f:Full'],
+            'tab': ['n:New', 'x:Close', 'r:Rename', '1-9:Go'],
+            'session': ['w:List', 'h:Help', 'd:Detach', 'q:Quit'],
+            'move': ['Arrows:Move', 'Esc:Exit'], 'resize': ['Arrows:Grow', 'Esc:Exit'],
+            'scroll': ['s:Search'], 'search': ['n:Next', 'p:Prev'],
+            'enter_search': ['Enter:Search', 'Esc:Back'],
+            'rename_tab': ['Enter:Save', 'Esc:Undo'], 'rename_pane': ['Enter:Save', 'Esc:Undo'],
+            'tmux': ['c:New', 'n:Next', 'p:Prev'], 'prompt': ['PROMPT'],
+        }
+        options = status_options(self.status)
+        self.assertEqual({k for k in options if k.startswith('mode_')}, {'mode_' + k for k in modes})
+        for mode, hints in modes.items():
+            text = options['mode_' + mode].arguments[0]
+            for hint in hints:
+                self.assertIn(hint, text)
+        for defaults in (self.classic, self.portable):
+            custom = {**defaults, 'lock_key': 'Ctrl g'}
+            changed = preferences.render_layout(self.status, 'zjstatus', custom)
+            lock = status_options(changed)['mode_locked'].arguments[0]
+            self.assertIn('Ctrl+g unlock', lock)
+            self.assertNotIn('F12', lock)
+            self.assertEqual(preferences.render_layout(changed, 'zjstatus', custom), changed)
+            restored = preferences.render_layout(changed, 'zjstatus', defaults)
+            self.assertEqual(status_options(restored)['mode_locked'].arguments, options['mode_locked'].arguments)
+
+    def test_status_tabs_retain_combined_indicators_and_native_frames(self):
+        layout = active(self.status)['layout']
+        template = next(n for n in layout.children if n.name == 'default_tab_template')
+        pane, = [n for n in template.children if n.name == 'pane']
+        self.assertEqual(pane.properties['size'], '1')
+        data = {k: v.arguments[0] for k, v in status_options(self.status).items()}
+        self.assertFalse(any('frame' in k for k in data))
+        self.assertEqual(data.get('tab_zero_based_index', 'false'), 'false')
+        self.assertEqual(data['format_hide_on_overlength'], 'true')
+        self.assertEqual(data['format_precedence'], 'lcr')
+        self.assertIn('[{index}:{name}]', data['tab_active'])
+        self.assertNotIn('[{index}:{name}]', data['tab_normal'])
+        for state in ['active', 'normal']:
+            for indicator in ('sync', 'fullscreen', 'floating'):
+                self.assertIn('{' + indicator + '_indicator}', data['tab_' + state])
+                self.assertTrue(data['tab_' + indicator + '_indicator'].strip())
+        self.assertEqual(data['tab_sync_indicator'].strip(), 'SYNC')
+        for side in ('start', 'end'):
+            self.assertIn('{count}', data['tab_truncate_' + side + '_format'])
+
     def test_status_opt_in_and_portable_removal_are_complete(self):
         classic = preferences.render_layout(self.status, 'zjstatus', self.classic)
         options = status_options(classic)
         self.assertEqual(options['datetime_timezone'].arguments, ['America/Denver'])
-        self.assertEqual(options['command_git_branch_command'].arguments, ['git rev-parse --abbrev-ref HEAD'])
+        self.assertEqual(options['command_git_branch_command'].arguments, ['git symbolic-ref --quiet --short HEAD'])
+        self.assertEqual(options['command_git_branch_rendermode'].arguments, ['static'])
+        self.assertEqual(options['command_git_branch_hideonemptystdout'].arguments, ['true'])
+        self.assertGreaterEqual(int(options['command_git_branch_interval'].arguments[0]), 60)
+        self.assertNotIn('command_git_branch_cwd', options)
+        self.assertNotIn('{stderr}', options['command_git_branch_format'].arguments[0])
         self.assertEqual(options['format_right'].arguments[0].count('{command_git_branch}'), 1)
         portable = status_options(preferences.render_layout(classic, 'zjstatus.kdl', self.portable))
         self.assertFalse(any(name.startswith('command_git_branch') for name in portable))

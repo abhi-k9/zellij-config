@@ -103,7 +103,7 @@
     <tr><td><kbd class="blue">x</kbd></td><td>Close focused pane</td></tr>
     <tr><td><kbd class="blue">f</kbd></td><td>Toggle fullscreen (zoom)</td></tr>
     <tr><td><kbd class="blue">z</kbd></td><td>Toggle pane frames on/off</td></tr>
-    <tr><td><kbd class="blue">Shift+z</kbd></td><td>Toggle bars</td></tr>
+    <tr><td><kbd class="blue">Shift+z</kbd></td><td>Show or hide bars across tabs. Layout stays the same.</td></tr>
     <tr><td><kbd class="blue">i</kbd></td><td>Pin floating pane (stays on top)</td></tr>
     <tr><td><kbd class="blue">c</kbd></td><td>Rename pane &gt; RenamePane mode</td></tr>
     <tr><td colspan="2" class="note">Mark panes with <kbd>Alt+p</kbd> or Alt+left-click. Move with Alt+arrows. Check the count before pressing <kbd>c</kbd> to close the group immediately. <kbd>Esc</kbd> cancels.</td></tr>
@@ -246,7 +246,7 @@
         <table style="margin-top:4px">
           <tr><td style="color:var(--teal)"><code>default.kdl</code> <span class="badge active">default</span></td><td>2 tabs: <strong>main</strong> + <strong>shell</strong> (keep a spare shell), 1-line <code>compact-bar</code> at bottom</td></tr>
           <tr><td style="color:var(--teal)"><code>dev.kdl</code></td><td>3 tabs: <strong>code</strong> (editor 75% + shell 25%), <strong>git</strong>, <strong>logs</strong> (split)</td></tr>
-          <tr><td style="color:var(--teal)"><code>zjstatus.kdl</code></td><td>Opt-in: the same 2 tabs with a zjstatus bar (wants <code>pane_frames false</code>)</td></tr>
+          <tr><td style="color:var(--teal)"><code>zjstatus.kdl</code></td><td>Same two tabs with <a href="zellij-plugins-cheatsheet.html#preview">shortcut hints and sync warnings</a></td></tr>
           <tr><td style="color:var(--teal)"><code>minimal.kdl</code></td><td>One shell pane with the built-in compact bar; no startup commands</td></tr>
           <tr><td colspan="2" class="note">Each has a <code>*.swap.kdl</code> for <kbd style="font-size:9.5px">Alt+[</kbd> / <kbd style="font-size:9.5px">Alt+]</kbd>. <code>zellij -n welcome</code> uses Zellij’s built-in welcome screen.</td></tr>
         </table>

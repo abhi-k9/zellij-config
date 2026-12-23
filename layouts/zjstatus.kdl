@@ -1,75 +1,66 @@
-// Try zj -s demo -n zjstatus with a fresh name. To save the layout, run
-// python3 tools/manage.py configure --config-dir . --layout zjstatus
-// then start a new session through zj. This defaults pane_frames to false
-// to avoid flicker. For a one-off session, use Ctrl+p, z to turn frames off.
-//
-// On first use the one-row permission prompt may be clipped. The bar asks
-// for ReadApplicationState, ChangeApplicationState and RunCommands even
-// with Git disabled. If you trust the plugin, click the bar and press y.
-// Keep the shell tab open to retain a session after closing the work pane.
-
+// Preview with zj -s demo -n zjstatus. See docs/ZJSTATUS.md for preferences.
+// If you trust the requested permissions, click the one-row prompt and press y.
+// Let Zellij alone manage frames (Ctrl+p, z) and bar visibility (Ctrl+p, Shift+z).
 layout {
     default_tab_template {
         children
         pane size=1 borderless=true {
             plugin location="zjstatus" {
-                // ── Catppuccin Mocha palette (used as $name) ──
-                // This is the plugin's own palette; changing Zellij's theme
-                // does not automatically recolor these values.
-                color_bg     "#1e1e2e"
-                color_dim    "#6c7086"
-                color_blue   "#89b4fa"
-                color_mauve  "#cba6f7"
-                color_green  "#a6e3a1"
-                color_red    "#f38ba8"
-                color_peach  "#fab387"
-                color_yellow "#f9e2af"
-                color_teal   "#94e2d5"
-                color_sky    "#89dceb"
+                // Catppuccin Mocha, independent of the workspace theme.
+                color_bg       "#1e1e2e"
+                color_text     "#cdd6f4"
+                color_subtext  "#bac2de"
+                color_blue     "#89b4fa"
+                color_mauve    "#cba6f7"
+                color_green    "#a6e3a1"
+                color_red      "#f38ba8"
+                color_peach    "#fab387"
+                color_yellow   "#f9e2af"
+                color_teal     "#94e2d5"
+                color_sky      "#89dceb"
+                color_lavender "#b4befe"
 
-                format_left   "{mode}#[fg=$mauve,bg=$bg,bold] {session} "
+                // Keep the mode visible first, then tabs, then workspace details.
+                format_left   "{mode}"
                 format_center "{tabs}"
-                format_right  "{swap_layout}#[fg=$dim,bg=$bg] {datetime} "
+                format_right  "#[fg=$mauve,bg=$bg,bold] {session} {swap_layout}{datetime}"
                 format_space  "#[bg=$bg]"
+                format_hide_on_overlength "true"
+                format_precedence "lcr"
 
-                hide_frame_for_single_pane "true"
-
-                // One format for each of zellij's 14 modes.
+                // Static hints for the managed keybindings. zj adapts the unlock key.
                 mode_normal       "#[bg=$blue,fg=$bg,bold] NORMAL "
-                mode_locked       "#[bg=$red,fg=$bg,bold] LOCKED "
-                mode_pane         "#[bg=$green,fg=$bg,bold] PANE "
-                mode_tab          "#[bg=$peach,fg=$bg,bold] TAB "
-                mode_resize       "#[bg=$yellow,fg=$bg,bold] RESIZE "
-                mode_move         "#[bg=$teal,fg=$bg,bold] MOVE "
-                mode_scroll       "#[bg=$mauve,fg=$bg,bold] SCROLL "
-                mode_enter_search "#[bg=$sky,fg=$bg,bold] SEARCH "
-                mode_search       "#[bg=$sky,fg=$bg,bold] SEARCH "
-                mode_rename_tab   "#[bg=$peach,fg=$bg,bold] RENAME TAB "
-                mode_rename_pane  "#[bg=$green,fg=$bg,bold] RENAME PANE "
-                mode_session      "#[bg=$mauve,fg=$bg,bold] SESSION "
+                mode_locked       "#[bg=$red,fg=$bg,bold] LOCKED #[bg=$bg,fg=$text] F12 unlock "
+                mode_pane         "#[bg=$green,fg=$bg,bold] PANE #[bg=$bg,fg=$text] r:Right d:Down x:Close f:Full "
+                mode_tab          "#[bg=$peach,fg=$bg,bold] TAB #[bg=$bg,fg=$text] n:New x:Close r:Rename 1-9:Go "
+                mode_resize       "#[bg=$yellow,fg=$bg,bold] RESIZE #[bg=$bg,fg=$text] Arrows:Grow Esc:Exit "
+                mode_move         "#[bg=$teal,fg=$bg,bold] MOVE #[bg=$bg,fg=$text] Arrows:Move Esc:Exit "
+                mode_scroll       "#[bg=$mauve,fg=$bg,bold] SCROLL #[bg=$bg,fg=$text] s:Search Esc:Exit "
+                mode_enter_search "#[bg=$sky,fg=$bg,bold] FIND #[bg=$bg,fg=$text] Enter:Search Esc:Back "
+                mode_search       "#[bg=$sky,fg=$bg,bold] SEARCH #[bg=$bg,fg=$text] n:Next p:Prev Esc:Exit "
+                mode_rename_tab   "#[bg=$peach,fg=$bg,bold] NAME TAB #[bg=$bg,fg=$text] Enter:Save Esc:Undo "
+                mode_rename_pane  "#[bg=$green,fg=$bg,bold] NAME PANE #[bg=$bg,fg=$text] Enter:Save Esc:Undo "
+                mode_session      "#[bg=$mauve,fg=$bg,bold] SESSION #[bg=$bg,fg=$text] w:List h:Help d:Detach q:Quit "
                 mode_prompt       "#[bg=$yellow,fg=$bg,bold] PROMPT "
-                mode_tmux         "#[bg=$peach,fg=$bg,bold] TMUX "
+                mode_tmux         "#[bg=$peach,fg=$bg,bold] TMUX #[bg=$bg,fg=$text] c:New n:Next p:Prev "
 
-                tab_normal "#[fg=$dim,bg=$bg] {name} "
-                tab_active "#[fg=$blue,bg=$bg,bold,italic] {name} "
+                // Independent markers keep SYNC visible even in fullscreen.
+                tab_active "#[bg=$red,fg=$bg,bold]{sync_indicator}#[bg=$blue,fg=$bg,bold][{index}:{name}]{fullscreen_indicator}{floating_indicator}"
+                tab_normal "#[bg=$red,fg=$bg,bold]{sync_indicator}#[bg=$bg,fg=$subtext]{index}:{name}{fullscreen_indicator}{floating_indicator}"
+                tab_sync_indicator       " SYNC "
+                tab_fullscreen_indicator " F"
+                tab_floating_indicator   " +"
+                tab_separator "#[bg=$bg]  "
+                tab_display_count "3"
+                tab_truncate_start_format "#[fg=$yellow,bg=$bg]<{count} "
+                tab_truncate_end_format   "#[fg=$yellow,bg=$bg] {count}>"
 
-                // active swap layout — the arrangement Alt+[ / Alt+] cycle through
-                // (vertical / horizontal / stacked / half-stacked, from
-                // zjstatus.swap.kdl). Hidden while there's none to show; clicking
-                // it switches to the next one.
                 swap_layout_format        "#[fg=$peach,bg=$bg] {name} "
                 swap_layout_hide_if_empty "true"
 
-                // The git widget is an optional local preference. When enabled,
-                // it runs git rev-parse --abbrev-ref HEAD every 15 seconds per
-                // tab, using Zellij's startup directory, not the focused pane.
-                // Outside a repository its label is blank. See the configuration
-                // guide for git_status and the classic profile.
-
-                datetime        "{format}"
-                datetime_format "%a %d %b  %H:%M"
-                // An explicit portable default: zjstatus does not read the
-                // system timezone. Set timezone locally to an IANA zone.
+                // Git is added only by zj when enabled. The clock uses Chrono syntax.
+                datetime          "#[fg=$lavender,bg=$bg] {format} "
+                datetime_format   "%a %d %b | %H:%M"
                 datetime_timezone "UTC"
             }
         }

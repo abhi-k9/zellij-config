@@ -159,7 +159,8 @@ bare `zj` in Windows PowerShell, PowerShell 7 and Command Prompt.
 The [Linux terminal smoke test](../tools/smoke_terminal.py)
 runs in disposable offline sessions. It covers native quit and cancellation,
 both detach paths, reattachment to the same shell, locking, keybinding
-search, panes, tabs and the optional bar’s first-use permission prompt.
+search, panes, tabs and the optional bar’s permission prompt, mode hints,
+resizing, duplicate and Unicode names, swaps and combined state indicators.
 Use the [terminal checklist](../cheatsheets/verification-checklist.html)
 for host-specific input, clipboard, fonts and recovery.
 
