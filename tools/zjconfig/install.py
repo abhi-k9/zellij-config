@@ -17,7 +17,7 @@ from .common import (
     load_versions, plugin_url, private_tempdir, read_json, sha256, validate_versions, zellij_executable,
 )
 from .kdl import ConfigDocument, quote
-from .plugin_files import acquire, distribution_notices
+from .plugin_files import acquire, distribution_notices, verified_file
 
 
 def remove(path: Path) -> None:
@@ -315,6 +315,32 @@ def install_launcher(root: Path, binary_dir: Path, *, published_dir: Path | None
         print(f'Installed launcher helpers in {binary_dir}; add that directory to PATH if needed.')
 
 
+def retire_plugins(stage: Path, target: Path, pins: dict) -> None:
+    """Prune unchanged, ledger-owned files only in the private staging copy."""
+    ledger = deployment_ledger(stage)
+    directory = stage / 'plugins'
+    if ledger is None or directory.is_symlink() or not directory.is_dir():
+        return
+    previous = validate_versions(read_json(ledger), deployment=True)
+    retained = {pin['asset'].casefold() for pin in pins['plugins']}
+    config = stage / 'config.kdl'
+    if config.is_symlink() or not config.is_file():
+        return
+    try:
+        aliases = ConfigDocument(config.read_text(encoding='utf-8')).locations
+    except (ConfigError, UnicodeError):
+        return  # No independent record of a managed path.
+    for pin in previous['plugins']:
+        asset = pin['asset']
+        path = directory / asset
+        if (asset.casefold() in retained or asset != pin['name'] + '.wasm'
+                or 'file:' + (target / 'plugins' / asset).as_posix() not in aliases
+                or path.is_symlink() or not path.is_file()):
+            continue
+        if sha256(path) == pin['sha256']:
+            path.unlink()
+
+
 def install(root: Path, *, target: Path | None = None, offline=False, restore=False,
             dry_run=False, bin_dir: Path | None = None, no_launcher=False) -> None:
     """Stage, validate and publish a separate config tree or restore a snapshot.
@@ -372,14 +398,20 @@ def install(root: Path, *, target: Path | None = None, offline=False, restore=Fa
                     copy_private_tree(selected[3], stage)
                     ledger = deployment_ledger(stage)
                     if ledger is not None:
-                        recorded = validate_versions(read_json(ledger))
+                        recorded = validate_versions(read_json(ledger), deployment=True)
                         for pin in recorded['plugins']:
-                            if sha256(stage / 'plugins' / pin['asset']) != pin['sha256']:
-                                raise ConfigError(f'Snapshot plugin checksum mismatch: {pin["asset"]}')
+                            path = stage / 'plugins' / pin['asset']
+                            if path.parent.is_symlink() or path.is_symlink():
+                                raise ConfigError(f'Unsafe snapshot plugin: {pin["asset"]}')
+                            try:
+                                verified_file(path, pin)
+                            except (OSError, ConfigError) as error:
+                                raise ConfigError(f'Snapshot plugin checksum mismatch: {pin["asset"]}') from error
                     print(f'Restoring snapshot: {selected[2]}')
                 else:
                     if target.exists():
                         copy_private_tree(target, stage)
+                        retire_plugins(stage, target, pins)
                     for directory in ['layouts', 'themes', 'plugins']:
                         materialize(stage / directory)
                     for directory in ['layouts', 'themes']:

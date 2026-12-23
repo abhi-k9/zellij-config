@@ -12,7 +12,7 @@ from urllib.parse import unquote, urlsplit
 
 from .common import ConfigError, load_versions, plugin_url, sha256, zellij_executable
 from .install import LAUNCHERS, validate
-from .kdl import parse, plugin_locations
+from .kdl import ConfigDocument, parse
 from .plugin_files import distribution_notices
 from .versions import checksums, documentation
 
@@ -25,26 +25,15 @@ REQUIRED = [
     *['launcher/' + name for name in LAUNCHERS],
     'hooks/pre-commit', '.github/workflows/check.yml', 'THIRD_PARTY_NOTICES.md',
     'ci-tools.json', 'tools/lint_workflow.py', 'requirements-dev.txt',
-    'tools/smoke_plugin_compatibility.py', 'plugin-sources/build_plugin.py',
+    'tools/smoke_terminal.py',
     '.gitattributes', '.gitignore', '.markdownlint.jsonc', 'package.json', 'package-lock.json', 'pyproject.toml',
     'tests/test_regressions.py', 'tests/test_portability.py', 'tests/test_preferences.py', 'tests/test_entrypoints.py',
     'tests/test_robustness.py', 'tests/test_concurrency_and_arguments.py',
     'docs/GENERALIZATION.md', 'tests/test_configuration.py',
-    'docs/QUICK_START.md', 'docs/QUIT_CONFIRMATION.md', 'docs/TROUBLESHOOTING.md',
-    'tests/test_bundled_plugins.py', 'plugin-sources/confirm-quit/LICENSE',
-    'plugin-sources/monocle/.cargo/config.toml',
-    'plugin-sources/confirm-quit/notice-supplements/include-dir-LICENSE.txt',
-    'plugin-sources/confirm-quit/notice-supplements/prost-LICENSE.txt',
-    *['plugin-sources/' + plugin + '/' + name for plugin in ['confirm-quit', 'monocle']
-      for name in ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'src/main.rs',
-                   'THIRD_PARTY_LICENSES.txt', 'README.md', 'build.py', plugin + '.wasm',
-                   'mpl-sources/README.md', 'mpl-sources/SHA256SUMS']],
-    *['plugin-sources/monocle/' + name for name in
-      ['LICENSE.md', 'UPSTREAM_CHANGES.patch', 'src/backend_workers.rs', 'src/search_results.rs',
-       'src/ui/mod.rs', 'src/ui/controls_line.rs', 'src/ui/loading_animation.rs',
-       'src/ui/selection_controls_area.rs']],
+    'docs/QUICK_START.md', 'docs/TROUBLESHOOTING.md',
     *['layouts/' + name + suffix for name in ['minimal', 'default', 'dev', 'zjstatus']
       for suffix in ['.kdl', '.swap.kdl']],
+    'cheatsheets/reference.css',
     *['cheatsheets/' + name + '.html' for name in
       ['zellij-cheatsheet', 'zellij-plugins-cheatsheet', 'kdl-syntax-cheatsheet', 'verification-checklist']],
     *['tools/zjconfig/' + name + '.py' for name in
@@ -62,12 +51,18 @@ class Tags(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         self.links.extend(value for key, value in attrs if key in ['href', 'src'] and value)
-        self.anchors.update(value for key, value in attrs if key == 'id' and value)
-        if tag in ['div', 'table', 'tr', 'td']:
+        for key, value in attrs:
+            if key == 'id' and value:
+                if value in self.anchors:
+                    raise ConfigError(f'Duplicate HTML id: {value}')
+                self.anchors.add(value)
+            if key == 'for' and tag == 'label' and value:
+                self.links.append('#' + value)
+        if tag in ['main', 'div', 'table', 'tr', 'td']:
             self.stack.append(tag)
 
     def handle_endtag(self, tag):
-        if tag in ['div', 'table', 'tr', 'td']:
+        if tag in ['main', 'div', 'table', 'tr', 'td']:
             if not self.stack or self.stack.pop() != tag:
                 raise ConfigError(f'Mismatched HTML tag: {tag}')
 
@@ -113,12 +108,11 @@ def check(root: Path, static=False) -> None:
         path = root / name
         if not path.is_file():
             raise ConfigError(f'Required file missing: {name}')
-        if path.suffix != '.wasm':  # Stream the large artifacts through sha256 below.
-            path.read_bytes()
     pins = load_versions(root)
-    locations = plugin_locations((root / 'config.kdl').read_text(encoding='utf-8'))
+    document = ConfigDocument((root / 'config.kdl').read_text(encoding='utf-8'))
     expected = sorted(plugin_url(pin) for pin in pins['plugins'])
-    if locations != expected:
+    aliases = [node.name for root_node in document.roots if root_node.name == 'plugins' for node in root_node.children]
+    if aliases != [pin['name'] for pin in pins['plugins']] or document.locations != expected:
         raise ConfigError('Config plugin pins differ from versions.json')
     if (root / 'plugins.sha256').read_bytes() != checksums(pins):
         raise ConfigError('plugins.sha256 drifted; regenerate it from versions.json')
@@ -128,21 +122,13 @@ def check(root: Path, static=False) -> None:
     actual_assets = {path.name for path in (root / 'plugins').glob('*.wasm')}
     if expected_assets != actual_assets:
         raise ConfigError('The bundled plugin inventory differs from versions.json')
-    notices = distribution_notices(root, pins)
+    if [(pin['name'], pin['repository'], pin['asset']) for pin in pins['plugins']] != [
+            ('zjstatus', 'dj95/zjstatus', 'zjstatus.wasm')]:
+        raise ConfigError('Expected only the upstream zjstatus release')
+    distribution_notices(root, pins)
     for pin in pins['plugins']:
         if sha256(root / 'plugins' / pin['asset']) != pin['sha256']:
             raise ConfigError(f'Bundled plugin checksum mismatch: {pin["asset"]}')
-        if pin.get('source') == 'bundled':
-            if 'artifact_path' in pin and sha256(root / pin['artifact_path']) != pin['sha256']:
-                raise ConfigError(f'Bundled source artifact checksum mismatch: {pin["artifact_path"]}')
-            source_license = root / pin['license_path']
-            expected_notice = source_license.read_bytes() + b'\n' + (source_license.parent / 'THIRD_PARTY_LICENSES.txt').read_bytes()
-            for supplement in (source_license.parent / 'notice-supplements').glob('*.txt'):
-                data = supplement.read_bytes()
-                if not data or data not in expected_notice:
-                    raise ConfigError(f'Missing bundled license supplement: {supplement.name}')
-            if notices[pin['name'] + '.txt'] != expected_notice:
-                raise ConfigError(f'Bundled build license notices drifted: {pin["name"]}')
     for path in [*(root / 'layouts').glob('*.kdl'), *(root / 'themes').glob('*.kdl')]:
         parse(path.read_text(encoding='utf-8'))
     layout_files = {path.name for path in (root / 'layouts').glob('*.kdl')}
@@ -160,8 +146,7 @@ def check(root: Path, static=False) -> None:
             raise ConfigError(f'Unclosed HTML tags in {path}')
         anchors[path.resolve()] = parser.anchors
         links.extend((path, destination) for destination in parser.links)
-    for path in [*root.glob('*.md'), *root.glob('docs/*.md'), *root.glob('plugin-sources/*/*.md'),
-                 *root.glob('plugin-sources/*/mpl-sources/*.md')]:
+    for path in [*root.glob('*.md'), *root.glob('docs/*.md')]:
         # Inline links used in this repository; fenced examples are not links.
         text = re.sub(r'(?ms)^```.*?^```[^\n]*$', '', path.read_text(encoding='utf-8'))
         anchors[path.resolve()] = heading_anchors(text)
@@ -169,7 +154,7 @@ def check(root: Path, static=False) -> None:
             links.append((path, destination.strip('<>')))
     for source, destination in links:
         local_link(root, source, destination, anchors)
-    for pattern in ['tools/**/*.py', 'tests/**/*.py', 'plugin-sources/*.py', 'plugin-sources/*/build.py']:
+    for pattern in ['tools/**/*.py', 'tests/**/*.py']:
         for path in root.glob(pattern):
             ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
     print('Inventory, active KDL pins, checksums, licenses, generated docs, local links, HTML and Python syntax passed.')

@@ -28,7 +28,8 @@ layout. Each pane opens a shell in your launch directory.
   be your project folder unless your shell changes it on startup.
 
 Use `-n` to start fresh. Inside a session, `zj --layout dev` adds the
-layout’s tabs to that session.
+layout’s tabs to that session. If your terminal intercepts **Alt+]**,
+run `zellij action next-swap-layout` inside a tab with several panes.
 
 ## Keys you will use most
 
@@ -43,7 +44,9 @@ the next key. Press **Esc** to leave Pane or Tab mode.
 | Select a tab by number | **Ctrl+t**, then **1** through **9** |
 | Create a tab | **Ctrl+t**, then **n** |
 | Cycle pane arrangements | **Alt+[** or **Alt+]** |
-| Search files and their contents with Monocle | **Ctrl+o**, then **m** |
+| Close the current tab and its panes | **Ctrl+t**, then **x** |
+| Close the focused pane | **Ctrl+p**, then **x** |
+| Search pane scrollback | **Ctrl+s**, then **s**, type the text and press **Enter** |
 | Open keybinding settings | **Ctrl+o**, then **h** |
 | Pass shortcuts through to the application | **F12** to lock, **F12** again to unlock |
 | Detach and keep programs running | **Ctrl+o**, then **d** |
@@ -51,6 +54,26 @@ the next key. Press **Esc** to leave Pane or Tab mode.
 Both presets leave **Ctrl+g** available to applications. Some keyboards
 require **Fn+F12**. See the [printable shortcut sheet](../cheatsheets/zellij-cheatsheet.html)
 or [troubleshoot Windows key reports](TROUBLESHOOTING.md#ctrl-keys-print-keyboard-reports-in-a-windows-console).
+
+## Find a shortcut
+
+- [ ] Press **Ctrl+o**, then **h**. Zellij opens Settings. Press **/** and
+  type `CloseTab`. The result points to the **Key bindings** page.
+- [ ] Press **Down**, then **Enter** to open that page. Press **/** there
+  and type `CloseTab` again. Look for `Tab  x  CloseTab`. This means
+  **Ctrl+t**, then **x**. Use `CloseFocus` to look up closing a pane.
+- [ ] Press **Esc** to clear the search, then **Esc** to go back and again
+  to close Settings. Follow the bottom hints if the current page differs.
+  You should be back at the shell. No settings need saving.
+
+Watch the mode label as you enter **Ctrl+t** or **Ctrl+p**. The compact bar
+shows the mode and tabs. The full built-in status bar also lists contextual
+keys when space allows. **Esc** returns to Normal.
+
+For files, try `zellij plugin --floating -- zellij:strider` inside a session.
+Use your editor’s project search or, if installed, `fzf` for names and
+`rg` for contents. Scrollback search covers text already in the pane.
+Run project scripts directly in a shell or start them from a project layout.
 
 ## Close several panes
 
@@ -82,25 +105,34 @@ An earlier `-n dev` applies only to that launch. After a reboot, check
 [what Zellij can recover](CONFIGURATION.md#session-recovery-clipboard-and-terminal-behavior).
 For a blank strip at the screen edge, [check for a smaller attached client](TROUBLESHOOTING.md#blank-border-after-reattaching-a-nested-session).
 
-To leave programs running, **detach**. To quit, save work, then press
-**Ctrl+o**, then **q**. The default dialog accepts **y** to quit or **n**
-or **Esc** to cancel. Quitting the last client stops the session. The optional
-[native dialog](QUIT_CONFIRMATION.md#maintenance-and-native-alternatives)
-can end it for everyone.
+### Detach or quit
+
+**Quit stops programs and ends the entire session for all attached clients.**
+To leave only your own window, press **Ctrl+o**, then **d**.
+
+- [ ] In a disposable session, press **Ctrl+o**, then **q**. Expect
+  **Close this window?** with Quit selected. Leave **Always do this** off.
+  Press **Esc**. You should be back in the session.
+- [ ] Reopen the dialog. Use **Up** or **Down** to select **Detach** and
+  press **Enter**. Reattach and check that your shell is still running.
+- [ ] Once everyone has saved their work, choose **Quit** and press **Enter**.
+  The session should disappear from the running list or show `EXITED`.
+
+**Ctrl+q** is unbound. Closing the last pane, closing a tab and killing a
+session can still stop programs without this dialog.
 
 ## Save personal choices
 
-[Preview and save a layout, theme or clock](GENERALIZATION.md#save-choices-outside-shared-kdl)
-or [change the quit prompt](QUIT_CONFIRMATION.md#choose-a-display-style).
+[Preview and save a layout, theme or clock](GENERALIZATION.md#save-choices-outside-shared-kdl).
 Start a new session through `zj` to apply changes. Reattaching keeps the
 running session’s settings.
 
 ## Start without a network connection
 
-Install Zellij and Python first. Keep the checkout including `plugins/` and
-allow the launcher to write its [private state](GENERALIZATION.md#executables-and-paths).
+Install Zellij and Python first. For the optional bar, keep `plugins/zjstatus.wasm`
+and allow the launcher to write its [private state](GENERALIZATION.md#executables-and-paths).
 `ZJ_OFFLINE` skips startup downloads and update checks. It still verifies
-managed plugins. Applications in panes can use the network.
+zjstatus when needed. Plain `zellij` does not read this switch. Applications in panes can use the network.
 
 | Shell | Start a session | Return to normal |
 | --- | --- | --- |
@@ -108,8 +140,9 @@ managed plugins. Applications in panes can use the network.
 | PowerShell | Run `$env:ZJ_OFFLINE = '1'` then `zj -s offline-work -n default` | After detaching, run `Remove-Item Env:ZJ_OFFLINE` |
 | Command Prompt | Run `set "ZJ_OFFLINE=1"` then `zj -s offline-work -n default` | After detaching, run `set "ZJ_OFFLINE="` |
 
-- [ ] The session should open with `main` and `shell`. If startup reports
-  a plugin error, [check the bundled files](CONFIGURATION.md#how-the-launcher-verifies-plugins).
+- [ ] The session should open with `main` and `shell` without a plugin prompt.
+  To test the optional offline copy, substitute `-n zjstatus` and
+  [check the bar](CONFIGURATION.md#how-the-launcher-verifies-plugins).
 - [ ] For an optional check, run `zj --check-updates` **inside the new session**.
   Expect `Plugin update checks are disabled by ZJ_OFFLINE.` Exit code `2`
   is normal for this check.

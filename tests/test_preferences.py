@@ -53,15 +53,6 @@ class SchemaTests(unittest.TestCase):
         self.assertTrue(preferences.validate_settings({'schema': 1, 'layout': 'zjstatus',
                                                         'pane_frames': True})['pane_frames'])
 
-    def test_quit_confirmation_defaults_and_choices(self):
-        for profile in preferences.PRESETS:
-            self.assertEqual(preferences.validate_settings({'schema': 1, 'profile': profile})['quit_confirmation'], 'popup')
-            self.assertEqual(preferences.validate_settings({'schema': 1, 'profile': profile,
-                                                           'quit_confirmation': 'status'})['quit_confirmation'], 'status')
-        for value in ['off', '', True, None, []]:
-            with self.subTest(value=value), self.assertRaisesRegex(ConfigError, 'popup, status or native'):
-                preferences.validate_settings({'schema': 1, 'quit_confirmation': value})
-
     def test_schema_rejects_unknown_and_ambiguous_values(self):
         invalid = [None, [], {}, {'schema': True}, {'schema': 2}, {'schema': 1, 'unknown': True},
                    {'schema': 1, 'profile': 'other'}, {'schema': 1, 'layout': '../dev'},
@@ -122,17 +113,14 @@ class RenderingTests(unittest.TestCase):
     def test_preferences_create_active_child_blocks_and_preserve_inactive_ones(self):
         for bindings in ['keybinds', 'keybinds { locked; shared_except "locked"; }']:
             with self.subTest(bindings=bindings):
-                source = ('env /- { DISABLED "1"; }\n' + bindings + '\nplugins {\n'
-                          '    confirm-quit location="example" /- { display_style "popup"; }\n}\n')
-                settings = {'schema': 1, 'profile': 'classic', 'quit_confirmation': 'status'}
+                source = 'env /- { DISABLED "1"; }\n' + bindings + '\n'
+                settings = {'schema': 1, 'profile': 'classic'}
                 rendered = preferences.render_config(source, settings)
                 roots = active(rendered)
                 self.assertEqual(roots['env'].children[0].name, 'RUST_BACKTRACE')
                 self.assertIn('/- { DISABLED "1"; }', rendered)
                 for context in roots['keybinds'].children:
                     self.assertTrue(any(n.name == 'bind' and n.arguments == ['F12'] for n in context.children))
-                alias = roots['plugins'].children[0]
-                self.assertEqual([node.arguments for node in alias.children], [['status']])
                 self.assertEqual(preferences.render_config(rendered, settings), rendered)
 
     def setUp(self):
@@ -141,37 +129,21 @@ class RenderingTests(unittest.TestCase):
         self.portable = preferences.validate_settings({'schema': 1})
         self.classic = preferences.validate_settings({'schema': 1, 'profile': 'classic'})
 
-    def test_native_quit_only_replaces_the_managed_binding(self):
-        settings = {'schema': 1, 'quit_confirmation': 'native'}
-        rendered = preferences.render_config(self.config, settings)
-        roots = active(rendered)
-        self.assertEqual(roots['on_quit'].arguments, ['ask_quit'])
-        session = next(node for node in roots['keybinds'].children if node.name == 'session')
-        binding = next(node for node in session.children if node.arguments == ['q'])
-        self.assertEqual([action.name for action in binding.children], ['SwitchToMode', 'Quit'])
-        self.assertEqual(kdl.plugin_locations(rendered), kdl.plugin_locations(self.config))
-        self.assertEqual(preferences.render_config(rendered, settings), rendered)
-        with self.assertRaisesRegex(ConfigError, 'managed'):
-            preferences.render_config(self.config.replace('bind "q"', 'bind "q" "x"'), settings)
-
-    def test_quit_style_roundtrip_preserves_aliases_and_other_configuration(self):
-        for source in [self.config,
-                       'plugins { confirm-quit location="file:custom.wasm"; }\n',
-                       'plugins {\n    confirm-quit location="file:custom.wasm" {\n'
-                       '        // retained\n        custom "value"\n        display_style "popup"\n    }\n}\n']:
-            status = preferences.render_config(source, {'schema': 1, 'quit_confirmation': 'status'})
-            alias = next(n for n in active(status)['plugins'].children if n.name == 'confirm-quit')
-            self.assertEqual(next(n.arguments for n in alias.children if n.name == 'display_style'), ['status'])
-            self.assertEqual(kdl.plugin_locations(status), kdl.plugin_locations(source))
-            self.assertEqual(preferences.render_config(status, {'schema': 1, 'quit_confirmation': 'status'}), status)
-            popup = preferences.render_config(status, {'schema': 1, 'quit_confirmation': 'popup'})
-            alias = next(n for n in active(popup)['plugins'].children if n.name == 'confirm-quit')
-            self.assertEqual(next(n.arguments for n in alias.children if n.name == 'display_style'), ['popup'])
-            if 'custom "value"' in source:
-                self.assertIn('custom "value"', popup)
-                self.assertIn('// retained', popup)
-        with self.assertRaisesRegex(ConfigError, 'confirm-quit plugin alias'):
-            preferences.render_config('theme "custom"\n', {'schema': 1, 'quit_confirmation': 'status'})
+    def test_native_quit_and_session_keys_in_source_and_both_profiles(self):
+        for text in (self.config, preferences.render_config(self.config, self.portable),
+                     preferences.render_config(self.config, self.classic)):
+            roots = active(text)
+            self.assertEqual(roots['on_quit'].arguments, ['ask_quit'])
+            keys = roots['keybinds'].children
+            self.assertTrue(any(k.name == 'unbind' and k.arguments == ['Ctrl q'] for k in keys))
+            session = next(k for k in keys if k.name == 'session')
+            actions = {key.arguments[0]: [(action.name, action.arguments) for action in key.children]
+                       for key in session.children}
+            self.assertEqual(actions['q'], [('SwitchToMode', ['Normal']), ('Quit', [])])
+            self.assertEqual(actions['h'][0], ('LaunchOrFocusPlugin', ['configuration']))
+            self.assertNotIn('m', actions)
+            self.assertEqual([node.name for node in roots['plugins'].children], ['zjstatus'])
+            self.assertNotIn('load_plugins', roots)
 
     def test_checked_in_defaults_are_portable_and_commands_are_opt_in(self):
         roots = active(self.config)

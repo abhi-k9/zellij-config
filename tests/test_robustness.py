@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 
 from test_regressions import ROOT, Workspace
-from zjconfig import check, cli, common, install, kdl, launcher, plugin_files, preferences, runtime, versions
+from zjconfig import cli, common, install, kdl, launcher, plugin_files, preferences, runtime, versions
 
 
 class RobustnessTests(Workspace):
@@ -102,23 +102,28 @@ class RobustnessTests(Workspace):
         self.assertFalse((self.bin / 'zj.cmd').exists())
         self.assertFalse((self.bin / 'zj-pwsh.ps1').exists())
 
-    def test_unrecorded_license_supplement_fails_the_check(self):
-        root = self.clone()
-        path = root / 'plugin-sources/confirm-quit/notice-supplements/prost-LICENSE.txt'
-        path.write_bytes(b'changed license terms')
-        with self.assertRaisesRegex(common.ConfigError, 'supplement'):
-            check.check(root, static=True)
-
-    def test_install_checks_and_deploys_shared_standard_library_notice(self):
+    def test_install_checks_and_deploys_release_notice(self):
         source = self.clone()
-        notice = source / 'licenses/rust-std.COPYRIGHT.txt'
+        notice = source / 'licenses/zjstatus.txt'
         self.setup_config(source)
         installed = self.target / 'third-party-licenses' / notice.name
         self.assertEqual(installed.read_bytes(), notice.read_bytes())
         notice.write_bytes(b'incomplete')
-        with self.assertRaisesRegex(common.ConfigError, 'license notices drifted'):
+        with self.assertRaisesRegex(common.ConfigError, 'Missing required MIT notice'):
             self.setup_config(source)
         self.assertEqual(installed.read_bytes(), (ROOT / 'licenses' / notice.name).read_bytes())
+
+    def test_setup_rejects_incomplete_dependency_notices(self):
+        source = self.clone()
+        notice = source / 'licenses/zjstatus-dependencies.txt'
+        self.setup_config(source)
+        installed = self.target / 'third-party-licenses' / notice.name
+        original = notice.read_bytes()
+        self.assertEqual(installed.read_bytes(), original)
+        notice.write_bytes(original[:-100])
+        with self.assertRaisesRegex(common.ConfigError, 'dependency notices'):
+            self.setup_config(source)
+        self.assertEqual(installed.read_bytes(), original)
 
     def test_invalid_release_archives_never_install_a_binary(self):
         for system in ['Linux', 'Windows']:
@@ -263,6 +268,7 @@ else:
     def test_case_colliding_plugin_paths_are_rejected_on_every_platform(self):
         for field in ['name', 'asset']:
             pins = common.load_versions(ROOT)
+            pins['plugins'].append(dict(pins['plugins'][0], name='other', asset='other.wasm'))
             pins['plugins'][1][field] = pins['plugins'][0][field].capitalize()
             with self.subTest(field=field), self.assertRaisesRegex(common.ConfigError, 'duplicate'):
                 common.validate_versions(pins)

@@ -240,7 +240,7 @@ def valid_repository(value: str) -> bool:
                                    for part in parts)
 
 
-def validate_versions(pins: dict) -> dict:
+def validate_versions(pins: dict, *, deployment=False) -> dict:
     """Check the identifiers, paths and digests used to construct URLs and local filenames."""
     if (not isinstance(pins, dict) or type(pins.get('schema')) is not int
             or pins['schema'] != 1 or not isinstance(pins.get('plugins'), list)):
@@ -262,19 +262,14 @@ def validate_versions(pins: dict) -> dict:
             raise ConfigError(f'Invalid or duplicate plugin name: {name}')
         if asset.casefold() in assets:
             raise ConfigError(f'Invalid or duplicate plugin asset: {asset}')
-        if 'source' in plugin and plugin['source'] != 'bundled':
-            raise ConfigError(f'Unsupported plugin source: {name}')
+        # Old deployment ledgers can describe local-only files. Their remote
+        # source paths are never used for downloads or restoration.
+        if 'source' in plugin or 'artifact_path' in plugin:
+            if not deployment or plugin.get('source') != 'bundled':
+                raise ConfigError(f'Unsupported plugin source: {name}')
         if not valid_repository(text(plugin.get('repository'), 'GitHub repository')):
             raise ConfigError('Invalid GitHub repository in version metadata')
-        text(plugin.get('tag'), 'bundled source commit' if plugin.get('source') == 'bundled' else 'plugin tag',
-             r'[0-9a-f]{40}' if plugin.get('source') == 'bundled' else None)
-        if 'artifact_path' in plugin:
-            if plugin.get('source') != 'bundled':
-                raise ConfigError('Only bundled source plugins support artifact_path')
-            artifact_path = text(plugin['artifact_path'], 'bundled artifact path', r'[A-Za-z0-9_./-]+')
-            if (any(part in ['', '.', '..'] for part in artifact_path.split('/'))
-                    or artifact_path.split('/')[-1] != asset):
-                raise ConfigError('Invalid bundled artifact path')
+        text(plugin.get('tag'), 'plugin tag')
         text(plugin.get('sha256'), 'plugin digest', r'[0-9a-f]{64}')
         notice = text(plugin.get('license_path'), 'upstream license path', r'[A-Za-z0-9_./-]+')
         if notice.startswith('/') or any(part in ['', '.', '..'] for part in notice.split('/')):
@@ -295,9 +290,8 @@ def validate_versions(pins: dict) -> dict:
 
 def plugin_url(plugin: dict) -> str:
     tag = urllib.parse.quote(plugin['tag'], safe='')
-    if plugin.get('source') == 'bundled':
-        path = plugin.get('artifact_path', 'plugins/' + plugin['asset'])
-        return f"https://raw.githubusercontent.com/{plugin['repository']}/{tag}/{path}"
+    if 'source' in plugin:
+        raise ConfigError('Historical local artifacts have no release URL')
     return f"https://github.com/{plugin['repository']}/releases/download/{tag}/{plugin['asset']}"
 
 

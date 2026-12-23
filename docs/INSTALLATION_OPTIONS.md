@@ -89,11 +89,11 @@ preview and install. This puts `zellij-live` next to the checkout.
 - [ ] Run **Preview** first. The `Would stage, validate and install into`
   line names the intended target. The preview creates no files. Stop if it
   points to a config you want to keep untouched.
-- [ ] Choose **one** install row. Expect a `verified` line for each plugin
+- [ ] Choose **one** install row. Expect `zjstatus: verified`
   and `Installed and verified` with the same target. If replacing an existing
   folder, save the printed backup path for [restore](#restore-a-deployment).
 
-Setup writes local plugin paths and checks the staged
+Setup installs a verified local copy of the optional bar and checks the staged
 config and layouts with Zellij. It replaces shipped files, preserves
 unrelated files and keeps the **target’s** local preferences.
 
@@ -116,7 +116,20 @@ the setup command with your original options. Save
 [local preferences](GENERALIZATION.md#save-choices-outside-shared-kdl)
 in the target to keep them across updates.
 
+### Deployment cleanup
+
+Setup removes an obsolete WASM file from the staged copy only when the
+previous ledger, local config path and checksum agree. It keeps modified,
+unrecognized and linked files. Check the saved backup before manually moving
+any leftovers. Older licenses lack recorded hashes, so keep them with any
+corresponding binaries. Leave recovery caches and backups in place.
+
 ### Restore a deployment
+
+Restoring works offline without `--offline`. Setup checks the saved plugin
+inventory against its own hashes, including releases with additional plugins.
+A modified, missing or linked recorded binary can block restore. Inspect the
+backup before repairing it from a trusted matching revision.
 
 Restore validates the newest snapshot and replaces the **entire target**,
 including its local preferences.

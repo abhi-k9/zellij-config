@@ -61,7 +61,7 @@ def configure(options) -> int:
     if file.is_symlink():
         raise ConfigError(f'Refusing a local preferences symlink: {file}')
     keys = ['profile', 'timezone', 'git_status', 'session_name', 'attach_to_session',
-            'rust_backtrace', 'lock_key', 'layout', 'theme', 'pane_frames', 'quit_confirmation']
+            'rust_backtrace', 'lock_key', 'layout', 'theme', 'pane_frames']
     updates = {key: getattr(options, key) for key in keys if getattr(options, key) is not None}
     for key in ['git_status', 'attach_to_session', 'rust_backtrace', 'pane_frames']:
         if key in updates:
@@ -77,6 +77,7 @@ def configure(options) -> int:
         # Merge the same bytes that passed duplicate-key, symlink and size checks.
         _, contents = settings_snapshot(directory)
         raw = json.loads(contents) if contents is not None else {'schema': 1}
+        raw.pop('quit_confirmation', None)
         raw.update(updates)
         effective = validate_settings(raw)
         if len(json_bytes(raw)) > MAX_LOCAL_BYTES:
@@ -126,7 +127,7 @@ def main(argv=None) -> int:
         epilog='Installed launcher helpers support launch and configure; other commands require the full source checkout.')
     commands = parser.add_subparsers(dest='command', required=True)
     setup = commands.add_parser('install')
-    setup.add_argument('--offline', action='store_true', help='Never fetch missing plugins')
+    setup.add_argument('--offline', action='store_true', help='Use the verified local zjstatus copy without downloads')
     setup.add_argument('--restore', action='store_true', help='Restore the latest validated snapshot')
     setup.add_argument('--dry-run', action='store_true', help='Print the plan; create no files or downloads')
     setup.add_argument('--config-dir', type=Path)
@@ -145,13 +146,12 @@ def main(argv=None) -> int:
     preferences.add_argument('--project-sessions', action='store_true')
     preferences.add_argument('--rust-backtrace', choices=['on', 'off'])
     preferences.add_argument('--lock-key', choices=['Ctrl g', 'F12'])
-    preferences.add_argument('--layout', choices=['default', 'dev', 'zjstatus', 'minimal'])
+    preferences.add_argument('--layout', choices=['default', 'dev', 'zjstatus', 'minimal'],
+                             help='Use the compact bar unless the optional zjstatus layout is selected')
     preferences.add_argument('--theme')
     preferences.add_argument('--pane-frames', choices=['on', 'off'])
-    preferences.add_argument('--quit-confirmation', choices=['popup', 'status', 'native'],
-                             help='Use a plugin popup, a status line, or the native Zellij quit dialog')
     preferences.add_argument('--reset', action='store_true')
-    preferences.add_argument('--dry-run', action='store_true')
+    preferences.add_argument('--dry-run', action='store_true', help='Preview changes without writing preferences')
     start = commands.add_parser('launch')
     start.add_argument('--argv64', help=argparse.SUPPRESS)
     start.add_argument('--update-worker', type=Path, help=argparse.SUPPRESS)
@@ -173,8 +173,8 @@ def main(argv=None) -> int:
     signal.signal(signal.SIGTERM, interrupted)
     try:
         restore = options.command == 'install' and options.restore
-        root = root_directory(restore=restore)
         if options.command not in ['launch', 'configure']:
+            root = root_directory(restore=restore)
             require_repository(root, options.command, restore=restore)
         if options.command == 'install':
             from .install import default_binary_directory, install, install_launcher

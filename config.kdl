@@ -1,4 +1,4 @@
-// Zellij configuration — targeting v0.46.1 (KDL v1)
+// Zellij configuration — targeting v0.46.2 (KDL v1)
 // Run zj doctor to locate the active file. See docs/CONFIGURATION.md
 // for precedence and local overrides. Check defaults with zellij setup --dump-config.
 
@@ -9,7 +9,7 @@
 // https://zellij.dev/documentation/theme-list.html
 theme "catppuccin-mocha"
 
-// For automatic switching on 0.46.1, comment out the static theme above
+// For automatic switching, comment out the static theme above
 // and set the pair below. The terminal must report its mode via CSI 2031.
 // Without a static theme, Zellij fills an omitted side with its built-in
 // default and starts dark until the terminal reports a mode.
@@ -45,6 +45,10 @@ default_mode "normal"                   // default
 // Terminal window closed: "detach" keeps the session running (come back with
 // `zellij attach --create NAME`); "quit" ends it.
 on_force_close "detach"                 // default
+
+// Zellij 0.46+ asks before quitting. Enter on Quit ends the whole session
+// for every client. Use Ctrl+o, d to leave programs running.
+on_quit "ask_quit"
 
 // Resolved against layouts/ first, then zellij's built-ins (compact, welcome,
 // …). "default" is OUR layouts/default.kdl: compact-bar plus two tabs, "main"
@@ -196,62 +200,21 @@ keybinds {
     // Session mode (Ctrl+o) additions. Inspect the selected host's defaults
     // with `zellij setup --dump-keybinds default` before adding more bindings.
     session {
-        // A fresh dialog keeps each request/client independent. Return to Normal
-        // so y/n/Esc reach the plugin instead of Session mode's bindings.
-        // With the local native style, preferences.py replaces this action with
-        // Quit and sets on_quit so Zellij shows its own confirmation.
-        bind "q" {
-            LaunchPlugin "confirm-quit" { floating true; };
-            SwitchToMode "Normal"
-        }
+        bind "q" { SwitchToMode "Normal"; Quit; }
 
-        // monocle (find files and contents) in a floating pane, rooted at the
-        // focused pane's directory. Esc clears a query, then Esc again hides the finder.
-        bind "m" {
-            LaunchOrFocusPlugin "monocle" { floating true; };
-            SwitchToMode "Normal"
-        }
-
-        // Built-in keybinding/configuration screen. No third-party popup binary
-        // is needed; Ctrl+o, c remains Zellij's default entry point too.
+        // Built-in settings and keybinding search. Ctrl+o, c is also available.
         bind "h" {
             LaunchOrFocusPlugin "configuration" { floating true; };
             SwitchToMode "Normal"
         }
-
-        // Task runners and config editors remain explicit local choices. KDL
-        // Run actions do not expand environment variables or ~, and shell
-        // wrappers are platform-specific. See docs/CONFIGURATION.md for local
-        // preferences and plugin caveats before adding application launchers.
     }
 }
 
 
 // ─── Plugins ───────────────────────────────────────────────────────────────
-// Keep these URLs in sync with versions.json. Plain Zellij uses its own
-// download cache. The zj launcher verifies release downloads, falls back to
-// bundled files and always uses verified local builds for Monocle and quit.
-// Set ZJ_OFFLINE=1 to skip launcher downloads and update checks.
+// Only the optional layout needs this release. Plain Zellij uses its own
+// cache. For verified downloads and offline fallback, launch with zj.
 plugins {
     // https://github.com/dj95/zjstatus — status bar used by layouts/zjstatus.kdl.
     zjstatus location="https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm"
-
-    // https://github.com/imsnif/monocle — fuzzy file/content finder (Ctrl+o, m).
-    monocle location="https://raw.githubusercontent.com/abhi-k9/zellij-config/4eccc83f586c0680aee0c16e5157e3d279f2a278/plugin-sources/monocle/monocle.wasm"
-
-    // Multitask release tags track Zellij versions. Check host compatibility.
-    multitask location="https://github.com/leakec/multitask/releases/download/v0.46.0/multitask.wasm"
-
-    // Auditable local build; regenerate from locked source when changing it.
-    // The launcher uses verified bundled bytes; plain Zellij uses this immutable URL.
-    confirm-quit location="https://raw.githubusercontent.com/abhi-k9/zellij-config/4eccc83f586c0680aee0c16e5157e3d279f2a278/plugin-sources/confirm-quit/confirm-quit.wasm" {
-        // "status" overlays one line above the bar and also needs ReadApplicationState.
-        // Local quit_confirmation preferences override this for new zj sessions.
-        display_style "popup"
-    }
 }
-
-// To start a plugin with every session (in the background), add a block like
-// `load_plugins { zjstatus; }` here. Inspect the full built-in config too:
-// Zellij's defaults may already load built-in helpers such as zellij:link.
-// The checker validates syntax and pinned aliases, not startup-plugin behavior.

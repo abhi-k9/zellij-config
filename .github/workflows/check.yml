@@ -54,16 +54,13 @@ jobs:
           git merge-base --is-ancestor "$BASE" HEAD 2>/dev/null || exit 0
           git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/paths" || exit 0
           test -s "$RUNNER_TEMP/paths" || exit 0
-          scope=docs
           while IFS= read -r -d '' path; do
             case "$path" in
-              README.md|docs/*.md|cheatsheets/*.html) ;;
-              config.kdl|layouts/*|themes/*|launcher/*|setup.sh|setup.ps1|check.sh|hooks/*|tests/*|tools/*)
-                scope=runtime ;;
+              README.md|docs/*.md|cheatsheets/*.html|cheatsheets/*.css) ;;
               *) exit 0 ;;
             esac
           done < "$RUNNER_TEMP/paths"
-          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "scope=docs" >> "$GITHUB_OUTPUT"
 
   regression:
     # Native parser and helper regressions; these do not drive a graphical terminal.
@@ -76,7 +73,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python: ["3.10", "3.14"]
+        python: ["3.10", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,9 +91,9 @@ jobs:
           python tools/manage.py check
       - name: Direct-clone, fallback and deployment regressions
         run: python -m unittest discover -s tests -v
-      - name: Exercise bundled plugins in a real terminal
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
-        run: python tools/smoke_plugin_compatibility.py
+      - name: Exercise sessions, native controls and zjstatus in a real terminal
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.15'
+        run: python tools/smoke_terminal.py
 
   lint:
     runs-on: ubuntu-latest
@@ -107,7 +104,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -121,7 +118,7 @@ jobs:
       - name: Python lint and workflow validation
         run: |
           python -m pip install --only-binary=:all: --require-hashes -r requirements-dev.txt
-          python -m ruff check tools tests plugin-sources
+          python -m ruff check tools tests
           python tools/lint_workflow.py
       - name: HTML validation
         run: |
@@ -132,25 +129,6 @@ jobs:
             tidy -q -e "$file" || status=$?
             test "$status" -le 1
           done
-
-  plugin-build:
-    name: Reproduce ${{ matrix.plugin }}
-    needs: changes
-    if: needs.changes.outputs.scope == 'full'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        plugin: [confirm-quit, monocle]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install the pinned WASM build toolchain
-        run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-wasip1
-      - name: Rebuild locked source and compare bundled bytes
-        run: python3 plugin-sources/${{ matrix.plugin }}/build.py --check
 
   network-smoke:
     # Opt-in live metadata/download checks; ordinary regressions use local fixtures.
@@ -163,7 +141,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - run: |
           python tools/manage.py versions check
           PYTHONPATH=tools python - <<'PY'
@@ -173,8 +151,7 @@ jobs:
           root = Path('.')
           for pin in load_versions(root)['plugins']:
               _, origin = acquire(pin, root / 'plugins' / pin['asset'])
-              expected = 'bundle' if pin.get('source') == 'bundled' else 'download'
-              if origin != expected:
+              if origin != 'download':
                   raise SystemExit(f'Live download failed for {pin["name"]}')
               print(f'{pin["name"]}: {origin} verified')
           PY

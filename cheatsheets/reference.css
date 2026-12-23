@@ -1,0 +1,150 @@
+/* Shared by the four offline references. Use local fonts and plain key names. */
+:root {
+  color-scheme: dark;
+  --bg: #1e1e2e;
+  --surface: #181825;
+  --line: #393b52;
+  --muted: #a6adc8;
+  --text: #e1e5ff;
+  --subtext: #cdd6f4;
+  --lavender: #b4befe;
+  --blue: #89b4fa;
+  --sky: #89dceb;
+  --teal: #94e2d5;
+  --green: #a6e3a1;
+  --yellow: #f9e2af;
+  --peach: #fab387;
+  --red: #f38ba8;
+  --mauve: #cba6f7;
+  --flamingo: #f2cdcd;
+}
+* { box-sizing: border-box; margin: 0; padding: 0 }
+body {
+  max-width: 1600px;
+  margin: auto;
+  padding: clamp(14px, 2.5vw, 40px);
+  background: var(--bg);
+  color: var(--text);
+  font: 0.9rem/1.5 system-ui, "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+}
+body:has(.checklist) { max-width: 960px }
+body:has(.plugins) { max-width: 1240px }
+a { color: var(--sky); text-underline-offset: 3px }
+a:hover { color: var(--text) }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px }
+.skip:not(:focus) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+header, footer, nav, .card-header, .item-head { display: flex; align-items: baseline; gap: 8px 18px; flex-wrap: wrap }
+header, footer { justify-content: space-between; color: var(--muted); font-size: .83rem }
+header { padding-bottom: 14px; border-bottom: 1px solid var(--line) }
+footer { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 24px }
+h1 { font-size: clamp(1.25rem, 2vw, 1.65rem); color: var(--lavender) }
+nav { margin: 16px 0 }
+nav [aria-current], .active, .teal { color: var(--teal) }
+nav + nav { background: #313244; border-radius: 8px; padding: 12px 16px; font-size: .85rem }
+nav + nav a { color: var(--text) }
+h2 { font-size: 1rem; scroll-margin-top: 16px }
+h2:target { color: var(--yellow); text-decoration: underline; text-underline-offset: 4px }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
+.plugins { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.col-2 { grid-column: span 2 }
+.col-full { grid-column: 1 / -1 }
+.card, .item, .intro { border-radius: 9px; background: var(--surface); border: 1px solid var(--line) }
+.card-header, .item-head {
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.dot { width: 8px; height: 8px; border-radius: 50% }
+.mode-badge { margin-left: auto; color: var(--lavender) }
+.badge, .opt, .mode-badge { font-size: .75rem; font-weight: 600; border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px }
+.note, .k-com { font-size: .82rem; color: var(--muted) }
+.lead, .intro { padding: 10px 12px; color: var(--subtext) }
+table { width: 100%; border-collapse: collapse }
+td { padding: 5px 12px; font-size: .86rem; color: var(--subtext) }
+tr + tr > td { border-top: 1px solid #2e2e41 }
+.card:not(.col-full) td:first-child:not([colspan]) { width: 34% }
+.card td:has(> .badge.warn) { width: 1%; white-space: nowrap }
+.divider td, .lbl { text-transform: uppercase; letter-spacing: .05em; font-size: .73rem; font-weight: 700; color: var(--muted) }
+.divider td { background: #242437 }
+kbd, pre, code, .mode-badge {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, "DejaVu Sans Mono", monospace;
+  font-size: .82rem;
+  font-variant-ligatures: none;
+}
+pre { white-space: pre-wrap; tab-size: 4 }
+kbd { display: inline-block; font-weight: 600; background: #313244; padding: 0 5px; border: 1px solid #494a64; border-bottom-width: 2px; border-radius: 4px }
+.blue, .k-node { color: var(--blue) }
+.mauve, .k-bool { color: var(--mauve) }
+.green, .k-str, .row.pass .lbl { color: var(--green) }
+.yellow, .opt, .k-prop { color: var(--yellow) }
+.peach, .k-num { color: var(--peach) }
+.red, .warn, .k-dash { color: var(--red) }
+.lavender { color: var(--lavender) }
+.flamingo { color: var(--flamingo) }
+.sapphire, .checklist code { color: var(--sky) }
+
+/* Each label activates its native checkbox, including in forced-color modes. */
+.item { margin-top: 16px }
+.item-head { flex-wrap: nowrap }
+.item-head input { accent-color: var(--green); width: 1.2rem; height: 1.2rem; flex-shrink: 0 }
+.item-head label, .item-head input { cursor: pointer }
+.item:has(:checked) { border-color: var(--green) }
+.item-body { padding: 6px 14px }
+.row { display: grid; grid-template-columns: 6rem 1fr; margin: 6px 0; color: var(--subtext) }
+.row.pass { color: var(--text) }
+@media screen and (max-width: 1250px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media screen and (max-width: 900px) {
+  .grid { grid-template-columns: 1fr }
+  .col-2 { grid-column: 1 }
+  .card table, .card tbody { display: block }
+  .card tr { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) }
+  .card td { width: auto !important; white-space: normal !important; min-width: 0; padding: 6px 9px }
+  .card td[colspan], .card td:has(table) { grid-column: 1 / -1 }
+}
+@media screen and (max-width: 500px) {
+  .row { display: block }
+  .lbl { display: block; margin-top: 10px }
+  nav a { padding: 3px 0 }
+  nav { gap: 5px 14px }
+  td, .card-header { overflow-wrap: anywhere }
+  kbd { max-width: 100% }
+}
+@page { margin: 11mm }
+@media print {
+  :root { color-scheme: light }
+  nav, footer > a, .skip, .dot { display: none }
+  body, body:has(main) { max-width: none; background: white; padding: 0; font-size: 9pt; line-height: 1.3 }
+  body * { color: #181825 !important; border-color: #bbb !important; background: transparent !important }
+  h1 { font-size: 15pt }
+  h2 { font-size: 10pt }
+  header, .card-header, .divider { break-after: avoid }
+  header { margin-bottom: 8px; padding-bottom: 4px }
+  footer { margin-top: 6px; padding-top: 4px; break-inside: avoid }
+  .grid { display: block; columns: 2; column-gap: 14px }
+  .col-full, .card:has(#layouts), .card:has(#check) { column-span: all; break-inside: avoid }
+  .card:has(#layouts) td, .card:has(#options) td { padding-block: 1px !important }
+  .card:has(#layouts), .card:has(#options) { line-height: 1.2 }
+  .card:has(#options) td:nth-child(odd) { width: 25% }
+  .col-full td { width: auto }
+  .badge, .mode-badge { white-space: nowrap; font-size: 7pt; padding: 0 3px }
+  .item { font-size: 8.5pt }
+  .item-head h2 { font-size: 9pt }
+  .item .row { grid-template-columns: 4.7rem 1fr }
+  .card, .item, .intro { margin: 0 0 6px; border-radius: 3px }
+  .card-header, .item-head, .lead, .intro, .item-body { padding: 4px 6px }
+  td, .card td { padding: 2px 5px; white-space: normal !important }
+  td, pre, code, kbd, .note, .mode-badge, .divider td, .lbl, footer { font-size: 8pt }
+  kbd { padding: 0 2px; border-width: 1px }
+  .row { margin: 3px 0 }
+  tr, pre, .item, .intro { break-inside: avoid }
+  .k-node { color: #1540a8 !important }
+  .k-str { color: #207319 !important }
+  .k-num { color: #9c4000 !important }
+  .k-bool { color: #7025a7 !important }
+  .k-prop { color: #825909 !important }
+  .k-dash { color: #b00c34 !important }
+}

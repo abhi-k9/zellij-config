@@ -1,5 +1,2 @@
 # Generated from versions.json; update with tools/manage.py versions update.
 282ceab219e56e1908c9fac33907241fe6c3e1ef7d85faab3e5f438cef87b8fe  https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm
-a7e4b45003c5eecb346ba7845d47a1c991eca5cf5f2b7d6784f3558e7041f1b6  https://raw.githubusercontent.com/abhi-k9/zellij-config/4eccc83f586c0680aee0c16e5157e3d279f2a278/plugin-sources/monocle/monocle.wasm
-b8c548c31dc80ee2b36b5ee1015744e4d117dc5d61d69bea9e65ae8405f2dfb6  https://github.com/leakec/multitask/releases/download/v0.46.0/multitask.wasm
-59d6d369ab22dacaebad8673404cbe3c39742e035a9653ba88f0a840f289121a  https://raw.githubusercontent.com/abhi-k9/zellij-config/4eccc83f586c0680aee0c16e5157e3d279f2a278/plugin-sources/confirm-quit/confirm-quit.wasm

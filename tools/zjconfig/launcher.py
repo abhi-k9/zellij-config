@@ -45,9 +45,9 @@ def locations(file: Path) -> list[str]:
     # Verified local installs retain their exact upstream pins for update checks.
     ledger = deployment_ledger(file.parent)
     if ledger is not None:
-        pins = validate_versions(read_json(ledger))
+        pins = validate_versions(read_json(ledger), deployment=True)
         mapping = {'file:' + (file.parent / 'plugins' / pin['asset']).as_posix(): plugin_url(pin)
-                   for pin in pins.get('plugins', [])}
+                   for pin in pins['plugins'] if 'source' not in pin}
         found = [mapping.get(location, location) for location in found]
     return sorted(set(found))  # Python strings preserve case-sensitive tag identity.
 
@@ -207,7 +207,7 @@ def doctor(arguments: list[str]) -> int:
     """Report launcher path selection without preparing or downloading plugins."""
     import argparse
     from .preferences import read_settings
-    from .runtime import layout_generation, layout_source, managed_plugins, plugin_manifest, runtime_directory
+    from .runtime import compact_layout, layout_generation, layout_source, managed_plugins, plugin_manifest, runtime_directory
     parser = argparse.ArgumentParser(prog='zj doctor', allow_abbrev=False, description=doctor.__doc__)
     parser.add_argument('-c', '--config')
     parser.add_argument('--config-dir')
@@ -225,9 +225,12 @@ def doctor(arguments: list[str]) -> int:
     try:
         document = ConfigDocument(file.read_text(encoding='utf-8'))
         settings = read_settings(file.parent)
-        _, selected = managed_plugins(file, document, plugin_manifest(file))
-        # Native passthrough uses the platform config directory for resources.
-        resource_file = file if selected or settings else default_directory().resolve() / 'config.kdl'
+        resource_file = file
+        if not compact_layout(document, arguments, file, settings):
+            _, selected = managed_plugins(file, document, plugin_manifest(file))
+            if not selected and not settings:
+                # Unmanaged passthrough leaves resource discovery to Zellij.
+                resource_file = default_directory().resolve() / 'config.kdl'
         source = layout_source(document.roots, arguments, resource_file)
         print(f'Layout source directory: {source}')
         layouts = source
@@ -262,23 +265,22 @@ def launch(arguments: list[str]) -> int:
         print('\n'.join(result.lines))
         return result.code
     executable = zellij_executable(shutil.which)
-    from .runtime import needs_plugins, prepare
-    startup = needs_plugins(arguments)
-    file = None
-    if startup:
+    from .runtime import starts_session, prepare
+    if starts_session(arguments):
         file = config_file(arguments)
         if file.is_file():
-            arguments = prepare(file, arguments, state_directory(), offline=bool(os.environ.get('ZJ_OFFLINE')))
-    if not os.environ.get('ZJ_NO_UPDATE_CHECK') and not os.environ.get('ZJ_OFFLINE') and file is not None:
-        try:
-            if file.is_file():
-                result = background_updates(file, locations(file))
-                if result and (result.different or result.incomplete):
-                    print('\n'.join(result.lines), flush=True)
-                    print('Pins are unchanged. Use the repository version command to review an upgrade.', flush=True)
-        except (ConfigError, OSError, ValueError) as error:
-            # Update-notification trouble must not prevent opening the terminal.
-            print(f'zj: update check skipped: {error}', flush=True)
+            urls = []
+            offline = bool(os.environ.get('ZJ_OFFLINE'))
+            arguments = prepare(file, arguments, state_directory(), offline=offline, update_urls=urls)
+            if urls and not offline and not os.environ.get('ZJ_NO_UPDATE_CHECK'):
+                try:
+                    result = background_updates(file, urls)
+                    if result and (result.different or result.incomplete):
+                        print('\n'.join(result.lines), flush=True)
+                        print('Pins are unchanged. Use the repository version command to review an upgrade.', flush=True)
+                except (ConfigError, OSError, ValueError) as error:
+                    # Update-notification trouble must not prevent opening the terminal.
+                    print(f'zj: update check skipped: {error}', flush=True)
     if os.name == 'nt':
         return subprocess.call([executable, *arguments])
     os.execv(executable, [executable, *arguments])

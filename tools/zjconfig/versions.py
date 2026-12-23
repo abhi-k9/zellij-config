@@ -21,19 +21,10 @@ def checksums(pins: dict) -> bytes:
 
 def documentation(pins: dict) -> bytes:
     """Generate the version guide from pins; edit this text before VERSIONS.md."""
-    has_bundled = any(p.get('source') == 'bundled' for p in pins['plugins'])
     lines = ['# Selected versions', '', 'Generated from `versions.json`. Pins change only on an explicit update.', '',
              f"Zellij: **{pins['zellij']['tag']}**. These pins select artifacts; CI records validation.", '',
-             '| Plugin | Tag / source commit | Artifact | SHA-256 |' if has_bundled else
              '| Plugin | Tag | Release artifact | SHA-256 |', '| --- | --- | --- | --- |']
     lines += [f"| {p['name']} | {p['tag']} | {plugin_url(p)} | `{p['sha256']}` |" for p in pins['plugins']]
-    if has_bundled:
-        lines += ['', 'Entries with `source: "bundled"` are repository-built plugins pinned to an',
-                  'immutable artifact commit, not GitHub releases. Launch/setup use the verified',
-                  'bundled bytes without downloading. `versions check` and `versions update --all`',
-                  'leave these builds alone; explicit plugin updates require rebuilding and review.',
-                  'See the [quit-confirmation build guide](docs/QUIT_CONFIRMATION.md) and',
-                  '[Monocle compatibility build](plugin-sources/monocle/README.md).']
     lines += ['', '## Change repository pins', '',
               'For everyday updates, [use your package manager for Zellij](docs/INSTALL.md#update-or-revert-zellij)',
               'and [Git for the config and launcher](docs/INSTALL.md#update-the-checkout).',
@@ -51,7 +42,9 @@ def documentation(pins: dict) -> bytes:
               'compatibility or imply that a different tag is newer. The launcher\'s `--check-updates`',
               'command has its own 0/1/2 status contract; see the [configuration guide](docs/CONFIGURATION.md#update-notices).', '',
               'A plugin update downloads and verifies the selected WASM files and upstream notices',
-              'before changing pins, bundled bytes, licenses and generated references. Selecting a',
+              'before changing pins, bundled bytes, licenses and generated references.',
+              'Review and refresh the [dependency notices](docs/CONTRIBUTING.md#release-checklist)',
+              'for changed plugin bytes before validation or deployment. Selecting a',
               'Zellij version records release asset digests and leaves the installed executable alone.',
               'To test that release, [install an isolated binary](docs/INSTALLATION_OPTIONS.md#use-a-pinned-zellij-executable)',
               'with `install-zellij` and select it with `ZJ_ZELLIJ_BIN`. Otherwise checks use PATH.', '',
@@ -111,13 +104,9 @@ def check_versions(root: Path) -> int:
     """Report remote tag differences; successful lookups return 0 even if different."""
     pins = load_versions(root)
     for repository, tag in [('zellij-org/zellij', pins['zellij']['tag']),
-                            *[(p['repository'], p['tag']) for p in pins['plugins']
-                              if p.get('source') != 'bundled']]:
+                            *[(p['repository'], p['tag']) for p in pins['plugins']]]:
         latest = github_release(repository)['tag_name']
         print(f'{repository}: pinned {tag}; latest {latest}' + (' (different)' if latest != tag else ' (current)'))
-    for plugin in pins['plugins']:
-        if plugin.get('source') == 'bundled':
-            print(f'{plugin["name"]}: bundled build pinned to {plugin["tag"]}; rebuild explicitly to change')
     return 0
 
 
@@ -133,14 +122,11 @@ def update(root: Path, selections: dict[str, str], zellij_tag: str | None,
         pins = load_versions(root)
         original = json_bytes(pins)
         if all_latest:
-            selections = {p['name']: 'latest' for p in pins['plugins'] if p.get('source') != 'bundled'} | selections
+            selections = {p['name']: 'latest' for p in pins['plugins']} | selections
             zellij_tag = zellij_tag or 'latest'
         unknown = set(selections) - {p['name'] for p in pins['plugins']}
         if unknown:
             raise ConfigError('Unknown plugin(s): ' + ', '.join(sorted(unknown)))
-        bundled = {p['name'] for p in pins['plugins'] if p.get('source') == 'bundled'} & set(selections)
-        if bundled:
-            raise ConfigError('Bundled plugins require a reviewed manual rebuild: ' + ', '.join(sorted(bundled)))
         unused = set(overrides) - set(selections)
         if unused:
             raise ConfigError('Checksum supplied for unselected plugin(s): ' + ', '.join(sorted(unused)))
@@ -214,7 +200,7 @@ def update(root: Path, selections: dict[str, str], zellij_tag: str | None,
                 elif not path.exists() or path.read_bytes() != old[path]:
                     atomic_write(path, old[path], 0o644)
             raise
-        print('Updated repository pins, verified plugins and notices. Review git diff, run checks, then explicitly reinstall.')
+        print('Updated repository pins. Review plugin notices and git diff, run checks, then refresh any separate deployments.')
 
 
 def install_zellij(root: Path, binary_dir: Path) -> Path:

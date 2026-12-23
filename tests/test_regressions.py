@@ -18,7 +18,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import threading
 import time
 import unittest
 from unittest import mock
@@ -41,8 +40,7 @@ class Workspace(unittest.TestCase):
 
     def clone(self):
         root = self.base / 'repository'
-        # Rust rebuild outputs are disposable and can dwarf the actual fixture.
-        shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns('.git', 'node_modules', '__pycache__', '.versions.lock', 'target'))
+        shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns('.git', 'node_modules', '__pycache__', '.versions.lock'))
         return root
 
     def old(self):
@@ -110,11 +108,81 @@ class InstallerTests(Workspace):
         self.setup_config(root, restore=True)
         self.assertEqual((self.target / 'config.kdl').read_text(), '// ORIGINAL CONFIG\n')
 
+    def legacy_deployment(self):
+        self.setup_config()
+        ledger = common.deployment_ledger(self.target)
+        pins = common.read_json(ledger)
+        pin = dict(pins['plugins'][0], name='legacy', asset='legacy.wasm',
+                   tag='a' * 40, source='bundled', artifact_path='old/legacy.wasm')
+        pins['plugins'].append(pin)
+        ledger.write_bytes(common.json_bytes(pins))
+        path = self.target / 'plugins' / pin['asset']
+        shutil.copyfile(self.target / 'plugins/zjstatus.wasm', path)
+        config = self.target / 'config.kdl'
+        alias = 'legacy location=' + kdl.quote('file:' + path.as_posix())
+        config.write_text(config.read_text(encoding='utf-8').replace('plugins {', 'plugins {\n    ' + alias),
+                          encoding='utf-8')
+        return path
+
+    def test_offline_upgrade_prunes_only_verified_old_assets_and_can_restore(self):
+        path = self.legacy_deployment()
+        old = path.read_bytes()
+        unrelated = path.with_name('user.wasm')
+        unrelated.write_bytes(old)
+        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+            self.setup_config()
+            self.assertFalse(path.exists())
+            self.assertEqual(unrelated.read_bytes(), old)
+            snapshot = install.snapshots(self.target)[-1][3]
+            saved = snapshot / 'plugins' / path.name
+            self.assertEqual(saved.read_bytes(), old)
+            saved.write_bytes(b'wrong')
+            with self.assertRaisesRegex(common.ConfigError, 'checksum'):
+                self.setup_config(restore=True)
+            self.assertFalse(path.exists())
+            saved.write_bytes(old)
+            self.setup_config(restore=True)
+            self.assertEqual(path.read_bytes(), old)
+            args = runtime.prepare(self.target / 'config.kdl', [], self.base / 'state', offline=True)
+            self.assertTrue(all(url.startswith('file:') for url in
+                                kdl.plugin_locations(Path(args[1]).read_text(encoding='utf-8'))))
+        fetch.assert_not_called()
+
+    def test_modified_and_unconfirmed_old_assets_survive_upgrade(self):
+        path = self.legacy_deployment()
+        path.write_bytes(b'user modified')
+        self.setup_config()
+        self.assertEqual(path.read_bytes(), b'user modified')
+        path = self.legacy_deployment()
+        (self.target / 'config.kdl').write_text('plugins {}\n')
+        self.setup_config()
+        self.assertTrue(path.is_file())
+
+    def test_upgrade_leaves_linked_assets_and_their_targets_untouched(self):
+        path = self.legacy_deployment()
+        external = self.base / 'external.wasm'
+        path.rename(external)
+        self.link(path, external)
+        self.setup_config()
+        self.assertTrue(path.is_symlink())
+        self.assertTrue(external.is_file())
+        with self.assertRaisesRegex(common.ConfigError, 'Unsafe snapshot plugin'):
+            self.setup_config(restore=True)
+
+    def test_upgrade_does_not_clean_through_a_linked_plugin_directory(self):
+        path = self.legacy_deployment()
+        external = self.base / 'elsewhere'
+        path.parent.rename(external)
+        self.link(path.parent, external, True)
+        self.setup_config()
+        self.assertTrue(path.is_file())
+        self.assertTrue((external / path.name).is_file())
+
     def test_corrupt_snapshot_plugin_cannot_replace_active_config(self):
         self.setup_config()
         self.setup_config()
         snapshot = install.snapshots(self.target)[-1][3]
-        (snapshot / 'plugins/monocle.wasm').write_bytes(b'corrupt snapshot')
+        (snapshot / 'plugins/zjstatus.wasm').write_bytes(b'corrupt snapshot')
         active = (self.target / 'config.kdl').read_bytes()
         with self.assertRaisesRegex(common.ConfigError, 'Snapshot plugin checksum'):
             self.setup_config(restore=True)
@@ -165,7 +233,7 @@ class InstallerTests(Workspace):
         directory.mkdir()
         victim = self.base / 'victim'
         victim.write_text('UNRELATED')
-        self.link(directory / 'monocle.wasm.part', victim)
+        self.link(directory / 'zjstatus.wasm.part', victim)
         self.link(self.target / 'config.kdl.tmp', victim)
         self.setup_config()
         self.assertEqual(victim.read_text(), 'UNRELATED')
@@ -185,7 +253,7 @@ class InstallerTests(Workspace):
 
     def test_bad_plugin_does_not_mutate_active_config(self):
         root = self.clone()
-        (root / 'plugins/monocle.wasm').write_bytes(b'corrupt')
+        (root / 'plugins/zjstatus.wasm').write_bytes(b'corrupt')
         self.old()
         with self.assertRaises(common.ConfigError), mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
             self.setup_config(root)
@@ -558,7 +626,6 @@ class RuntimeTests(Workspace):
         root.mkdir()
         (root / 'plugins').mkdir()
         pins = common.load_versions(ROOT)
-        pins['plugins'] = pins['plugins'][:1]
         pin = pins['plugins'][0]
         data = b'\0asm\x01\0\0\0verified fixture'
         pin['sha256'] = hashlib.sha256(data).hexdigest()
@@ -579,7 +646,7 @@ class RuntimeTests(Workspace):
         unrelated.write_bytes(b'{"other": "application"}')
         self.setup_config()
         config = self.target / 'config.kdl'
-        _, generated, locations = self.prepare(config, offline=True)
+        _, generated, locations = self.prepare(config, ['-n', 'zjstatus'], offline=True)
         pins = common.load_versions(ROOT)['plugins']
         self.assertEqual(set(locations), {
             'file:' + (generated.parent / (pin['sha256'] + '.bundled.wasm')).as_posix()
@@ -677,10 +744,10 @@ class RuntimeTests(Workspace):
     def test_offline_reuses_verified_fallback_without_a_worker_and_repairs_corruption(self):
         _, config, _, data = self.managed()
         _, first, locations = self.prepare(config, offline=True)
-        with mock.patch.object(runtime, 'ThreadPoolExecutor') as pool:
+        with mock.patch.object(runtime, 'acquire') as acquire:
             _, again, _ = self.prepare(config, offline=True)
             self.assertEqual(first, again)
-            pool.assert_not_called()
+            acquire.assert_not_called()
         fallback = Path(locations[0].removeprefix('file:'))
         fallback.write_bytes(b'corrupt')
         with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
@@ -751,24 +818,14 @@ class RuntimeTests(Workspace):
             self.prepare(config, now=101)
         fetch.assert_called_once()
 
-    def test_missing_plugins_download_concurrently(self):
+    def test_explicit_bar_uses_verified_release(self):
         root = self.clone()
-        pins = common.load_versions(root)['plugins']
-        releases = [pin for pin in pins if pin.get('source') != 'bundled']
-        payloads = {common.plugin_url(pin): (root / 'plugins' / pin['asset']).read_bytes() for pin in releases}
-        barrier = threading.Barrier(len(releases))
-
-        def fetch(url, **kwargs):
-            barrier.wait(timeout=5)
-            return payloads[url]
-
-        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=fetch) as download:
-            _, generated, locations = self.prepare(root / 'config.kdl')
-        self.assertEqual(download.call_count, len(releases))
-        self.assertEqual(set(locations), {
-            'file:' + (generated.parent / (pin['sha256'] +
-                      ('.bundled.wasm' if pin.get('source') == 'bundled' else '.wasm'))).as_posix()
-            for pin in pins})
+        pin, = common.load_versions(root)['plugins']
+        data = (root / 'plugins' / pin['asset']).read_bytes()
+        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data) as download:
+            _, generated, locations = self.prepare(root / 'config.kdl', ['-n', 'zjstatus'])
+        self.assertEqual(download.call_args.args[0], common.plugin_url(pin))
+        self.assertEqual(locations, ['file:' + (generated.parent / (pin['sha256'] + '.wasm')).as_posix()])
 
     def test_source_edits_during_download_are_not_overwritten(self):
         _, config, _, data = self.managed()
@@ -803,9 +860,9 @@ class RuntimeTests(Workspace):
 
     def test_command_words_in_option_values_or_session_names_are_not_commands(self):
         for arguments in [['--session', 'run'], ['--config-dir', 'setup'], ['attach', 'run']]:
-            self.assertTrue(runtime.needs_plugins(arguments))
+            self.assertTrue(runtime.starts_session(arguments))
         for arguments in [['--config-dir', 'elsewhere', 'setup', '--check'], ['ls'], ['options', '--clean']]:
-            self.assertFalse(runtime.needs_plugins(arguments))
+            self.assertFalse(runtime.starts_session(arguments))
 
     def test_explicit_environment_config_directory_is_preserved(self):
         with mock.patch.dict(os.environ, {'ZELLIJ_CONFIG_DIR': str(self.base / 'other layouts')}):
@@ -825,7 +882,7 @@ class RuntimeTests(Workspace):
         scan.assert_called_once_with(config.resolve(), [common.plugin_url(pin)])
 
     def test_optional_install_also_prefers_downloads(self):
-        releases = [pin for pin in common.load_versions(ROOT)['plugins'] if pin.get('source') != 'bundled']
+        releases = common.load_versions(ROOT)['plugins']
         data = [(ROOT / 'plugins' / pin['asset']).read_bytes() for pin in releases]
         with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=data) as fetch, \
                 mock.patch.object(install, 'validate'), mock.patch.object(install.shutil, 'which', return_value=sys.executable):
@@ -835,12 +892,20 @@ class RuntimeTests(Workspace):
 
 
 class CheckerTests(Workspace):
-    def test_bundled_dependency_notices_cannot_be_dropped_from_deployment(self):
+    def test_only_pinned_zjstatus_is_distributed(self):
         root = self.clone()
-        pin = next(pin for pin in common.load_versions(root)['plugins'] if pin.get('source') == 'bundled')
-        (root / 'licenses' / (pin['name'] + '.txt')).write_bytes((root / pin['license_path']).read_bytes())
-        with self.assertRaisesRegex(common.ConfigError, 'Bundled build license notices drifted'):
+        (root / 'plugins/unmanaged.wasm').write_bytes(b'extra')
+        with self.assertRaisesRegex(common.ConfigError, 'inventory'):
             check.check(root, static=True)
+
+    def test_checklist_labels_must_resolve_to_unique_ids(self):
+        root = self.clone()
+        sheet = root / 'cheatsheets/verification-checklist.html'
+        original = sheet.read_text(encoding='utf-8')
+        for broken, diagnostic in [('for="no-input"', 'Broken local fragment'), ('id="top"', 'Duplicate HTML id')]:
+            sheet.write_text(original.replace('for="check-item-13"', broken), encoding='utf-8')
+            with self.assertRaisesRegex(common.ConfigError, diagnostic):
+                check.check(root, static=True)
 
     def test_broken_local_documentation_link_fails(self):
         root = self.clone()
@@ -863,10 +928,10 @@ class CheckerTests(Workspace):
             with self.subTest(url=url), self.assertRaisesRegex(common.ConfigError, 'Broken local fragment'):
                 check.check(root, static=True)
 
-    def test_source_wasm_must_match_the_deployed_copy(self):
+    def test_release_copy_must_match_the_pin(self):
         root = self.clone()
-        (root / 'plugin-sources/monocle/monocle.wasm').write_bytes(b'wrong build')
-        with self.assertRaisesRegex(common.ConfigError, 'source artifact checksum mismatch'):
+        (root / 'plugins/zjstatus.wasm').write_bytes(b'wrong bytes')
+        with self.assertRaisesRegex(common.ConfigError, 'checksum mismatch'):
             check.check(root, static=True)
 
     def test_malformed_version_field_types_fail_cleanly(self):
@@ -887,7 +952,7 @@ class CheckerTests(Workspace):
 
     def test_license_inventory_is_required(self):
         root = self.clone()
-        (root / 'licenses/monocle.txt').unlink()
+        (root / 'licenses/zjstatus.txt').unlink()
         with self.assertRaises(FileNotFoundError):
             check.check(root, static=True)
 
@@ -1048,8 +1113,8 @@ class VersionTests(Workspace):
             self.assertEqual((root / 'versions.json').read_bytes(), before)
 
     def test_added_license_restriction_requires_review(self):
-        notice = (ROOT / 'licenses/monocle.txt').read_bytes()
-        renamed = notice.replace(b'2023 Aram Drevekenin', b'2026 Example Contributors')
+        notice = (ROOT / 'licenses/zjstatus.txt').read_bytes()
+        renamed = notice.replace(b'2023 Daniel Jankowski', b'2026 Example Contributors')
         self.assertEqual(versions.license_terms(notice), versions.license_terms(renamed))
         self.assertNotEqual(versions.license_terms(notice),
                             versions.license_terms(notice + b'\nCommercial use prohibited.\n'))
@@ -1246,13 +1311,13 @@ class RealBinaryTests(Workspace):
     def test_native_windows_setup_and_both_wrappers(self):
         if not shutil.which('zellij'):
             self.skipTest('Zellij required')
-        result = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+        result = subprocess.run(['powershell', '-NoProfile', '-NonInteractive',
                                  '-File', str(ROOT / 'setup.ps1'), '-Offline', '-ConfigDir', str(self.target),
                                  '-BinDir', str(self.bin)], capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         env = dict(os.environ, ZJ_NO_UPDATE_CHECK='1')
         for args in [[str(self.bin / 'zj.cmd'), '--version'],
-                     ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+                     ['powershell', '-NoProfile', '-NonInteractive',
                       '-File', str(self.bin / 'zj-pwsh.ps1'), '--version']]:
             result = subprocess.run(args, env=env, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -1274,7 +1339,7 @@ class RealBinaryTests(Workspace):
             return "'" + value.replace("'", "''") + "'"
 
         command = '& ' + quoted(str(wrapper)) + ' ' + ' '.join(map(quoted, expected))
-        result = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+        result = subprocess.run(['powershell', '-NoProfile', '-NonInteractive',
                                  '-Command', command], capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), expected)

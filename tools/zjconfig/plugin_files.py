@@ -1,4 +1,4 @@
-"""Acquire verified release plugins or explicitly bundled source builds."""
+"""Verify release plugins and their offline copies."""
 from __future__ import annotations
 
 import hashlib
@@ -11,18 +11,18 @@ from .common import MAX_DOWNLOAD_BYTES, ConfigError, fetch_bytes, plugin_url
 def distribution_notices(root: Path, pins: dict) -> dict[str, bytes]:
     """Read the exact notices shared by repository validation and deployment."""
     notices = {}
-    library = 'rust-std.COPYRIGHT.txt'
-    if any(pin.get('source') == 'bundled' for pin in pins['plugins']):
-        notices[library] = (root / 'licenses' / library).read_bytes()
-        digest = hashlib.sha256(notices[library]).hexdigest().encode()
     for pin in pins['plugins']:
         name = pin['name'] + '.txt'
         notice = (root / 'licenses' / name).read_bytes()
         if b'Copyright' not in notice or b'Permission is hereby granted, free of charge' not in notice:
             raise ConfigError(f'Missing required MIT notice for {pin["name"]}')
-        if pin.get('source') == 'bundled' and b'SHA-256 ' + digest not in notice:
-            raise ConfigError(f'Bundled build license notices drifted: {pin["name"]}')
         notices[name] = notice
+        dependencies = pin['name'] + '-dependencies.txt'
+        data = (root / 'licenses' / dependencies).read_bytes()
+        header = f"{pin['name']} {pin['tag']}\nRelease SHA-256 {pin['sha256']}\n".encode()
+        if not data.startswith(header) or hashlib.sha256(data).hexdigest() != pin.get('dependency_notice_sha256'):
+            raise ConfigError(f'Review and refresh dependency notices for {pin["name"]} {pin["tag"]}')
+        notices[dependencies] = data
     return notices
 
 
@@ -44,10 +44,9 @@ def verified_file(path: Path, pin: dict) -> bytes:
 
 
 def acquire(pin: dict, bundled: Path, *, offline=False) -> tuple[bytes, str]:
-    """Use local builds directly; release artifacts prefer a verified download."""
+    """Prefer a verified download unless the user requested offline operation."""
     error = None
-    local_build = pin.get('source') == 'bundled'
-    if not offline and not local_build:
+    if not offline:
         try:
             data = fetch_bytes(plugin_url(pin), timeout=3, budget=8, attempts=1)
             return verified(data, pin), 'download'
@@ -57,7 +56,5 @@ def acquire(pin: dict, bundled: Path, *, offline=False) -> tuple[bytes, str]:
         # A fallback must pass the same digest and header checks as a download.
         return verified_file(bundled, pin), 'bundle'
     except (ConfigError, OSError) as failure:
-        if local_build:
-            raise ConfigError(f'No valid bundled build for {pin["name"]}: {failure}') from failure
         reason = f'Download unavailable ({error}); ' if error else 'Offline mode; '
         raise ConfigError(reason + f'no valid bundled fallback for {pin["name"]}: {failure}') from failure

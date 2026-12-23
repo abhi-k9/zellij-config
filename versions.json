@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "zellij": {
-    "tag": "v0.46.1",
+    "tag": "v0.46.2",
     "assets": {
-      "zellij-aarch64-apple-darwin.tar.gz": "97ace8e179b98576debd963870424cf208e1ef4fc9bd6180e3c73ff1d798087d",
-      "zellij-aarch64-unknown-linux-musl.tar.gz": "5371af1eae34a22da0fdc0a2d4c4bff648e3e75345adb341f14d93d678487c5c",
-      "zellij-x86_64-apple-darwin.tar.gz": "39230d4f8306643c6051e76884bb5b1f038e0d41291862da62c9b1830c9a1504",
-      "zellij-x86_64-pc-windows-msvc.zip": "a2fe1b52ba8cd08d75a3a7ee8b9ecf66d8a8bbaf65ed6096a506f65a69a2c77b",
-      "zellij-x86_64-unknown-linux-musl.tar.gz": "1633211357c236053b51d1ae6415c23f7ff71aaae8e087315e499ceca1b17fa4"
+      "zellij-aarch64-apple-darwin.tar.gz": "3131cbb3b616d1ff841b1c6da15dd567a5897e8a0650e1b26f64f792faaf607a",
+      "zellij-aarch64-unknown-linux-musl.tar.gz": "41684daf7323b9912507081ad39b25217a255d2e0113e65da6f04c8b33143d76",
+      "zellij-x86_64-apple-darwin.tar.gz": "357196e98bc621f51596350b60e2883672e758eb1295103aa9a090a41ed1b779",
+      "zellij-x86_64-pc-windows-msvc.zip": "056524ff3f8b9a45e132c5c0c932646c675f1e082f56500271e7338b9f447035",
+      "zellij-x86_64-unknown-linux-musl.tar.gz": "f2b958c18cbb44dd05b6bc470e49fa96e1e20954de2b7c6436f9e8f2afc0e838"
     }
   },
   "plugins": [
@@ -18,38 +18,8 @@
       "asset": "zjstatus.wasm",
       "sha256": "282ceab219e56e1908c9fac33907241fe6c3e1ef7d85faab3e5f438cef87b8fe",
       "license": "MIT",
-      "license_path": "LICENSE"
-    },
-    {
-      "name": "monocle",
-      "repository": "abhi-k9/zellij-config",
-      "tag": "4eccc83f586c0680aee0c16e5157e3d279f2a278",
-      "asset": "monocle.wasm",
-      "sha256": "a7e4b45003c5eecb346ba7845d47a1c991eca5cf5f2b7d6784f3558e7041f1b6",
-      "license": "MIT",
-      "license_path": "plugin-sources/monocle/LICENSE.md",
-      "source": "bundled",
-      "artifact_path": "plugin-sources/monocle/monocle.wasm"
-    },
-    {
-      "name": "multitask",
-      "repository": "leakec/multitask",
-      "tag": "v0.46.0",
-      "asset": "multitask.wasm",
-      "sha256": "b8c548c31dc80ee2b36b5ee1015744e4d117dc5d61d69bea9e65ae8405f2dfb6",
-      "license": "MIT",
-      "license_path": "LICENSE.md"
-    },
-    {
-      "name": "confirm-quit",
-      "source": "bundled",
-      "repository": "abhi-k9/zellij-config",
-      "tag": "4eccc83f586c0680aee0c16e5157e3d279f2a278",
-      "artifact_path": "plugin-sources/confirm-quit/confirm-quit.wasm",
-      "asset": "confirm-quit.wasm",
-      "sha256": "59d6d369ab22dacaebad8673404cbe3c39742e035a9653ba88f0a840f289121a",
-      "license": "MIT",
-      "license_path": "plugin-sources/confirm-quit/LICENSE"
+      "license_path": "LICENSE",
+      "dependency_notice_sha256": "c18b0ee9d4625344836df71090eb2d70d166560036eb05c930a077d15eb52db0"
     }
   ]
 }

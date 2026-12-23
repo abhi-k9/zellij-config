@@ -4,121 +4,51 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Zellij Config — On-Machine Verification Checklist</title>
-<style>
-  :root {
-    /* --muted is Catppuccin overlay2 (not the darker overlay0, #6c7086) so small
-       grey note text meets WCAG AA contrast (≥ 4.5:1) on these dark backgrounds. */
-    --bg:#1e1e2e;--surface:#181825;--overlay:#313244;--muted:#9399b2;
-    --subtle:#7f849c;--text:#cdd6f4;--subtext:#a6adc8;
-    --lavender:#b4befe;--blue:#89b4fa;--sky:#89dceb;--teal:#94e2d5;
-    --green:#a6e3a1;--yellow:#f9e2af;--peach:#fab387;--red:#f38ba8;
-    --mauve:#cba6f7;--pink:#f5c2e7;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,'Segoe UI',sans-serif;
-    font-size:12.5px;line-height:1.5;padding:22px 26px 48px;max-width:900px;margin:0 auto}
-  header{display:flex;align-items:baseline;justify-content:space-between;
-    border-bottom:1px solid var(--overlay);padding-bottom:12px;margin-bottom:8px;gap:20px}
-  header h1{font-size:18px;font-weight:700;color:var(--lavender);letter-spacing:-.3px}
-  header .meta{font-size:10.5px;color:var(--muted);font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;text-align:right}
-  .intro{color:var(--subtext);font-size:11.5px;margin:12px 0 18px;padding:10px 12px;
-    background:var(--surface);border:1px solid var(--overlay);border-radius:7px}
-  .intro strong{color:var(--text)}
-  .item{background:var(--surface);border:1px solid var(--overlay);border-radius:7px;
-    margin-bottom:11px;overflow:hidden;break-inside:avoid}
-  .item-head{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-bottom:1px solid var(--overlay)}
-  .item-head input[type=checkbox]{appearance:none;-webkit-appearance:none;
-    width:16px;height:16px;border:1.5px solid var(--muted);border-radius:4px;flex-shrink:0;
-    margin-top:1px;cursor:pointer;position:relative;background:transparent}
-  .item-head input[type=checkbox]:checked{background:var(--green);border-color:var(--green)}
-  .item-head input[type=checkbox]:checked::after{content:"✓";position:absolute;
-    top:-2px;left:2px;color:#11111b;font-size:13px;font-weight:700}
-  .item-head h2{font-size:13px;font-weight:700;color:var(--text)}
-  .item-head .opt{font-size:9px;font-weight:700;color:var(--yellow);border:1px solid rgba(249,226,175,.3);
-    background:rgba(249,226,175,.1);border-radius:3px;padding:0 5px;margin-left:6px;text-transform:uppercase;letter-spacing:.4px}
-  .item-head .opt.key{color:var(--red);border-color:rgba(243,139,168,.3);background:rgba(243,139,168,.1)}
-  .item-body{padding:8px 12px 10px 38px}
-  .row{margin:5px 0}
-  .row .lbl{display:inline-block;width:64px;font-size:9.5px;font-weight:700;text-transform:uppercase;
-    letter-spacing:.5px;color:var(--muted);vertical-align:top}
-  .row .val{display:inline-block;width:calc(100% - 70px);color:var(--subtext);font-size:11.5px}
-  .row.pass .val{color:var(--text)}
-  .row.pass .lbl{color:var(--green)}
-  code{font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10.5px;color:var(--sky);
-    background:rgba(49,50,68,.6);padding:1px 4px;border-radius:3px}
-  kbd{display:inline-block;font-family:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:10.5px;font-weight:600;
-    padding:1px 5px;border-radius:4px;background:var(--overlay);color:var(--text)}
-  .note{color:var(--muted);font-size:10.5px;font-style:italic}
-  footer{margin-top:18px;padding-top:10px;border-top:1px solid var(--overlay);
-    font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:20px}
-  a{color:var(--sky);text-underline-offset:3px}
-  a:hover,a:focus-visible{color:var(--text)}
-  nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px;font-size:13px}
-  nav strong{color:var(--teal)}
-  nav+nav{font-size:12px;gap:6px 14px;padding:10px 12px;border-radius:6px;background:var(--overlay)}
-  nav+nav a{color:var(--text)}
-  h2{scroll-margin-top:18px}
-  h2:target{color:var(--yellow)}
-  header,footer{flex-wrap:wrap;gap:6px 16px}
-  body{overflow-wrap:anywhere}
-  @media screen and (max-width:700px){
-    body{padding:14px}
-    header .meta{text-align:left}
-    .row .val,.row .lbl{display:block;width:auto}
-  }
-  @media print{
-    nav,footer>a{display:none}
-    body{background:#fff;color:#000;padding:0;line-height:1.35;max-width:none}
-    body *{color:#222!important;background:transparent!important;border-color:#bbb!important}
-    header{break-after:avoid}
-    kbd,.badge{border:1px solid #999}
-    .item,.intro{break-inside:avoid}
-    .item-head input[type=checkbox]{border-color:#333!important}
-    .row .val,.intro{font-size:11px}
-  }
-</style>
+<link rel="stylesheet" href="reference.css">
 </head>
 <body id="top">
+<a href="#content" class="skip">Skip to reference</a>
 
 <header>
   <h1>Terminal checklist</h1>
-  <div class="meta">Zellij 0.46.1</div>
+  <div class="meta">Zellij 0.46.2</div>
 </header>
 
 <nav aria-label="Cheatsheets">
   <a href="zellij-cheatsheet.html">Keys and commands</a>
   <a href="zellij-plugins-cheatsheet.html">Plugins and themes</a>
   <a href="kdl-syntax-cheatsheet.html">KDL syntax</a>
-  <strong aria-current="page">Terminal checklist</strong>
+  <a href="#top" aria-current="page">Terminal checklist</a>
 </nav>
 <nav aria-label="On this page">
   <a href="#first-session">First session</a>
   <a href="#item-1">Clipboard</a>
+  <a href="#item-2">SSH clipboard</a>
   <a href="#item-3">Mouse</a>
   <a href="#item-4">Theme</a>
   <a href="#item-5">Notifications</a>
   <a href="#item-6">Recovery</a>
+  <a href="#item-7">Reboot</a>
   <a href="#item-8">Status bar</a>
-  <a href="#item-9">Multitask</a>
+  <a href="#item-9">Shortcut lookup</a>
   <a href="#item-10">Windows keys</a>
   <a href="#item-11">Lock</a>
   <a href="#item-12">Groups</a>
   <a href="#item-13">Quit</a>
-  <a href="#item-14">Monocle</a>
+  <a href="#item-14">Compact layouts</a>
   <a href="#item-15">Nested sessions</a>
 </nav>
 
-<!-- Each checkbox is named by its item title via aria-labelledby, so screen
-     readers announce e.g. "Local clipboard (copy-on-select), checkbox". -->
+<main id="content" class="checklist">
 <div class="intro">
   Use disposable sessions with unused names. Save work first.
   Start with the first session, then pick the checks that apply to your setup.
   On Windows, <code>zj</code> runs <code>zj.cmd</code>. Shell commands use POSIX syntax unless marked otherwise.
-  After changing settings, start a new session. Tick each box when the result matches.
+  After changing settings, start a new session. Tick each box when the result matches. Print for a permanent record.
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="first-session"><h2 id="first-session">First session after installation</h2></div>
+  <div class="item-head"><input type="checkbox" id="check-first-session"><h2 id="first-session"><label for="check-first-session">First session after installation</label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Check</span><span class="val">In a new terminal outside Zellij, run <code>zj doctor</code> and <code>zj --version</code>. Check the executable, config and version against <a href="../docs/INSTALL.md#4-verify-and-start">your installation</a>.</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">Run <code>zj -s first-test -n default</code>. Dismiss any release notes with <kbd>Esc</kbd>. Press <kbd>Ctrl+p</kbd>, then <kbd>r</kbd> to split right. Press <kbd>Ctrl+o</kbd>, then <kbd>d</kbd> to detach.</span></div>
@@ -127,7 +57,7 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-1"><h2 id="item-1">Local clipboard (copy-on-select)</h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-1"><h2 id="item-1"><label for="check-item-1">Local clipboard (copy-on-select)</label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>copy_on_select true</code> + <code>copy_clipboard "system"</code></span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">In any pane, drag-select some text with the mouse. Don't press anything else. Switch to another app and paste (<kbd>Ctrl/Cmd+V</kbd>).</span></div>
@@ -136,7 +66,7 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-2"><h2 id="item-2">Clipboard over SSH (OSC52) <span class="opt">if you SSH</span></h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-2"><h2 id="item-2"><label for="check-item-2">Clipboard over SSH (OSC52) <span class="opt">if you SSH</span></label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val">OSC52 forwarding through SSH to the local terminal's clipboard</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">SSH into a remote box running this zellij, drag-select text in a pane, then paste into a <em>local</em> app on your laptop.</span></div>
@@ -146,16 +76,16 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-3"><h2 id="item-3">Mouse behavior</h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-3"><h2 id="item-3"><label for="check-item-3">Mouse behavior</label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>mouse_mode true</code>, <code>focus_follows_mouse false</code>, <code>mouse_click_through false</code>, <code>advanced_mouse_actions</code> + <code>mouse_scroll_resize</code> (both default true, not set)</span></div>
-    <div class="row"><span class="lbl">Do</span><span class="val">Open two panes (<kbd>Alt+n</kbd>). (a) Click a pane → it focuses. (b) Move the mouse over the other pane <em>without clicking</em>. (c) Drag the border between the two panes, then hold <kbd>Ctrl</kbd> and scroll the wheel over a pane. (d) Wheel-scroll a pane.</span></div>
+    <div class="row"><span class="lbl">Do</span><span class="val">Open two panes (<kbd>Alt+n</kbd>). (a) Click a pane &gt; it focuses. (b) Move the mouse over the other pane <em>without clicking</em>. (c) Drag the border between the two panes, then hold <kbd>Ctrl</kbd> and scroll the wheel over a pane. (d) Wheel-scroll a pane.</span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">(a) one click focuses; (b) focus does <em>not</em> follow the mouse on hover; (c) both the border drag and Ctrl+scroll resize the panes (Ctrl+drag is only needed for <em>floating</em> panes, where a plain drag moves them); (d) the wheel scrolls the pane and the status bar switches to Scroll mode (<code>scroll_mode_sync</code>, default on).</span></div>
   </div>
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-4"><h2 id="item-4">Theme colors</h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-4"><h2 id="item-4"><label for="check-item-4">Theme colors</label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>theme "catppuccin-mocha"</code> (confirmed a real built-in; colors are visual)</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">Look at it: dark background, soft mauve/blue/green accents, rounded pane frames.</span></div>
@@ -165,7 +95,7 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-5"><h2 id="item-5">Desktop notifications <span class="opt">if you want them</span></h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-5"><h2 id="item-5"><label for="check-item-5">Desktop notifications <span class="opt">if you want them</span></label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>host_notification_protocol "auto"</code> (forwarding verified; the OS popup is hardware)</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">In a pane, run: <code>printf '\033]9;build done\033\\'</code> (POSIX <code>\033</code>; <code>\e</code> isn't portable — dash prints it literally) — or run a real long command that emits a notification on finish.</span></div>
@@ -174,11 +104,11 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-6"><h2 id="item-6">Recover an editor session <span class="opt">Neovim example</span></h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-6"><h2 id="item-6"><label for="check-item-6">Recover an editor session <span class="opt">Neovim example</span></label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>session_serialization true</code> + the two-tab default; use a disposable named test session</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">
-      1. Run <code>zj -s recovery-test -n default</code> → a named session with <kbd>main</kbd> + <kbd>shell</kbd> tabs.<br>
+      1. Run <code>zj -s recovery-test -n default</code> &gt; a named session with <kbd>main</kbd> + <kbd>shell</kbd> tabs.<br>
       2. Open a scratch file in Neovim in the <kbd>main</kbd> tab. Give a pane a distinctive name so you can tell a restored session from a new one.<br>
       3. Save your work and wait longer than the 60-second serialization interval. Test after a planned restart.<br>
       4. Run <code>zj list-sessions</code>. Look for the saved name before running <code>zj attach --create recovery-test</code>. If no saved session exists, this command creates a new one.<br>
@@ -191,7 +121,7 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-7"><h2 id="item-7">Reboot recovery</h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-7"><h2 id="item-7"><label for="check-item-7">Reboot recovery</label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>session_serialization</code> across a full machine restart</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">In a disposable session, create an extra tab and rename it. Record the session and tab names. Save your work, wait over a minute and check after a planned reboot. Use <code>zj list-sessions</code> and attach to the saved session by name.</span></div>
@@ -201,7 +131,7 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-8"><h2 id="item-8">zjstatus status bar renders <span class="opt">if you adopt zjstatus</span></h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-8"><h2 id="item-8"><label for="check-item-8">zjstatus status bar renders <span class="opt">if you adopt zjstatus</span></label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val"><code>layouts/zjstatus.kdl</code>; clock, colors, frame behavior and optional Git widget need visual checks</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">Run <code>zj -s zjs -n zjstatus</code> in a checkout with portable defaults. Focus the bar to read and respond to any permission prompt. Toggle frames with <kbd>Ctrl+p</kbd>, then <kbd>z</kbd> if needed, or save <code>--pane-frames off</code> through the configure helper.</span></div>
@@ -211,16 +141,17 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-9"><h2 id="item-9">Run a Multitask pipeline <span class="opt">Linux, WSL or macOS</span></h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-9"><h2 id="item-9"><label for="check-item-9">Discover and test a shortcut</label></h2></div>
   <div class="item-body">
-    <div class="row"><span class="lbl">Do</span><span class="val">Follow the <a href="zellij-plugins-cheatsheet.html#multitask">two-step example</a> in an empty scratch directory with one Multitask instance. Save the task file, then send the run message from a shell pane in that session.</span></div>
-    <div class="row pass"><span class="lbl">Pass</span><span class="val">The first step writes <code>passed</code> to <code>first-step</code>. The second reads it and writes the same text to <code>second-step</code>.</span></div>
-    <div class="row"><span class="lbl">If it fails</span><span class="val">Check the editor, shell path, working directory, plugin permissions and whether you sent <code>multitask_run</code>.</span></div>
+    <div class="row"><span class="lbl">Find</span><span class="val">Open Settings with <kbd>Ctrl+o</kbd> <kbd>h</kbd>. Search with <kbd>/</kbd> for <code>CloseTab</code>. Press <kbd>Down</kbd> then <kbd>Enter</kbd>. Repeat that search on the Key bindings page.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">You see <strong>Tab x CloseTab</strong>. Press <kbd>Esc</kbd> to clear, go back and close without saving.</span></div>
+    <div class="row"><span class="lbl">Try</span><span class="val">Create a scratch tab with <kbd>Ctrl+t</kbd> <kbd>n</kbd>. Split with <kbd>Ctrl+p</kbd> <kbd>n</kbd>. Close the split with <kbd>Ctrl+p</kbd> <kbd>x</kbd>, then close the tab with <kbd>Ctrl+t</kbd> <kbd>x</kbd>.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">Only the scratch pane and tab close. The original tabs remain.</span></div>
   </div>
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-10"><h2 id="item-10">Ctrl keys and the Windows terminal host <span class="opt">native Windows</span></h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-10"><h2 id="item-10"><label for="check-item-10">Ctrl keys and the Windows terminal host <span class="opt">native Windows</span></label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val">NORMAL-mode <kbd>Ctrl+o</kbd> and <kbd>Ctrl+p</kbd>; PowerShell is the shell, Windows Terminal is the terminal host</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">Open Windows Terminal and choose its PowerShell profile. From the full checkout, run <code>.\launcher\zj.cmd --config .\config.kdl --config-dir . -s keyboard-test -n minimal</code> with an unused session name. Confirm NORMAL; unlock with <kbd>F12</kbd>, or <kbd>Ctrl+g</kbd> if explicitly selected in local preferences. Press <kbd>Ctrl+o</kbd>, <kbd>Esc</kbd>, then <kbd>Ctrl+p</kbd>, <kbd>Esc</kbd>.</span></div>
@@ -231,7 +162,7 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-11"><h2 id="item-11">F12 locking and application Ctrl+g</h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-11"><h2 id="item-11"><label for="check-item-11">F12 locking and application Ctrl+g</label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Tests</span><span class="val">F12 lock/unlock in both presets; <kbd>Ctrl+g</kbd> reaches the application in NORMAL and LOCKED</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">Start a fresh session with no explicit Ctrl+g lock preference. Press <kbd>F12</kbd> twice (or <kbd>Fn+F12</kbd> if required by your keyboard). If you use Neovim, open it and press <kbd>Ctrl+g</kbd> in its Normal mode, then repeat while Zellij is LOCKED.</span></div>
@@ -241,7 +172,7 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-12"><h2 id="item-12">Bulk pane selection</h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-12"><h2 id="item-12"><label for="check-item-12">Bulk pane selection</label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Do</span><span class="val">Use a disposable session with three shell panes. Mark two with <kbd>Alt+p</kbd>, moving focus with Alt+arrows. Review Multiple Pane Select's count and press <kbd>Esc</kbd>. Repeat, then press <kbd>c</kbd>.</span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">Cancel clears selection and leaves all panes alive. Closing removes exactly the two marked panes and leaves the unmarked shell running. If supported, repeat selection with Alt+left-click.</span></div>
@@ -250,29 +181,25 @@
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-13"><h2 id="item-13">Quit confirmation and cancellation</h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-13"><h2 id="item-13"><label for="check-item-13">Native quit and detach</label></h2></div>
   <div class="item-body">
-    <div class="row"><span class="lbl">Tests</span><span class="val">Disposable sessions only; test popup and status styles with both compact-bar and zjstatus layouts. Use a <a href="../docs/INSTALLATION_OPTIONS.md#custom-config-directory">separate test checkout</a> for preference changes. Save work before the affirmative case.</span></div>
-    <div class="row"><span class="lbl">Styles</span><span class="val">From the test checkout, save <code>python3 tools/manage.py configure --config-dir . --quit-confirmation status</code>, then <a href="../docs/INSTALLATION_OPTIONS.md#custom-config-directory">launch that checkout explicitly</a> in a new session. Use <code>popup</code> for the default. On Windows use <code>py -3</code> for <code>python3</code>. Status overlays one row above the original bar and needs 36 columns; popup needs 26 columns and 3 content rows. Cancellation must preserve the original bar and tiled pane geometry.</span></div>
-    <div class="row"><span class="lbl">Do</span><span class="val">Press <kbd>Ctrl+o</kbd>, <kbd>q</kbd>. Test denial in a disposable session. Reopen the prompt and, if you trust the plugin, grant <code>ChangeApplicationState</code> (also <code>ReadApplicationState</code> for status style) and wait for the separate <strong>Quit Zellij?</strong> question. Try <kbd>n</kbd>, then reopen and try <kbd>Esc</kbd>. Reopen and check that Enter leaves the session running, then cancel. Resize the terminal while the question is open and check the small-pane case below. Finally, enlarge it, reopen and answer <kbd>y</kbd> in a scratch session.</span></div>
-    <div class="row pass"><span class="lbl">Pass</span><span class="val">The question renders with either bar and with frames off. Permission approval, denial, cancel and Enter leave the session alive. An explicit y closes the current client; programs stop only when it is the last active client. With two clients attached, the other client and session stay alive.</span></div>
-    <div class="row"><span class="lbl">Small pane</span><span class="val">Below 26 columns or 3 content rows in popup style, or 36 columns in status style, y must not quit. Enlarge the pane to read the question or cancel with n/Esc.</span></div>
-    <div class="row"><span class="lbl">Recovery</span><span class="val">If Zellij saves a layout while the dialog is open, resurrection can reopen it. It must never quit automatically; dismiss with n/Esc. Cancellation does not guarantee an updated saved layout before the next periodic serialization.</span></div>
-    <div class="row"><span class="lbl">Note</span><span class="val" style="color:var(--muted)">The dialog guards Ctrl+o, q only. Pane/tab/group close, shell exit and CLI kill commands have separate behavior. See the <a href="../docs/QUIT_CONFIRMATION.md">confirmation guide</a>.</span></div>
+    <div class="row"><span class="lbl">Safety</span><span class="val">Start <code>zj -s leave-test -n default</code> with no important work. <strong>Quit stops programs for every client.</strong> Leave “Always do this” off.</span></div>
+    <div class="row"><span class="lbl">Cancel</span><span class="val">Press <kbd>Ctrl+q</kbd>, then <kbd>Ctrl+o</kbd> <kbd>q</kbd>. Only the second sequence should open “Close this window?” with Quit selected. Press <kbd>Esc</kbd>.</span></div>
+    <div class="row"><span class="lbl">Detach</span><span class="val">Reopen the dialog, select Detach with <kbd>Up</kbd> and press <kbd>Enter</kbd>. Run <code>zj attach leave-test</code>.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">Cancel stays in the session without a permission request. Reattaching after Detach returns to the same shell. Confirm Quit in this disposable session and check <code>zj list-sessions</code>. It should no longer be running.</span></div>
   </div>
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-14"><h2 id="item-14">Monocle mouse-event compatibility</h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-14"><h2 id="item-14"><label for="check-item-14">Compact layouts without the optional bar</label></h2></div>
   <div class="item-body">
-    <div class="row"><span class="lbl">Do</span><span class="val">Update the checkout and any deployed config/helper copies, then start a fresh scratch session. Create a file with a distinctive name and text marker. Open Monocle with <kbd>Ctrl+o</kbd>, <kbd>m</kbd>, respond to its permissions, search for the name and marker, and move/click/scroll the pointer inside its popup.</span></div>
-    <div class="row pass"><span class="lbl">Pass</span><span class="val">The compatible source build keeps its search UI usable after mouse events and finds the scratch file. It does not show <code>&lt;NO PAYLOAD&gt;</code>, <code>PanicHookInfo</code> or <code>ERROR IN PLUGIN</code>.</span></div>
-    <div class="row"><span class="lbl">If it fails</span><span class="val" style="color:var(--muted)">Check the actual Zellij version and whether an existing session still references the older upstream Monocle binary. See <a href="../docs/TROUBLESHOOTING.md#monocle-payload-error">Monocle troubleshooting</a>. A hash check alone does not test mouse-payload compatibility.</span></div>
+    <div class="row"><span class="lbl">Do</span><span class="val">Use unused names with <code>zj -s compact-test -n default</code>, <code>zj -s single-test -n minimal</code> and <code>zj -s code-test -n dev</code>. Detach between launches with <kbd>Ctrl+o</kbd> <kbd>d</kbd>.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">Each shows the compact bar without third-party prompts. Expect two tabs, one tab and three tabs respectively. Repeat with <a href="../docs/QUICK_START.md#start-without-a-network-connection">offline mode</a>.</span></div>
   </div>
 </div>
 
 <div class="item">
-  <div class="item-head"><input type="checkbox" aria-labelledby="item-15"><h2 id="item-15">Nested-session client sizing</h2></div>
+  <div class="item-head"><input type="checkbox" id="check-item-15"><h2 id="item-15"><label for="check-item-15">Nested-session client sizing</label></h2></div>
   <div class="item-body">
     <div class="row"><span class="lbl">Do</span><span class="val">Use disposable outer/inner sessions. Detach the outer while its nested inner client remains attached, then attach to the inner from a larger terminal. Compare <code>zj action list-clients</code> and the visible tab size.</span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">A smaller client can constrain the shared tab. In the larger attachment, <kbd>Ctrl+o</kbd>, <kbd>w</kbd>, then <kbd>Ctrl+x</kbd>, <kbd>Esc</kbd> disconnects other clients and lets the tab expand. The current attachment, inner programs and parent session remain alive.</span></div>
@@ -280,8 +207,9 @@
   </div>
 </div>
 
+</main>
 <footer>
-  <span>Zellij 0.46.1 · <a href="../VERSIONS.md">Version pins</a></span>
+  <span>Zellij 0.46.2 · <a href="../VERSIONS.md">Version pins</a></span>
   <span><a href="../docs/TROUBLESHOOTING.md">Troubleshooting</a></span>
   <a href="#top">Back to top</a>
 </footer>

@@ -22,13 +22,11 @@ PRESETS = {
         'timezone': 'UTC', 'git_status': False, 'session_name': None,
         'attach_to_session': False, 'rust_backtrace': False, 'lock_key': 'F12',
         'layout': 'default', 'theme': 'catppuccin-mocha', 'pane_frames': True,
-        'quit_confirmation': 'popup',
     },
     'classic': {
         'timezone': 'America/Denver', 'git_status': True, 'session_name': 'main',
         'attach_to_session': True, 'rust_backtrace': True, 'lock_key': 'F12',
         'layout': 'default', 'theme': 'catppuccin-mocha', 'pane_frames': True,
-        'quit_confirmation': 'popup',
     },
 }
 
@@ -47,6 +45,9 @@ def validate_settings(raw) -> dict:
     """
     if not isinstance(raw, dict):
         raise ConfigError('Local preferences must be a JSON object')
+    # Ignore the retired schema-1 key on read. Only an explicit edit migrates the file.
+    raw = raw.copy()
+    raw.pop('quit_confirmation', None)
     allowed = {'schema', 'profile', *PRESETS['portable']}
     unknown = set(raw) - allowed
     if unknown:
@@ -66,8 +67,6 @@ def validate_settings(raw) -> dict:
         raise ConfigError('lock_key must be F12 or Ctrl g')
     if result['layout'] not in LAYOUTS:
         raise ConfigError('layout must be ' + ', '.join(LAYOUTS))
-    if result['quit_confirmation'] not in ['popup', 'status', 'native']:
-        raise ConfigError('quit_confirmation must be popup, status or native')
     _string(result['theme'], 'theme')
     timezone = _string(result['timezone'], 'timezone')
     # Both shipped presets are known IANA names. Native Windows may have no
@@ -214,38 +213,6 @@ def _lock_edits(keybinds: Node, key: str) -> list[Edit]:
     return edits
 
 
-def _quit_edits(roots: list[Node], style: str) -> list[Edit]:
-    """Configure the managed alias without changing other plugins or bindings."""
-    if style == 'native':
-        # Native confirmation runs when Zellij receives Quit. Only convert the
-        # two known action sequences so a custom session-q binding survives an error.
-        for root in roots:
-            if root.name != 'keybinds':
-                continue
-            for mode in root.children:
-                if mode.name != 'session':
-                    continue
-                for bind in mode.children:
-                    if bind.name != 'bind' or bind.arguments != ['q']:
-                        continue
-                    actions = [(node.name, node.arguments) for node in bind.children]
-                    if actions == [('SwitchToMode', ['Normal']), ('Quit', [])]:
-                        return []
-                    if actions == [('LaunchPlugin', ['confirm-quit']), ('SwitchToMode', ['Normal'])]:
-                        return [(bind.start, bind.end, 'bind "q" { SwitchToMode "Normal"; Quit; }')]
-        raise ConfigError('Native confirmation requires the managed Session-mode q binding')
-    for root in roots:
-        if root.name != 'plugins':
-            continue
-        for alias in root.children:
-            if alias.name == 'confirm-quit':
-                value = 'display_style ' + quote(style)
-                return _child_edits(alias, {'display_style': value}, '        ')
-    if style == 'status':
-        raise ConfigError('Status confirmation requires the confirm-quit plugin alias')
-    return []
-
-
 def render_config(text: str, settings: dict) -> str:
     """Apply the complete resolved preset to managed active config nodes."""
     return render_document(ConfigDocument(text), settings)
@@ -265,10 +232,7 @@ def render_document(document: ConfigDocument, settings: dict, *, layout_dir: Pat
     }
     if layout_dir is not None:
         values['layout_dir'] = 'layout_dir ' + quote(layout_dir.as_posix())
-    if settings['quit_confirmation'] == 'native':
-        values['on_quit'] = 'on_quit "ask_quit"'
     edits = document.location_edits(locations or {})
-    edits.extend(_quit_edits(document.roots, settings['quit_confirmation']))
     env = next((node for node in document.roots if node.name == 'env'), None)
     if env:
         edits.extend(_child_edits(env, {
