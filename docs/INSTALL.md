@@ -23,6 +23,9 @@ use PowerShell or Command Prompt in Windows Terminal.
   Expect `Python 3.10` or newer. [Install Python](https://www.python.org/downloads/)
   if needed.
 
+Use **Zellij 0.46 or newer** for native quit confirmation. Older versions
+can quit immediately. Check the [tested release](../VERSIONS.md).
+
 Use the **install** column once if you need Zellij. Keep using the same
 manager for updates. If your distribution doesn’t offer a suitable version,
 see [other installation options](INSTALLATION_OPTIONS.md#use-a-pinned-zellij-executable).
@@ -142,7 +145,9 @@ An empty session list is normal on first use.
 
 - [ ] Run `zj -s project -n default`. Dismiss any release notes with **Esc**.
   Look for the `main` and `shell` tabs and a compact bar at the bottom.
-  [Review plugin permissions](CONFIGURATION.md#plugins-and-permissions) if prompted.
+  No external plugin permission prompt is expected.
+- [ ] Press **Ctrl+o**, then **q**. Expect the native dialog. Press **Esc**
+  to return. **Confirming Quit ends the session for everyone.**
 - [ ] Press **Ctrl+o**, release, then **d**. Your original shell prompt
   returns. `zj list-sessions` still shows `project` as a running session.
 - [ ] Run `zj attach project`. The same workspace reopens. Detach again
@@ -184,6 +189,10 @@ If the error names `zj.ps1`, PowerShell found an older script. Use
   old script still comes first, [check PATH](MIGRATE.md#4-make-the-checkout-launcher-the-default).
 
 ## Update the checkout
+
+**Upgrading an existing installation?** Update older hosts first with your
+[package manager](#update-or-revert-zellij). A current Zellij needs no
+reinstall. [Check the new Quit behavior and saved preferences](MIGRATE.md#upgrade-an-existing-checkout).
 
 Use `zj doctor` to find **Source config**. If an older PowerShell script is
 blocked, use `zj.cmd doctor`.

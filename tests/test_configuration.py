@@ -16,7 +16,7 @@ import sys
 from unittest import mock
 
 from test_regressions import ROOT, Workspace
-from zjconfig import cli, common, install, kdl, plugin_files, preferences, runtime
+from zjconfig import cli, common, install, kdl, launcher, plugin_files, preferences, runtime
 
 
 class ConfigurationTests(Workspace):
@@ -48,15 +48,75 @@ class ConfigurationTests(Workspace):
         for value in [sys.executable, source / 'config.kdl', source / 'layouts', Path(layouts), snapshot.parent]:
             self.assertIn(str(value), output.getvalue())
 
-    def test_native_confirmation_rejects_an_older_host_before_creating_state(self):
+    def test_legacy_preference_only_removed_on_explicit_write(self):
         source = self.source()
-        self.configure(source, '--quit-confirmation', 'native')
+        path = source / preferences.LOCAL_FILE
+        for value in ('popup', 'status', 'native', None, 'off'):
+            raw = {'schema': 1, 'profile': 'classic', 'theme': 'nord', 'quit_confirmation': value}
+            before = common.json_bytes(raw)
+            path.write_bytes(before)
+            self.assertNotIn('quit_confirmation', preferences.read_settings(source))
+            self.assertEqual(self.configure(source), 0)
+            self.assertEqual(self.configure(source, '--layout', 'dev', '--dry-run'), 0)
+            args = runtime.prepare(source / 'config.kdl', [], self.base / 'state', offline=True)
+            self.assertIn('on_quit "ask_quit"', Path(args[1]).read_text(encoding='utf-8'))
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(self.configure(source, '--layout', 'dev'), 0)
+            self.assertEqual(common.read_json(path), {'schema': 1, 'profile': 'classic',
+                                                     'theme': 'nord', 'layout': 'dev'})
+
+    def test_compact_launch_skips_download_cache_verification_and_background_updates(self):
+        source = self.source()
+        shutil.rmtree(source / 'plugins')
         state = self.base / 'state'
-        with mock.patch.object(runtime, 'zellij_executable', return_value='zellij'), \
-                mock.patch.object(subprocess, 'run', return_value=mock.Mock(stdout='zellij 0.45.1')), \
-                self.assertRaisesRegex(common.ConfigError, '0.46'):
-            runtime.prepare(source / 'config.kdl', [], state, offline=True)
+        with mock.patch.dict(os.environ, {'ZJ_OFFLINE': '', 'ZJ_NO_UPDATE_CHECK': '', 'ZJ_STATE_DIR': str(state),
+                                          'ZELLIJ_CONFIG_FILE': str(source / 'config.kdl')}), \
+                mock.patch.object(launcher, 'zellij_executable', return_value=sys.executable), \
+                mock.patch.object(launcher.os, 'execv'), mock.patch.object(launcher.subprocess, 'call'), \
+                mock.patch.object(runtime, 'cached_plugin') as acquire, \
+                mock.patch.object(launcher, 'background_updates') as updates:
+            for args in ([], ['-nminimal'], ['--layout=dev'], ['attach', '--create', 'work'], ['a', 'existing']):
+                launcher.launch(args)
+            self.assertFalse(state.exists())
+            self.configure(source, '--layout', 'zjstatus')
+            launcher.launch(['-s', 'new', '-n', 'dev'])
+            self.configure(source, '--layout', 'minimal')
+            launcher.launch([])
+        acquire.assert_not_called()
+        updates.assert_not_called()
+        self.assertFalse(list(state.rglob('*.wasm')))
+
+    def test_missing_metadata_allows_compact_but_never_bypasses_bar_integrity(self):
+        source = self.source()
+        config = source / 'config.kdl'
+        (source / 'versions.json').unlink()
+        state = self.base / 'state'
+        self.assertIn(str(config), runtime.prepare(config, [], state))
+        with self.assertRaisesRegex(common.ConfigError, 'mismatched zjstatus pin'):
+            runtime.prepare(config, ['-n', 'zjstatus'], state, offline=True)
         self.assertFalse(state.exists())
+
+    def test_optional_custom_and_overridden_layouts_require_verified_bytes(self):
+        source = self.source()
+        (source / 'plugins/zjstatus.wasm').write_bytes(b'corrupt')
+        config = source / 'config.kdl'
+        state = self.base / 'state'
+        layout = source / 'layouts/zjstatus.kdl'
+        for args in (['-n', 'zjstatus'], ['--layout=zjstatus'], ['-lcustom'], ['-l', str(layout)],
+                     ['--layout-string', layout.read_text(encoding='utf-8')], ['options', '--default-layout', 'zjstatus']):
+            with self.subTest(args=args), self.assertRaisesRegex(common.ConfigError, 'checksum'):
+                runtime.prepare(config, args, state, offline=True)
+        shutil.copy2(layout, source / 'layouts/default.kdl')
+        with self.assertRaisesRegex(common.ConfigError, 'checksum'):
+            runtime.prepare(config, [], state, offline=True)
+        (source / 'plugins/zjstatus.wasm').unlink()
+        self.configure(source, '--layout', 'zjstatus')
+        with self.assertRaisesRegex(common.ConfigError, 'no valid bundled fallback'):
+            runtime.prepare(config, [], state, offline=True)
+        with config.open('a', encoding='utf-8') as stream:
+            stream.write('\nload_plugins { zjstatus; }\n')
+        with self.assertRaisesRegex(common.ConfigError, 'no valid bundled fallback'):
+            runtime.prepare(config, ['-n', 'dev'], state, offline=True)
 
     def test_configure_dry_run_merge_and_reset_leave_source_kdl_untouched(self):
         source = self.source()
@@ -65,13 +125,11 @@ class ConfigurationTests(Workspace):
         self.assertFalse((source / preferences.LOCAL_FILE).exists())
         self.assertFalse((source / '.zj-preferences.lock').exists())
         self.assertEqual(self.configure(source, '--profile', 'classic'), 0)
-        self.assertEqual(self.configure(source, '--timezone', 'UTC', '--git-status', 'off',
-                                        '--quit-confirmation', 'status'), 0)
+        self.assertEqual(self.configure(source, '--timezone', 'UTC', '--git-status', 'off'), 0)
         raw = common.read_json(source / preferences.LOCAL_FILE)
         self.assertEqual(raw['profile'], 'classic')
         self.assertEqual(raw['timezone'], 'UTC')
         self.assertFalse(raw['git_status'])
-        self.assertEqual(raw['quit_confirmation'], 'status')
         self.assertEqual(self.configure(source, '--reset', '--dry-run'), 0)
         self.assertTrue((source / preferences.LOCAL_FILE).is_file())
         self.assertEqual(self.configure(source, '--reset'), 0)
@@ -146,7 +204,7 @@ class ConfigurationTests(Workspace):
 
     def test_runtime_combines_alias_and_preference_edits_in_one_config_parse(self):
         source = self.source()
-        self.assertEqual(self.configure(source, '--profile', 'classic', '--quit-confirmation', 'status'), 0)
+        self.assertEqual(self.configure(source, '--profile', 'classic', '--layout', 'zjstatus'), 0)
         config = source / 'config.kdl'
         marker = '// full config parse marker'
         with config.open('a', encoding='utf-8') as stream:
@@ -155,7 +213,7 @@ class ConfigurationTests(Workspace):
             args = runtime.prepare(config, [], self.base / 'state', offline=True)
         self.assertEqual(sum(marker in call.args[0] for call in tokenize.call_args_list), 1)
         rendered = Path(args[1]).read_text(encoding='utf-8')
-        self.assertIn('display_style "status"', rendered)
+        self.assertIn('on_quit "ask_quit"', rendered)
         self.assertIn('session_name "main"', rendered)
         self.assertEqual(rendered.count('location="file:'), len(common.load_versions(source)['plugins']))
 
@@ -202,7 +260,7 @@ class ConfigurationTests(Workspace):
 
     def test_preferences_edit_during_plugin_acquisition_requires_retry(self):
         source = self.source()
-        self.configure(source, '--profile', 'classic')
+        self.configure(source, '--layout', 'zjstatus')
         original = plugin_files.acquire
 
         def changed(pin, bundled, **kwargs):
@@ -265,10 +323,8 @@ class ConfigurationTests(Workspace):
         if not binary:
             self.skipTest('Zellij required for real preference validation')
         source = self.source()
-        for profile, lock_key, style in [('portable', 'F12', 'popup'), ('classic', 'F12', 'status'),
-                                        ('portable', 'Ctrl g', 'status')]:
-            self.configure(source, '--profile', profile, '--lock-key', lock_key, '--layout', 'zjstatus',
-                           '--quit-confirmation', style)
+        for profile, lock_key in [('portable', 'F12'), ('classic', 'F12'), ('portable', 'Ctrl g')]:
+            self.configure(source, '--profile', profile, '--lock-key', lock_key, '--layout', 'zjstatus')
             prepared = runtime.prepare(source / 'config.kdl', [], self.base / 'state', offline=True)
             for layout in ['default', 'dev', 'zjstatus', 'minimal']:
                 result = subprocess.run([binary, *prepared, '--layout', layout, 'setup', '--check'],

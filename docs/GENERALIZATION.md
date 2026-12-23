@@ -69,7 +69,6 @@ the command to Zellij.
 | `--theme NAME` | Select a built-in or [custom theme](CONFIGURATION.md#layouts-and-themes) |
 | `--pane-frames on/off` | Override the frame choice for the saved layout |
 | `--lock-key F12` or `--lock-key "Ctrl g"` | Choose the key that locks and unlocks |
-| `--quit-confirmation popup/status/native` | [Choose the prompt and who quits](QUIT_CONFIRMATION.md) |
 | `--session-name NAME` | Use a fixed session name |
 | `--attach-to-session on/off` | Control automatic attachment to that session |
 | `--project-sessions` | Clear the fixed name and automatic attachment. Use separately from the two options above. |
@@ -78,7 +77,7 @@ the command to Zellij.
 | `--reset` | Remove all local choices. Use separately from preference changes. |
 
 For options separated by `/`, choose one value. Both profiles start with
-`default`, Catppuccin Mocha, pane frames on, **F12** and the popup quit dialog.
+`default`, Catppuccin Mocha, pane frames on, **F12** and [native quit confirmation](QUICK_START.md#detach-or-quit).
 The `classic` profile enables the Git widget but you still need the `zjstatus`
 layout to see it.
 
@@ -96,7 +95,7 @@ layout to see it.
 
 If you edit the JSON by hand, use a regular UTF-8 file no larger than 64 KiB.
 The helper rejects unknown or duplicate keys, invalid types and control
-characters. Files in the same config directory share one preferences file.
+characters. It ignores the [retired quit preference](MIGRATE.md#upgrade-an-existing-checkout). Files in the same config directory share one preferences file.
 
 ```json
 {

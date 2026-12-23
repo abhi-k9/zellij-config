@@ -24,6 +24,3 @@ node_modules/
 
 # Personal preferences are rendered locally rather than committed.
 /.zellij-config-local.json
-
-# Rebuild outputs for source-built plugins; reviewed WASM artifacts are tracked.
-/plugin-sources/*/target/

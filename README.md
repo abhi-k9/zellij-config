@@ -2,7 +2,13 @@
 
 Keep an editor, shells and logs in a named terminal workspace. Detach, then
 return to the same running programs. This config includes four layouts,
-Catppuccin Mocha and a launcher called `zj`.
+Catppuccin Mocha and a launcher called `zj`. The default, minimal and dev
+layouts use Zellij’s built-in compact bar. The only external plugin, zjstatus,
+is optional.
+
+**Detach with Ctrl+o, then d to leave programs running.** Ctrl+o, then q
+opens Zellij’s dialog with Quit selected. **Confirming Quit ends the session
+for everyone.** Press Esc to cancel.
 
 **[Install](docs/INSTALL.md)** · [Everyday tasks](docs/QUICK_START.md) ·
 [Preferences](docs/GENERALIZATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) ·
@@ -13,9 +19,9 @@ Catppuccin Mocha and a launcher called `zj`.
 **[Start with the installation checklist](docs/INSTALL.md)** for Linux,
 WSL, macOS or Windows. You need three things.
 
-- [ ] **Zellij** — [Install the package](docs/INSTALL.md#1-before-you-clone).
+- [ ] **Zellij 0.46 or newer** — [Install the package](docs/INSTALL.md#1-before-you-clone).
   `zellij --version` prints the version of the program that runs your sessions.
-- [ ] **Config and plugins** — [Back up any old config](docs/INSTALL.md#2-protect-your-existing-config),
+- [ ] **Git checkout** — [Back up any old config](docs/INSTALL.md#2-protect-your-existing-config),
   then [clone this repo](docs/INSTALL.md#3-clone-and-add-the-launcher-to-path).
   The config folder now contains `config.kdl`, `layouts/` and `plugins/`.
 - [ ] **Launcher** — With Python 3.10+ installed, add the checkout’s
@@ -44,7 +50,7 @@ If something looks different, [check the selected files and session](docs/TROUBL
 
 [Update Zellij with your package manager](docs/INSTALL.md#update-or-revert-zellij).
 In a clean [Git checkout](docs/INSTALL.md#update-the-checkout), `git pull --ff-only`
-updates the config, plugins and launcher together. Start a fresh session
+updates the config, optional bar and launcher together. Start a fresh session
 to pick up the changes.
 
 [Roll back an update](docs/INSTALL.md#roll-back-a-checkout-update) ·
@@ -55,10 +61,10 @@ to pick up the changes.
 
 | I want to… | Start here |
 | --- | --- |
-| Choose a layout or learn shortcuts | [Layouts](docs/QUICK_START.md#work-on-a-project) · [Common keys](docs/QUICK_START.md#keys-you-will-use-most) |
+| Choose a layout or [look up a shortcut](docs/QUICK_START.md#find-a-shortcut) | [Layouts](docs/QUICK_START.md#work-on-a-project) · [Common keys](docs/QUICK_START.md#keys-you-will-use-most) |
 | Resume work or recover a session | [Reattach](docs/QUICK_START.md#return-to-your-workspace) · [Recovery limits](docs/CONFIGURATION.md#session-recovery-clipboard-and-terminal-behavior) |
 | Work offline | [Offline commands by shell](docs/QUICK_START.md#start-without-a-network-connection) |
-| Change the theme, clock or keys | [Local preferences](docs/GENERALIZATION.md) · [Quit confirmation](docs/QUIT_CONFIRMATION.md) |
+| Change the theme, clock or keys | [Local preferences](docs/GENERALIZATION.md) |
 | Check which files load or why a plugin asks for access | [Config selection](docs/CONFIGURATION.md#config-directory-selection) · [Plugin permissions](docs/CONFIGURATION.md#plugins-and-permissions) |
 | Fix a startup, keyboard or display issue | [Troubleshooting by symptom](docs/TROUBLESHOOTING.md) |
 | Try this config alongside my own | [Use a separate checkout](docs/INSTALLATION_OPTIONS.md#custom-config-directory) |
@@ -66,7 +72,7 @@ to pick up the changes.
 ## Printable cheatsheets
 
 Open the HTML files from your checkout in a browser to read or print them.
-GitHub’s file viewer shows the source.
+Keep `reference.css` beside the sheets. GitHub’s file viewer shows the source.
 
 [Keys and commands](cheatsheets/zellij-cheatsheet.html) ·
 [Plugins and themes](cheatsheets/zellij-plugins-cheatsheet.html) ·

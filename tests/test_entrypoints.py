@@ -110,7 +110,7 @@ class EntrypointTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == 'nt', 'Native Windows entry points')
     def test_windows_override_preserves_arguments_and_exit_status(self):
-        powershell = ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File']
+        powershell = ['powershell', '-NoProfile', '-NonInteractive', '-File']
         arguments = ['with spaces', 'back\\slash', '雪', '--config', 'literal']
         command = [str(self.root / 'launcher/zj.cmd'), *arguments]
         self.assertEqual(self.arguments(self.run_entry(command)), ['launch', '--', *arguments])
@@ -150,7 +150,7 @@ class EntrypointTests(unittest.TestCase):
             b'@echo off\r\nsetlocal DisableDelayedExpansion\r\n'
             b'"%ZJ_TEST_REAL_PYTHON%" %*\r\nexit /b %errorlevel%\r\n')
         environment = dict(self.environment, ZJ_PYTHON=str(interpreter), ZJ_TEST_REAL_PYTHON=sys.executable)
-        command = ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File']
+        command = ['powershell', '-NoProfile', '-NonInteractive', '-File']
         result = self.run_entry([*command, str(self.root / 'launcher/zj-pwsh.ps1'), '--version'], env=environment)
         forwarded = self.arguments(result)
         self.assertEqual(forwarded[:2], ['launch', '--argv64'])
@@ -166,7 +166,7 @@ class EntrypointTests(unittest.TestCase):
             return "'" + value.replace("'", "''") + "'"
 
         command = '& ' + quoted(str(self.root / 'launcher/zj-pwsh.ps1')) + ' ' + ' '.join(map(quoted, expected))
-        result = self.run_entry(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+        result = self.run_entry(['powershell', '-NoProfile', '-NonInteractive',
                                  '-Command', command])
         forwarded = self.arguments(result)
         self.assertEqual(forwarded[:2], ['launch', '--argv64'])
@@ -174,7 +174,7 @@ class EntrypointTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == 'nt', 'Native Windows entry points')
     def test_windows_missing_override_and_helper_fail_clearly(self):
-        powershell = ['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File']
+        powershell = ['powershell', '-NoProfile', '-NonInteractive', '-File']
         entries = [[str(self.root / 'launcher/zj.cmd')],
                    [*powershell, str(self.root / 'launcher/zj-pwsh.ps1')],
                    [*powershell, str(self.root / 'setup.ps1')]]

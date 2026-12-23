@@ -51,7 +51,7 @@ The location of the launcher itself never selects the config. Setup and
 
 - **File** — `ZELLIJ_CONFIG_FILE` still wins over `--config-dir`. Pass both
   options as in the table above to test a checkout independently.
-- **Resources** — When `zj` prepares a snapshot, it looks for layouts and
+- **Resources** — For this configuration `zj` looks for layouts and
   themes under `--config-dir`, then `ZELLIJ_CONFIG_DIR`, then the selected
   config file’s parent. Active `layout_dir` and `theme_dir` in KDL can
   override those locations. Resolve relative paths from your working
@@ -67,11 +67,11 @@ The location of the launcher itself never selects the config. Setup and
 The launcher reads `.zellij-config-local.json` beside the selected config file
 and applies it to **new sessions**. Shared KDL and version pins stay untouched.
 
-For managed plugin aliases or preferences, `zj` prepares a private config
-snapshot. With preferences it also renders named layouts, so **Effective
-layout directory** in `doctor` can differ from **Layout source directory**.
-Without either, Zellij handles resource discovery directly. Reattaching
-keeps a running session’s startup settings.
+For ordinary compact layouts without local preferences, `zj` passes the
+source file and resource directory directly to Zellij. Preferences or a
+managed plugin cause it to prepare a private config snapshot. Preferences
+also render named layouts, so **Effective layout directory** in `doctor` can
+differ from **Layout source directory**. Start a new session to test changes.
 
 ## Layouts and themes
 
@@ -100,8 +100,15 @@ as in `pane { name "shell"; }`. See the [KDL sheet](../cheatsheets/kdl-syntax-ch
 
 The shared config extends Zellij’s default bindings. **F12** locks and
 unlocks, leaving **Ctrl+g** for applications. **Ctrl+q** is unbound.
-In Session mode (**Ctrl+o**), **q** opens [quit confirmation](QUIT_CONFIRMATION.md),
-**m** opens Monocle and **h** opens the built-in configuration screen.
+In Session mode (**Ctrl+o**), **h** opens [searchable settings](QUICK_START.md#find-a-shortcut).
+The upstream default preset leaves **m** unbound in this mode.
+
+**Detach with Ctrl+o, d to leave just your client. Quit ends the session
+for all clients.** Both `zj` and `zellij` use [native confirmation](https://zellij.dev/documentation/options.html#on_quit).
+**Ctrl+o**, then **q** runs `Quit` with `on_quit "ask_quit"`.
+Quit is preselected. Use **Esc** to cancel or select Detach and press
+**Enter**. Keep **Always do this** off to keep the prompt. Closing a
+terminal window uses the separate `on_force_close "detach"` setting.
 
 [Everyday shortcuts](QUICK_START.md#keys-you-will-use-most) ·
 [Group pane actions](QUICK_START.md#close-several-panes) ·
@@ -117,35 +124,35 @@ Zellij asks for permissions when a plugin needs them. Approve only actions
 you trust. A verified hash identifies the plugin bytes. It cannot tell you
 whether to allow a plugin to run commands.
 
-| Alias | How it starts | What to review |
-| --- | --- | --- |
-| `monocle` | **Ctrl+o**, then **m** | Searches filenames and contents. Requests `OpenFiles`, `ChangeApplicationState` and `OpenTerminalsOrPlugins`. |
-| `confirm-quit` | **Ctrl+o**, then **q** with popup or status style | Can change application state. Status also reads pane geometry. [Compare quit styles](QUIT_CONFIRMATION.md#choose-a-display-style). |
-| `zjstatus` | Select the `zjstatus` layout | Requests `ReadApplicationState`, `ChangeApplicationState` and `RunCommands` even with the Git widget off. Click the bar to focus a truncated prompt. |
-| `multitask` | [Open the editor and send the run message](../cheatsheets/zellij-plugins-cheatsheet.html#multitask) | Can read and change application state, open files and run host commands. Review the tasks, shell and working directory before triggering a run. |
+The built-in `compact-bar`, settings, session manager and file browser ship
+with Zellij. Only the optional `zjstatus` layout needs an external plugin.
+It requests `ReadApplicationState`, `ChangeApplicationState` and `RunCommands`
+even with the Git widget off. Click the one-line bar to focus the prompt.
+If unsure, decline and use `-n default`.
 
 ### How the launcher verifies plugins
 
-The checkout’s [aliases](../config.kdl) point to HTTPS locations.
-Plain `zellij` uses its own downloader and cache. In a deployed copy,
-setup writes absolute `file:` locations.
+For the shipped `default`, `minimal` and `dev` layouts, `zj` skips plugin
+downloads, hashing and automatic checks. A local layout preference also
+works. An explicit `-n` or `--layout` takes precedence. Custom names, paths,
+inline layouts, additional plugins and startup overrides can require
+preparation because their contents are unknown to the launcher.
 
-`zj` verifies only aliases matching the adjacent [version inventory](../versions.json).
-A deployment’s `.zellij-config-versions.json` takes priority over any unrelated
-`versions.json`. If that metadata is damaged, [refresh the deployment](INSTALLATION_OPTIONS.md#deploy-a-separate-copy)
-from a reviewed checkout. Custom URLs in arbitrary layouts are outside this check.
+For `zjstatus` the launcher matches the [alias](../config.kdl) to the adjacent
+[version inventory](../versions.json). Separate deployments use absolute
+`file:` locations and a `.zellij-config-versions.json` ledger. The launcher
+checks cached release bytes against SHA-256, tries the pinned HTTPS release
+if needed, then verifies the shipped fallback. After a failed download it
+waits up to five minutes before retrying unless the fallback is unusable.
+[Offline mode](QUICK_START.md#start-without-a-network-connection) permits only
+verified local copies. If none is available the optional launch stops. If the pin is missing or
+mismatched, restore the checkout files or rerun setup for a deployment.
 
-- **zjstatus and Multitask** — The launcher checks a cached release against
-  its SHA-256, attempts the pinned release if needed and verifies the bundled
-  fallback if fetching fails. After a failed download it waits up to five
-  minutes before retrying that pin, unless the fallback is unusable.
-- **Monocle and quit confirmation** — These use [repository builds](../VERSIONS.md).
-  The launcher verifies a cached local copy or the bundled bytes without
-  requesting an upstream release.
-
-If no verified copy is available, startup fails. [Offline mode](QUICK_START.md#start-without-a-network-connection)
-skips downloads and keeps verification enabled. Keep the [launcher state](GENERALIZATION.md#executables-and-paths)
-used by running and recoverable sessions.
+Use `zj -s dashboard -n zjstatus` for a verified new session. Plain `zellij`
+manages its own downloads. The launcher cannot verify arbitrary custom URLs
+or intercept plugins loaded later inside a running session. Reattaching
+keeps the server’s existing resources. Keep [state and caches](GENERALIZATION.md#executables-and-paths)
+for running and recoverable sessions.
 
 **If a plugin fails to load**
 
@@ -156,7 +163,7 @@ used by running and recoverable sessions.
   in the success message. If the check names a missing or changed file,
   [update or restore the checkout](INSTALL.md#update-the-checkout) before retrying.
 - [ ] Try the [offline launch](QUICK_START.md#start-without-a-network-connection)
-  and open the affected plugin in a new session. Compare its behavior with
+  with `-n zjstatus` in a new session. Compare its behavior with
   the [terminal checklist](../cheatsheets/verification-checklist.html).
 
 ## Update notices
@@ -176,7 +183,9 @@ To see the exit code immediately after the command, use `echo $?` in Bash
 or zsh, `echo $status` in fish, `$LASTEXITCODE` in PowerShell or
 `echo %ERRORLEVEL%` in Command Prompt.
 
-Automatic checks run in the background for each config and set of pins.
+Automatic checks run in the background for a config and set of pins
+when startup may need the plugin. Run the explicit command for a live
+check from a compact layout.
 A later launch displays a difference or failure once. Completed scans wait
 30 days, incomplete scans retry after a day, and a crashed worker’s reservation
 expires after ten minutes. The reports omit unrecognized URLs.

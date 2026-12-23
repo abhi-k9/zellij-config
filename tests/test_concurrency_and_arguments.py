@@ -114,11 +114,11 @@ class TransactionTests(Workspace):
 class NativeArgumentTests(Workspace):
     def test_events_and_prompts_do_not_prepare_plugins_but_desktop_sessions_do(self):
         for args in [['events'], ['--session', 'target', 'prompt', 'confirm', 'Continue?']]:
-            self.assertFalse(runtime.needs_plugins(args))
-        self.assertTrue(runtime.needs_plugins(['terminal', '-c', 'new']))
+            self.assertFalse(runtime.starts_session(args))
+        self.assertTrue(runtime.starts_session(['terminal', '-c', 'new']))
         for command in [['-e', 'git'], ['-egit'], ['-ce', 'git']]:
-            self.assertTrue(runtime.needs_plugins(['terminal', *command, '--help']))
-        self.assertFalse(runtime.needs_plugins(['terminal', '--help']))
+            self.assertTrue(runtime.starts_session(['terminal', *command, '--help']))
+        self.assertFalse(runtime.starts_session(['terminal', '--help']))
 
     def test_short_option_clusters_preserve_debug_and_attached_config_values(self):
         config = self.base / 'chosen config.kdl'
@@ -130,10 +130,10 @@ class NativeArgumentTests(Workspace):
                 self.assertEqual(runtime.arguments_for_config(args, config, generated),
                                  ['--config', str(generated), '--config-dir', str(self.base),
                                   '-d', 'attach', '-c', 'project'])
-                self.assertTrue(runtime.needs_plugins(args))
-                self.assertFalse(runtime.needs_plugins([*selector, 'setup', '--check']))
-        self.assertFalse(runtime.needs_plugins(['-dV']))
-        self.assertFalse(runtime.needs_plugins(['-dh']))
+                self.assertTrue(runtime.starts_session(args))
+                self.assertFalse(runtime.starts_session([*selector, 'setup', '--check']))
+        self.assertFalse(runtime.starts_session(['-dV']))
+        self.assertFalse(runtime.starts_session(['-dh']))
 
     def test_attach_create_is_never_treated_as_a_config_selector(self):
         config = self.base / 'chosen config.kdl'
@@ -146,7 +146,7 @@ class NativeArgumentTests(Workspace):
                 self.assertEqual(launcher.config_file(arguments), config)
                 self.assertEqual(runtime.arguments_for_config(arguments, config, generated),
                                  ['--config', str(generated), '--config-dir', str(self.base), *suffix])
-                self.assertTrue(runtime.needs_plugins(arguments))
+                self.assertTrue(runtime.starts_session(arguments))
 
     def test_option_values_are_not_reinterpreted_as_selectors(self):
         config = self.base / 'config.kdl'

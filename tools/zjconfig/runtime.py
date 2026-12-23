@@ -5,21 +5,19 @@ import hashlib
 import os
 import re
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
-import subprocess
 import shutil
 import time
 
 from .arguments import global_options
 from .common import (
     ConfigError, FileLock, atomic_write, deployment_ledger, json_bytes, plugin_url,
-    private_tempdir, read_json, validate_versions, zellij_executable,
+    private_tempdir, read_json, validate_versions,
 )
-from .kdl import ConfigDocument, Node, quote
+from .kdl import ConfigDocument, Node, parse, quote
 from .plugin_files import acquire, verified_file
 
 
-def needs_plugins(arguments: list[str]) -> bool:
+def starts_session(arguments: list[str]) -> bool:
     """Classify session startup using the selected Zellij CLI's known grammar.
 
     This also controls preference preparation and automatic notices. Review the
@@ -167,19 +165,98 @@ def plugin_manifest(file: Path) -> Path | None:
     return source if source.is_file() and not source.is_symlink() else None
 
 
+def compact_layout(document: ConfigDocument, arguments: list[str], file: Path, settings: dict | None) -> bool:
+    """Skip acquisition only for named compact layouts with no other plugin use.
+
+    Custom names, inline KDL, paths, startup plugins and layout overrides in
+    subcommands take the conservative path. Let Zellij resolve those itself.
+    """
+    roots = document.roots
+    if any(node.name == 'load_plugins' for node in roots):
+        return False
+    if [child.name for root in roots if root.name == 'plugins' for child in root.children] != ['zjstatus']:
+        return False
+    prefix = arguments[:arguments.index('--')] if '--' in arguments else arguments
+    if any(arg.split('=', 1)[0] in ('--default-layout', '--layout-dir', '--layout-string') for arg in prefix):
+        return False
+    layout = settings['layout'] if settings else next(
+        (node.arguments[0] for node in reversed(roots) if node.name == 'default_layout' and node.arguments), 'default')
+    for option in global_options(arguments):
+        if option.name in ('-n', '--new-session-with-layout', '-l', '--layout'):
+            layout = option.value
+    if layout not in ('default', 'minimal', 'dev'):
+        return False
+
+    def native(nodes):
+        return all((node.name != 'plugin' or node.properties.get('location') == 'compact-bar')
+                   and native(node.children) for node in nodes)
+
+    source = layout_source(roots, arguments, file)
+    try:
+        return all(native(parse((source / (layout + suffix)).read_text(encoding='utf-8')))
+                   for suffix in ('.kdl', '.swap.kdl'))
+    except (ConfigError, OSError, UnicodeError):
+        return False
+
+
 def managed_plugins(file: Path, document: ConfigDocument, manifest: Path | None):
-    pins = validate_versions(read_json(manifest)) if manifest else {'plugins': []}
-    active = set(document.locations) if manifest else set()
+    pins = {'plugins': []}
+    if manifest:
+        pins = validate_versions(read_json(manifest), deployment=manifest.name == '.zellij-config-versions.json')
+    active = set(document.locations)
     selected = []
     for pin in pins['plugins']:
         # A checkout uses pinned URLs. Setup rewrites the same pins to local paths.
-        aliases = {plugin_url(pin), 'file:' + (file.parent / 'plugins' / pin['asset']).as_posix()}
+        aliases = {'file:' + (file.parent / 'plugins' / pin['asset']).as_posix()}
+        if 'source' not in pin:
+            aliases.add(plugin_url(pin))
         if active & aliases:
             selected.append((pin, active & aliases))
+    # A damaged checkout or stale deployment must not hand the stock
+    # URL/path to Zellij's downloader without checking a trusted pin.
+    matched = {url for _, aliases in selected for url in aliases}
+    local = 'file:' + (file.parent / 'plugins/zjstatus.wasm').as_posix()
+    for url in active - matched:
+        if url == local or url.startswith('https://github.com/dj95/zjstatus/releases/download/'):
+            raise ConfigError('Missing or mismatched zjstatus pin. Check the config and adjacent version inventory.')
     return pins, selected
 
 
-def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now=None) -> list[str]:
+def cached_plugin(file: Path, directory: Path, pin: dict, offline: bool, now: int) -> Path:
+    """Reuse verified bytes, keeping offline fallbacks distinct from downloads."""
+    destination = directory / (pin['sha256'] + '.wasm')
+    fallback = directory / (pin['sha256'] + '.bundled.wasm')
+    for cached in ([destination, fallback] if offline else [destination]):
+        if cached.is_symlink():
+            continue
+        try:
+            verified_file(cached, pin)
+            return cached
+        except (OSError, ConfigError):
+            continue
+    retry = directory / (pin['name'] + '-' + pin['sha256'] + '.retry.json')
+    cooling = not offline and retry_later(retry, pin, now)
+    bundled = file.parent / 'plugins' / pin['asset']
+    try:
+        data, origin = acquire(pin, bundled, offline=offline or cooling)
+    except ConfigError:
+        if not cooling:
+            raise
+        # A damaged backup must not prevent retrying an available network.
+        data, origin = acquire(pin, bundled)
+    if origin == 'download':
+        atomic_write(destination, data)
+        retry.unlink(missing_ok=True)
+        return destination
+    store_if_changed(fallback, data)
+    if not offline and not cooling:
+        atomic_write(retry, json_bytes({'url': plugin_url(pin), 'until': now + RETRY_SECONDS}))
+    print(f'zj: {pin["name"]}: using verified bundled fallback', flush=True)
+    return fallback
+
+
+def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now=None,
+            update_urls: list[str] | None = None) -> list[str]:
     """Return startup argv for a verified config generation, preserving source bytes.
 
     Only aliases matching adjacent pin metadata get managed plugin fallback.
@@ -190,22 +267,24 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
     now = int(time.time()) if now is None else now
     file = file.resolve()
     settings, original_settings = settings_snapshot(file.parent)
-    if settings is not None and settings['quit_confirmation'] == 'native':
-        version = subprocess.run([zellij_executable(), '--version'], capture_output=True,
-                                 text=True, check=True, timeout=5).stdout.strip()
-        match = re.fullmatch(r'zellij (\d+)\.(\d+)\.\d+', version)
-        if not match or tuple(map(int, match.groups())) < (0, 46):
-            raise ConfigError('Native quit confirmation requires stable Zellij 0.46 or newer')
+    document = ConfigDocument(file.read_text(encoding='utf-8'))
+    native = compact_layout(document, arguments, file, settings)
+    if native and settings is None:
+        # Preserve config-relative resources even for an explicit -c FILE.
+        return arguments_for_config(arguments, file, file)
+    if native:
+        manifest, pins, selected = None, None, []
+    else:
+        manifest = plugin_manifest(file)
+        pins, selected = managed_plugins(file, document, manifest)
+        if update_urls is not None:
+            mapping = {alias: plugin_url(pin) for pin, aliases in selected if 'source' not in pin for alias in aliases}
+            update_urls.extend(sorted({mapping.get(url, url) for url in document.locations}))
+        if not selected and settings is None:
+            return arguments
     if settings is not None and settings['git_status'] and not shutil.which('git'):
         print('zj: Git status disabled for this launch: git is not on PATH.', flush=True)
         settings = {**settings, 'git_status': False}
-    manifest = plugin_manifest(file)
-    if manifest is None and settings is None:
-        return arguments
-    document = ConfigDocument(file.read_text(encoding='utf-8'))
-    pins, selected = managed_plugins(file, document, manifest)
-    if not selected and settings is None:
-        return arguments
     quote(str(file))  # Reject control characters before creating state.
     if state.is_symlink():
         raise ConfigError(f'Refusing an update/runtime state symlink: {state}')
@@ -227,72 +306,10 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
                 raise ConfigError(f'Runtime directory belongs to another user: {directory}')
             directory.chmod(0o700)
         replacements = {}
-        missing = []
         for pin, aliases in selected:
-            destination = directory / (pin['sha256'] + '.wasm')
-            fallback = directory / (pin['sha256'] + '.bundled.wasm')
-            # Keep downloads and bundled copies in separate cache files. Online
-            # launches can then retry a release after falling back to its bundle.
-            if pin.get('source') == 'bundled':
-                candidates = [fallback]
-            elif offline:
-                candidates = [destination, fallback]
-            else:
-                candidates = [destination]
-            for cached in candidates:
-                if cached.is_symlink():
-                    continue
-                try:
-                    verified_file(cached, pin)
-                except (OSError, ConfigError):
-                    continue
-                for alias in aliases:
-                    replacements[alias] = 'file:' + cached.as_posix()
-                break
-            else:
-                retry = directory / (pin['name'] + '-' + pin['sha256'] + '.retry.json')
-                cooling = not offline and pin.get('source') != 'bundled' and retry_later(retry, pin, now)
-                missing.append((pin, aliases, destination, retry, cooling))
-
-        def resolve(item):
-            pin, _, _, _, cooling = item
-            bundled = file.parent / 'plugins' / pin['asset']
-            attempted = not offline and not cooling and pin.get('source') != 'bundled'
-            try:
-                data, origin = acquire(pin, bundled, offline=offline or cooling)
-            except ConfigError:
-                if not cooling:
-                    raise
-                # A missing/bad backup must not prevent trying an available
-                # network just because an earlier request failed.
-                attempted = True
-                data, origin = acquire(pin, bundled)
-            return data, origin, attempted
-
-        if missing:
-            # Only parallelize multiple reads/downloads. The lock owner
-            # publishes verified results serially.
-            if len(missing) == 1:
-                resolved = [resolve(missing[0])]
-            else:
-                with ThreadPoolExecutor(max_workers=min(3, len(missing))) as pool:
-                    resolved = list(pool.map(resolve, missing))
-            for (pin, aliases, destination, retry, _), (data, origin, attempted) in zip(missing, resolved):
-                if origin == 'download':
-                    atomic_write(destination, data)
-                    chosen = destination
-                    retry.unlink(missing_ok=True)
-                else:
-                    # Snapshot verified fallback bytes outside the checkout too;
-                    # later git pulls cannot change a running session's files.
-                    chosen = directory / (pin['sha256'] + '.bundled.wasm')
-                    store_if_changed(chosen, data)
-                    if attempted:
-                        atomic_write(retry, json_bytes({'url': plugin_url(pin), 'until': now + RETRY_SECONDS}))
-                    kind = 'build' if pin.get('source') == 'bundled' else 'fallback'
-                    print(f'zj: {pin["name"]}: using verified bundled {kind}', flush=True)
-                for alias in aliases:
-                    replacements[alias] = 'file:' + chosen.as_posix()
+            chosen = cached_plugin(file, directory, pin, offline or 'source' in pin, now)
+            for alias in aliases:
+                replacements[alias] = 'file:' + chosen.as_posix()
         if settings is None:
             configured = document.replace_locations(replacements)
         else:
@@ -302,8 +319,8 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
         rendered = configured.encode('utf-8')
         # Source config, pins and local preferences can change during downloads.
         if (file.read_text(encoding='utf-8') != document.text
-                or plugin_manifest(file) != manifest
-                or (manifest is not None and validate_versions(read_json(manifest)) != pins)
+                or (not native and plugin_manifest(file) != manifest)
+                or (pins is not None and manifest is not None and read_json(manifest) != pins)
                 or settings_bytes(file.parent) != original_settings):
             raise ConfigError('Config or pins changed during plugin preparation; rerun zj')
         # Keep generations immutable: another launch must not switch the active

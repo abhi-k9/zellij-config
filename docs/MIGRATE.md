@@ -1,4 +1,25 @@
-# Switch from a manual installation
+# Upgrade or switch installations
+
+## Upgrade an existing checkout
+
+- [ ] Check `zellij --version` for 0.46 or newer, then [update the checkout](INSTALL.md#update-the-checkout).
+  Keep your existing PATH. Refresh [standalone helpers](INSTALLATION_OPTIONS.md#standalone-launcher-helpers)
+  or [separate deployments](INSTALLATION_OPTIONS.md#deploy-a-separate-copy) only if you use them.
+- [ ] Keep `.zellij-config-local.json`. The launcher ignores any old
+  `quit_confirmation` value. Reading, launching and previewing leave the
+  file alone. The next saved preference change drops that key and keeps
+  your other choices.
+- [ ] Start a fresh `zj -s upgrade-check -n default`. Expect a compact bar.
+  **Ctrl+o**, then **q** should open the native dialog without asking
+  permission. Press **Esc**. **Quit now ends the whole session for everyone,
+  even when other clients are attached.** Use **Ctrl+o**, then **d** to
+  disconnect only yourself and keep programs running.
+
+Git removes obsolete tracked files on a clean update. Keep backups, runtime
+snapshots and old plugin caches for sessions you may still recover. For
+deployed copies, see [safe cleanup](INSTALLATION_OPTIONS.md#deployment-cleanup).
+
+## Switch from a manual installation
 
 Keep one package-managed `zellij` and use the `zj` launcher inside your Git
 checkout. You can switch either part independently. Already switched?
@@ -57,7 +78,7 @@ may have passed the command to Zellij. Bypass PATH to check the Git copy.
 **Skip any file you did not install manually.** Never move a package-owned
 binary or shim. On many Linux systems `/bin` links to `/usr/bin`. Leave both
 alone. Check symlinks and aliases before moving anything. If another manager
-such as Cargo or Scoop owns a copy, use that manager to remove it.
+such as Scoop owns a copy, use that manager to remove it.
 
 Before renaming a wrapper, [check its header](#6-uninstall-old-manual-copies)
 for `zellij-config launcher`. Setup can skip unrelated files with the same

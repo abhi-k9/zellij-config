@@ -25,7 +25,6 @@ or running session in use.
 | A color code appears at the prompt | [Fish and terminal replies](#rgb-text-at-the-fish-prompt) |
 | Copy fails locally or over SSH | [Clipboard support](#copying-text-does-nothing) |
 | Screen has a blank strip after reattaching | [Check other clients](#blank-border-after-reattaching-a-nested-session) |
-| Monocle crashes on mouse movement | [Check the plugin build](#monocle-payload-error) |
 | Status bar or quit prompt looks wrong | [Plugin prompts](#plugin-prompts) |
 
 ## Zellij reports an unrecognized doctor subcommand
@@ -76,8 +75,6 @@ host, Zellij version and whether you use native Windows or WSL. See the
 If you see text such as `11;rgb:2e2e/3434/4040`, press **Ctrl+u** to clear
 the command line. That text is a terminal reply about the background color.
 
-Zellij 0.46.1 includes the [startup query fix](https://github.com/zellij-org/zellij/pull/5655)
-for [an issue seen on 0.45.1](https://github.com/zellij-org/zellij/issues/5566).
 Check `zj --version` and [update the selected executable](INSTALL.md#update-or-revert-zellij)
 if needed. If it persists, record `fish --version`, the terminal version and
 whether it happens in a fresh session outside any other multiplexer.
@@ -112,27 +109,16 @@ collaborators, use the following steps from the larger inner attachment.
 
 The parent session and the inner session’s programs keep running. See [upstream issue #5624](https://github.com/zellij-org/zellij/issues/5624).
 
-## Monocle payload error
-
-If moving the pointer into Monocle produces `<NO PAYLOAD>`, `PanicHookInfo`
-or `ERROR IN PLUGIN`, [update the checkout and any installed copies](INSTALL.md#update-the-checkout).
-Start a **fresh** session through `zj`. Open Monocle with **Ctrl+o**, then **m**
-and [test search and mouse input](../cheatsheets/verification-checklist.html#item-14).
-
-- [ ] Search for a known file. Move the pointer over the results, scroll
-  and type again. Results should still update without a plugin error.
-
-The old upstream WASM could crash on newer mouse events. The
-[compatibility build](../plugin-sources/monocle/README.md) uses a different
-artifact location. Keep the cache. In an older session, keep the pointer
-outside the popup and search with the keyboard until you can switch.
-
 ## Plugin prompts
 
 - **zjstatus** — Click the bar to focus the one-line permission prompt.
   [Review what it requests](CONFIGURATION.md#plugins-and-permissions).
   For competing frames, press **Ctrl+p**, then **z**, or
   [save the layout preference](GENERALIZATION.md#timezones-and-optional-commands).
-- **Quit** — Permission approval leaves the quit question unanswered.
-  If the question is clipped, enlarge the terminal or cancel with **Esc**.
-  [Compare space requirements and keys](QUIT_CONFIRMATION.md#choose-a-display-style).
+  If CPU usage rises, compare a fresh `-n default` session and disable the
+  optional Git widget. Upstream tracks [session updates](https://github.com/dj95/zjstatus/issues/321)
+  and [command refreshes](https://github.com/dj95/zjstatus/issues/327).
+- **Quit** — Use `zj --version` to check for 0.46 or newer and `zj doctor`
+  to verify the active config. If the dialog no longer appears, check
+  `on_quit "ask_quit"` and start a new disposable session. Leave **Always
+  do this** off. [Detach to keep programs running](QUICK_START.md#detach-or-quit).
