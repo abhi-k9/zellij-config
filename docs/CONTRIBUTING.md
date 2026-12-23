@@ -148,6 +148,9 @@ the whole push. Renames count on both paths. An unknown or empty comparison,
 a tag or **Run workflow** selects all checks. The live network test still
 requires the manual `network_smoke` option.
 
+macOS tests use Intel for Python 3.10 and Apple Silicon for Python 3.15.
+This exercises both pinned Mac binaries and spreads jobs across runner pools.
+
 The Linux 3.15 job supplies Fish and zsh so the suite can run bare `zj`
 and the setup wrapper in both shells and Bash. Other Unix runners skip
 individual shell tests if the shell is missing. Windows runners check
