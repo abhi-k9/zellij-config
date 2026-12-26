@@ -8,6 +8,13 @@
 [Install and verify the launcher](INSTALL.md#4-verify-and-start) first.
 Use `zj` in all examples. PowerShell and Command Prompt run `zj.cmd` automatically.
 
+- [ ] Run `zj layouts`. In a fresh checkout expect `default`, `dev`,
+  `minimal` and `zjstatus`. A personal layout file also appears here.
+- [ ] Run `zj config`. Check the selected layout, theme and unlock key.
+  With the shared defaults these are `default`, `catppuccin-mocha` and `F12`.
+- [ ] Run `zj doctor -n dev`. Expect the native parser to accept the
+  source config and layout. These inspection commands leave your settings alone.
+
 ## Work on a project
 
 Open a terminal in the project folder. For a new workspace, pick an unused
@@ -53,7 +60,7 @@ the next key. Press **Esc** to leave Pane or Tab mode.
 | Close tab and all its panes | **Ctrl+t**, then **x** |
 | Rename tab | **Ctrl+t**, then **r** |
 | Toggle synchronized input to all panes | **Ctrl+t**, then **s** |
-| Select tab 1 (use 1 through 9) | **Ctrl+t**, then **1** |
+| Select tab 1 | **Ctrl+t**, then **1** |
 | Open Key bindings | **Ctrl+o**, then **h** |
 | Detach and leave programs running | **Ctrl+o**, then **d** |
 | Switch or resurrect a session | **Ctrl+o**, then **w** |
@@ -69,8 +76,19 @@ or [troubleshoot Windows key reports](TROUBLESHOOTING.md#ctrl-keys-print-keyboar
 ## Find a shortcut
 
 **From any shell**, run `zj keys close tab`. Expect `Ctrl+t then x`.
-Try `zj keys` for common actions, `zj keys maximize` for fullscreen or
-`zj keys pane` for pane commands. The reference covers shared shortcuts
+Use `zj keys` for common actions. These searches work in the shell and
+the [offline sheet](../cheatsheets/zellij-cheatsheet.html).
+
+| Try in a shell | Expected result |
+| --- | --- |
+| `zj keys ctrl t x` | Close the tab and its panes. The letter x is a key, so “next tab” stays out of the results. |
+| `zj keys go to tab 9` | Press **Ctrl+t**, then **9**. Use 1 through 9 for numbered tabs. |
+| `zj keys Ctrl+n h` | Expand left. Uppercase `H` (Shift+h) shrinks instead. |
+| `zj keys maximize` | Fullscreen actions |
+| `zj keys panes` | Pane commands |
+| `zj keys Ctrl+q` | Why the key is unbound and how to quit or detach |
+
+A search only displays instructions. The reference covers shared shortcuts
 and the selected lock preference. Use the live list for personal remaps.
 
 **Inside Zellij**, start in Normal. You can look up a key without running it.
@@ -129,7 +147,7 @@ For a running session, try this round trip. Replace `myproject` with the
 name you used at launch.
 
 - [ ] Press **Ctrl+o**, then **d**. You return to the shell outside Zellij.
-- [ ] Run `zj list-sessions`. Find your name and check it isn’t marked
+- [ ] Run `zj sessions` (short for `zj list-sessions`). Find your name and check it isn’t marked
   `EXITED`. If it’s missing, double-check the spelling before creating a session.
 - [ ] Run `zj attach myproject`. Your tabs, panes and running programs
   should still be there.

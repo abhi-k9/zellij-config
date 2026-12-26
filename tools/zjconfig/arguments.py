@@ -5,14 +5,32 @@ consume option values as single arguments. Review this table on Zellij upgrades.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Iterator
+from dataclasses import dataclass
+import os
+from pathlib import Path
 
-from .common import ConfigError
+from .common import ConfigError, default_directory
 
 
 VALUE_OPTIONS = {'--config', '-c', '--config-dir', '--session', '-s', '--layout', '-l',
                  '--new-session-with-layout', '-n', '--data-dir', '--max-panes', '--layout-string'}
+
+
+def config_file(arguments: list[str]) -> Path:
+    """Select config text independently from the layouts/themes resource directory."""
+    selected, directory = None, None
+    for option in global_options(arguments):
+        if option.name == '--config-dir':
+            directory = option.value
+        elif option.name in ['--config', '-c']:
+            selected = option.value
+    # --config is a file selector; config-dir supplies layouts/themes, rather
+    # than overriding an explicit file supplied through the environment.
+    selected = selected or os.environ.get('ZELLIJ_CONFIG_FILE')
+    return (Path(selected).expanduser() if selected else
+            Path(directory).expanduser() / 'config.kdl' if directory else
+            default_directory() / 'config.kdl').resolve()
 
 
 @dataclass(frozen=True)

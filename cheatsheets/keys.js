@@ -7,10 +7,9 @@
     const name = card.dataset.mode;
     mode.add(new Option(card.querySelector("h2").textContent, name));
     const entries = Array.from(card.querySelectorAll("tr"), row => {
-      const terms = [name, row.dataset.terms, ...Array.from(row.cells, cell => cell.textContent)];
-      return {row, text: terms.join(" ").toLowerCase()};
+      return {row, tokens: row.dataset.keys.split(" "), text: row.dataset.terms};
     });
-    return {card, name, entries};
+    return {card, name, prefix: card.dataset.prefix, entries};
   });
 
   // Match plain text. Never interpret a query as markup or regular expressions.
@@ -48,13 +47,26 @@
   }
 
   function filter() {
-    const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+    // Match the input grammar of shortcuts.query_words. The generated index
+    // keeps aliases, action names and key tokens identical to the CLI.
+    let text = query.value.replaceAll(",", " ").replace(/[ ?]+$/, "").replace(/\s*\+\s*/g, "+")
+      .replace(/\b(ctrl|shift|alt)\s+/gi, "$1+");
+    if (text.includes("+")) text = text.replace(/\s([A-Z])$/, " shift+$1");
+    const parts = text.toLowerCase().replace(/\b(tab|pane|session|layout|shortcut)s\b/g, "$1")
+      .split(/\s+/).filter(Boolean);
+    const words = parts.filter(w => !["a", "the", "to", "then", "how", "do", "i"].includes(w)
+      || parts.length === 1 || (text.includes("+") && ["a", "i"].includes(w)));
+    const sequence = words.length > 1 && words[0].includes("+");
     let count = 0;
-    for (const {card, name, entries} of groups) {
+    for (const {card, name, prefix, entries} of groups) {
       highlight(card.querySelector(".card-header"), words);
       const before = count;
-      for (const {row, text} of entries) {
-        row.hidden = Boolean(mode.value && name !== mode.value) || !words.every(w => text.includes(w));
+      for (const {row, text, tokens} of entries) {
+        const matches = sequence
+          ? words.slice(0, -1).join(" ") === prefix && tokens.includes(words.at(-1))
+          : words.every(w => w === prefix || tokens.includes(w)
+            || (w.length > 1 && !w.includes("+") && !/^\d+$/.test(w) && text.includes(w)));
+        row.hidden = Boolean(mode.value && name !== mode.value) || !matches;
         if (!row.hidden) {
           highlight(row, words);
           count++;
@@ -63,7 +75,7 @@
       card.hidden = count === before;
     }
     summary.textContent = count ? count + (count === 1 ? " shortcut" : " shortcuts") + " · / to focus · Esc to clear"
-      : "No shortcuts found. Clear filters or try a shorter search.";
+      : "No shortcuts found. Clear filters or try close tab, split or session.";
   }
 
   function reset() {

@@ -203,7 +203,7 @@ def main(argv=None) -> int:
             check(root, options.static)
         elif options.command == 'launch':
             if options.update_worker:
-                from .launcher import automatic_updates, cached_scan, locations
+                from .updates import automatic_updates, cached_scan, locations
                 if not automatic_updates():
                     return 0
                 file = options.update_worker.resolve()

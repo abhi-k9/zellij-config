@@ -45,6 +45,14 @@ def default_directory() -> Path:
     return Path(os.environ.get('XDG_CONFIG_HOME') or home / '.config') / 'zellij'
 
 
+def state_directory() -> Path:
+    if os.environ.get('ZJ_STATE_DIR'):
+        return Path(os.environ['ZJ_STATE_DIR']).expanduser()
+    if os.name == 'nt':
+        return Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData/Local') / 'zellij-config'
+    return Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'zellij-config'
+
+
 def zellij_executable(which=None) -> str:
     """Resolve one literal executable, without shell parsing or override fallback."""
     requested = os.environ.get('ZJ_ZELLIJ_BIN')

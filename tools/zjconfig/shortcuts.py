@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
+import re
 import subprocess
 
 from .common import ConfigError, atomic_write
@@ -36,6 +37,8 @@ GROUPS = {
     'normal': [
         Shortcut('Alt+/', 'LaunchOrFocusPlugin configuration', 'Search key bindings', 'help shortcuts', quick=True, custom=True),
         Shortcut('F12', 'SwitchToMode Locked', 'Lock or unlock input', 'passthrough editor', quick=True, custom=True),
+        Shortcut('Ctrl+q', 'Unbound', 'Unbound to prevent accidental quits. Use Ctrl+o then q for the quit dialog or Ctrl+o then d to detach.', custom=True),
+        Shortcut('Ctrl+g', 'Unbound', 'Passed to the application. Use F12 to lock or unlock.', custom=True),
         Shortcut('Alt+n', 'NewPane', 'Create a pane in available space', 'new split'),
         Shortcut('Alt+f', 'ToggleFloatingPanes', 'Show or hide floating panes'),
         Shortcut('Alt+i', 'MoveTab Left', 'Move tab left'),
@@ -57,7 +60,7 @@ GROUPS = {
         Shortcut('n', 'NewPane', 'New pane in available space'),
         Shortcut('a', 'NewFloatingPane', 'New floating pane'),
         Shortcut('s', 'NewPane stacked', 'New stacked pane'),
-        Shortcut('x', 'CloseFocus', 'Close focused pane', 'kill exit remove', quick=True, hint='Close'),
+        Shortcut('x', 'CloseFocus', 'Close focused pane', 'kill exit remove delete current', quick=True, hint='Close'),
         Shortcut('f', 'ToggleFocusFullscreen', 'Toggle fullscreen', 'zoom maximize restore', quick=True),
         Shortcut('Shift+f', 'ToggleFocusNoUiFullscreen', 'Fullscreen without bars', 'zoom maximize'),
         Shortcut('z', 'TogglePaneFrames', 'Toggle pane frames', 'borders'),
@@ -74,11 +77,12 @@ GROUPS = {
         Shortcut('l Right', 'MoveFocus Right', 'Focus right'),
     ],
     'tab': [
-        Shortcut('n', 'NewTab', 'Create a new tab', quick=True, hint='New'),
-        Shortcut('x', 'CloseTab', 'Close tab and all its panes', 'kill exit remove', quick=True, hint='Close'),
+        Shortcut('n', 'NewTab', 'Create a new tab', 'open', quick=True, hint='New'),
+        Shortcut('x', 'CloseTab', 'Close tab and all its panes', 'kill exit remove delete current', quick=True, hint='Close'),
         Shortcut('r', 'SwitchToMode RenameTab', 'Rename tab', quick=True, hint='Rename'),
         Shortcut('s', 'ToggleActiveSyncTab', 'Toggle synchronized input to all panes', 'broadcast sync', quick=True),
-        Shortcut('1', 'GoToTab 1', 'Select tab 1 (use 1 through 9)', 'jump number', quick=True),
+        *(Shortcut(str(i), f'GoToTab {i}', f'Select tab {i}', 'go jump number switch', quick=i == 1)
+          for i in range(1, 10)),
         Shortcut('h Left', 'GoToPreviousTab', 'Previous tab'),
         Shortcut('l Right', 'GoToNextTab', 'Next tab'),
         Shortcut('Tab', 'ToggleTab', 'Return to last-used tab'),
@@ -156,22 +160,59 @@ GROUPS = {
 }
 
 
+def query_words(query: str) -> list[str]:
+    """Normalize common shortcut spellings. Mirror the input grammar in keys.js."""
+    text = re.sub(r'\s*\+\s*', '+', query.replace(',', ' ').rstrip(' ?'))
+    text = re.sub(r'\b(ctrl|shift|alt)\s+', r'\1+', text, flags=re.I)
+    # A final uppercase key in a sequence means Shift, e.g. Ctrl+n H shrinks.
+    if '+' in text:
+        text = re.sub(r'\s([A-Z])$', r' shift+\1', text)
+    parts = re.sub(r'\b(tab|pane|session|layout|shortcut)s\b', r'\1', text.lower()).split()
+    if len(parts) == 1:
+        return parts
+    ignored = {'the', 'to', 'then', 'how', 'do'}
+    if '+' not in text:
+        ignored.update(('a', 'i'))
+    return [word for word in parts if word not in ignored]
+
+
+def key_prefix(mode: str) -> str:
+    return PREFIX[mode].lower().replace(' then ', ' ')
+
+
+def search_index(mode: str, row: Shortcut, keys: str) -> tuple[list[str], str]:
+    """Generate the same literal key tokens and descriptive text for the CLI and HTML."""
+    tokens = [('shift+' if len(k) == 1 and k.isupper() else '') + k.lower() for k in keys.split()]
+    text = ' '.join((mode, row.action, row.task, row.aliases, 'custom' if row.custom else 'native'))
+    return tokens, text.lower().strip()
+
+
+def matches(words, prefix, tokens, text):
+    # A bare letter, number or chord must name a key. In particular, "x" in
+    # "next" must never make a next-tab command match a close-tab sequence.
+    if len(words) > 1 and '+' in words[0]:
+        return ' '.join(words[:-1]) == prefix and words[-1] in tokens
+    return all(word == prefix or word in tokens or (len(word) > 1 and '+' not in word and not word.isdigit() and word in text)
+               for word in words)
+
+
 def reference(query: list[str], lock_key='F12') -> int:
     """Search plain text without invoking a shell, network service or terminal UI."""
     print('Shared shortcuts from Normal. Use Alt+/ for live bindings.')
-    words = " ".join(query).casefold().split()
-    matches = 0
+    words = query_words(' '.join(query))
+    count = 0
     for mode, rows in GROUPS.items():
         for row in rows:
+            if row.keys == 'Ctrl+g' and lock_key == 'Ctrl+g':
+                continue
             keys = lock_key if row.keys == 'F12' else row.keys
-            sequence = ' then '.join(filter(None, (PREFIX[mode], ' or '.join(keys.split()))))
-            terms = ' '.join((mode, sequence, row.task, row.aliases, row.action)).casefold()
-            include = all(word in terms for word in words) if words else row.quick
+            include = matches(words, key_prefix(mode), *search_index(mode, row, keys)) if words else row.quick
             if include:
+                sequence = ' then '.join(filter(None, (PREFIX[mode], ' or '.join(keys.split()))))
                 print(f'{sequence:<22} {row.task}')
-                matches += 1
-    if not matches:
-        print('No match. Try zj keys close, or open Key bindings with Ctrl+o then h.')
+                count += 1
+    if not count:
+        print('No match. Try zj keys close tab, zj keys split or zj keys session. Alt+/ shows live bindings.')
         return 1
     return 0
 
@@ -182,15 +223,17 @@ def shortcut_cards() -> str:
     for mode, rows in GROUPS.items():
         prefix = PREFIX[mode]
         heading = mode.title() + (' mode' if mode != 'search' else ' results')
-        cards.append(f'<section class="card" data-mode="{mode}">')
+        cards.append(f'<section class="card" data-mode="{mode}" data-prefix="{escape(key_prefix(mode))}">')
         cards.append(f'  <div class="card-header"><h2 id="{mode}">{heading}</h2>'
                      f'<span class="mode-badge">{prefix or "Start here"}</span></div>')
         cards.append('  <table>')
         for row in rows:
             keys = ' or '.join(f'<kbd class="{COLORS[mode]}">{escape(k)}</kbd>' for k in row.keys.split())
             badge = ' <span class="badge active">Custom</span>' if row.custom else ''
-            terms = escape(f'{prefix} {row.action} {row.aliases}')
-            cards.append(f'    <tr data-terms="{terms}"><td>{keys}</td><td>{escape(row.task)}{badge}</td></tr>')
+            tokens, terms = search_index(mode, row, row.keys)
+            key_data = escape(' '.join(tokens))
+            cards.append(f'    <tr data-keys="{key_data}" data-terms="{escape(terms)}">'
+                         f'<td>{keys}</td><td>{escape(row.task)}{badge}</td></tr>')
         cards.extend(['  </table>', '</section>'])
     return '\n'.join(cards)
 
@@ -306,6 +349,10 @@ def check_bindings(nodes, zellij: str | None = None) -> None:
                 if pair in seen or not key.isascii():
                     raise ConfigError(f'Duplicate or nonportable shortcut: {pair}')
                 seen.add(pair)
+                if row.action == 'Unbound':
+                    if pair in custom or key.replace('+', ' ') not in {k for _, k in removed}:
+                        raise ConfigError(f'Expected an unbound key: {key}')
+                    continue
                 if zellij or row.custom:
                     actions = (custom if row.custom else native).get(pair, [])
                     if not any(a == row.action or a.startswith(row.action + ' ') for a in actions):

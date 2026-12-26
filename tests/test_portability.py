@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from test_regressions import ROOT, Workspace
-from zjconfig import check, cli, common, install, launcher
+from zjconfig import check, cli, common, install, launcher, updates
 
 
 class DirectoryTests(Workspace):
@@ -48,12 +48,12 @@ class DirectoryTests(Workspace):
     def test_empty_xdg_variables_use_home_defaults(self):
         with self.platform(XDG_CONFIG_HOME='', XDG_STATE_HOME='') as home:
             self.assertEqual(install.default_directory(), home / '.config/zellij')
-            self.assertEqual(launcher.state_directory(), home / '.local/state/zellij-config')
+            self.assertEqual(common.state_directory(), home / '.local/state/zellij-config')
 
     def test_empty_appdata_variables_use_home_defaults(self):
         with self.platform(name='nt', platform='win32', APPDATA='', LOCALAPPDATA='') as home:
             self.assertEqual(common.default_directory(), home / 'AppData/Roaming/Zellij/config')
-            self.assertEqual(launcher.state_directory(), home / 'AppData/Local/zellij-config')
+            self.assertEqual(common.state_directory(), home / 'AppData/Local/zellij-config')
             self.assertEqual(install.default_binary_directory(), home / 'AppData/Local/Programs/zellij-config/bin')
 
     def test_macos_existing_and_fresh_config_roots(self):
@@ -79,16 +79,16 @@ class DirectoryTests(Workspace):
     def test_state_directory_platform_defaults_and_override(self):
         state, local = self.base / 'xdg state', self.base / 'local'
         with self.platform(XDG_STATE_HOME=str(state)):
-            self.assertEqual(launcher.state_directory(), state / 'zellij-config')
+            self.assertEqual(common.state_directory(), state / 'zellij-config')
         with self.platform() as home:
-            self.assertEqual(launcher.state_directory(), home / '.local/state/zellij-config')
+            self.assertEqual(common.state_directory(), home / '.local/state/zellij-config')
         with self.platform(name='nt', platform='win32', LOCALAPPDATA=str(local)):
-            self.assertEqual(launcher.state_directory(), local / 'zellij-config')
+            self.assertEqual(common.state_directory(), local / 'zellij-config')
         with self.platform(name='nt', platform='win32') as home:
-            self.assertEqual(launcher.state_directory(), home / 'AppData/Local/zellij-config')
+            self.assertEqual(common.state_directory(), home / 'AppData/Local/zellij-config')
         for name in ['posix', 'nt']:
             with self.platform(name=name, ZJ_STATE_DIR='~/chosen state', XDG_STATE_HOME=str(state), LOCALAPPDATA=str(local)) as home:
-                self.assertEqual(launcher.state_directory(), home / 'chosen state')
+                self.assertEqual(common.state_directory(), home / 'chosen state')
 
     def test_state_override_retains_symlink_rejection(self):
         destination = self.base / 'other state'
@@ -97,7 +97,7 @@ class DirectoryTests(Workspace):
         self.link(selected, destination, directory=True)
         with mock.patch.dict(os.environ, {'ZJ_STATE_DIR': str(selected)}), \
                 self.assertRaisesRegex(common.ConfigError, 'symlink'):
-            launcher.scan_cache(self.target / 'config.kdl', [])
+            updates.scan_cache(self.target / 'config.kdl', [])
         self.assertEqual(list(destination.iterdir()), [])
 
 

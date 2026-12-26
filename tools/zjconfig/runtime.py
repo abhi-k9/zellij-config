@@ -108,6 +108,21 @@ def layout_generation(source: Path, directory: Path, settings: dict) -> tuple[Pa
     return destination, rendered
 
 
+def existing_snapshot(destination: Path, rendered: dict[str, bytes]) -> bool:
+    """Only reuse intact layout generations. Doctor checks the same bytes without writing."""
+    if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
+        raise ConfigError(f'Unsafe runtime layout directory: {destination}')
+    if not destination.exists():
+        return False
+    if {path.name for path in destination.glob('*.kdl')} != rendered.keys():
+        raise ConfigError(f'Runtime layout snapshot changed: {destination}')
+    for name, data in rendered.items():
+        path = destination / name
+        if path.is_symlink() or not path.is_file() or path.read_bytes() != data:
+            raise ConfigError(f'Runtime layout snapshot changed: {path}')
+    return True
+
+
 def snapshot_layouts(source: Path, directory: Path, settings: dict) -> Path:
     """Snapshot available named KDL resources; retain older content generations.
 
@@ -115,9 +130,7 @@ def snapshot_layouts(source: Path, directory: Path, settings: dict) -> Path:
     Pair completeness is enforced by the repository checker, not by this copy.
     """
     destination, rendered = layout_generation(source, directory, settings)
-    if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
-        raise ConfigError(f'Unsafe runtime layout directory: {destination}')
-    if not destination.exists():
+    if not existing_snapshot(destination, rendered):
         stage = private_tempdir(directory, '.layouts-')
         try:
             for name, data in rendered.items():
@@ -126,13 +139,6 @@ def snapshot_layouts(source: Path, directory: Path, settings: dict) -> Path:
         finally:
             if stage.exists():
                 shutil.rmtree(stage)
-    else:
-        if {path.name for path in destination.glob('*.kdl')} != rendered.keys():
-            raise ConfigError(f'Runtime layout snapshot changed: {destination}')
-        for name, data in rendered.items():
-            path = destination / name
-            if path.is_symlink() or not path.is_file() or path.read_bytes() != data:
-                raise ConfigError(f'Runtime layout snapshot changed: {path}')
     return destination
 
 
