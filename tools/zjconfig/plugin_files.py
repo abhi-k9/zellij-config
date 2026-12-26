@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import stat
 
-from .common import MAX_DOWNLOAD_BYTES, ConfigError, fetch_bytes, plugin_url
+from .common import MAX_DOWNLOAD_BYTES, ConfigError, plugin_url
 
 
 def distribution_notices(root: Path, pins: dict) -> dict[str, bytes]:
@@ -45,6 +45,7 @@ def verified_file(path: Path, pin: dict) -> bytes:
 
 def download(pin: dict) -> bytes:
     """Fetch and verify the pinned asset. The live CI probe tests this path explicitly."""
+    from .network import fetch_bytes
     data = fetch_bytes(plugin_url(pin), timeout=3, budget=8, attempts=1)
     return verified(data, pin)
 

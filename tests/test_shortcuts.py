@@ -1,12 +1,13 @@
 """Check the shipped shortcuts, generated references and offline launcher UX."""
 from contextlib import redirect_stdout
 import io
+import json
 import os
 import sys
 from unittest import mock
 
 from test_regressions import ROOT, Workspace
-from zjconfig import common, kdl, launcher, plugin_files, preferences, shortcuts
+from zjconfig import common, kdl, launcher, network, preferences, shortcuts
 
 
 class ReferenceTests(Workspace):
@@ -15,8 +16,8 @@ class ReferenceTests(Workspace):
         for name in ('docs/QUICK_START.md', 'cheatsheets/zellij-cheatsheet.html'):
             file = root / name
             original = file.read_bytes()
-            self.assertIn(b'Close tab and all its panes', original)
-            file.write_bytes(original.replace(b'Close tab and all its panes', b'Wrong action'))
+            self.assertIn(b'Close tab and all its contents', original)
+            file.write_bytes(original.replace(b'Close tab and all its contents', b'Wrong action'))
             with self.assertRaisesRegex(common.ConfigError, 'Stale shortcuts'):
                 shortcuts.guides(root)
             shortcuts.guides(root, write=True)
@@ -79,7 +80,7 @@ class ReferenceTests(Workspace):
             self.assertFalse(state.exists())
             self.assertNotIn('\x1b', output.getvalue())
 
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch, \
+        with mock.patch.object(network, 'fetch_bytes') as fetch, \
                 mock.patch('subprocess.run', return_value=mock.Mock(stdout='zellij 0.46.2', returncode=0)):
             diagnose('1', 0, '[OK] zjstatus: verified bundle')
             (root / 'plugins/zjstatus.wasm').write_bytes(b'damaged')
@@ -87,28 +88,25 @@ class ReferenceTests(Workspace):
             diagnose('', 0, '[WARN] Restore zjstatus.wasm')
             fetch.assert_not_called()
 
-    def test_exact_sequences_and_named_tab_numbers(self):
-        for query, expected in [
-            ('Ctrl+t x', 'Ctrl+t then x'), ('ctrl t x', 'Ctrl+t then x'),
-            ('Ctrl+t, then Tab', 'Ctrl+t then Tab'), ('Ctrl+p a', 'Ctrl+p then a'),
-            ('Ctrl+s s', 'Search scrollback'), ('Ctrl+n h', 'Expand left'),
-            ('Ctrl+n H', 'Shrink'), ('Ctrl+n Shift+h', 'Shrink'),
-            ('How do I close a tab?', 'Ctrl+t then x'), ('Ctrl+q', 'Unbound'),
-            ('Ctrl+g', 'Passed to the application'),
-            *((f'go to tab {i}', f'Ctrl+t then {i}') for i in range(1, 10)),
-        ]:
-            with self.subTest(query=query), redirect_stdout(io.StringIO()) as output:
-                self.assertEqual(shortcuts.reference(query.split()), 0)
-                header, match = output.getvalue().splitlines()
-                self.assertIn(expected, match)
+    def test_shared_search_cases(self):
+        cases = json.loads((ROOT / 'tests/shortcut_cases.json').read_text(encoding='utf-8'))
+        for case in cases:
+            for query in case['queries']:
+                with self.subTest(query=query), redirect_stdout(io.StringIO()) as output:
+                    keys = case['keys']
+                    self.assertEqual(shortcuts.reference(query.split()), 0 if keys else 1)
+                    lines = output.getvalue().splitlines()[1:]  # skip the shared heading
+                    if not keys:
+                        self.assertEqual(len(lines), 1)
+                        self.assertIn('No match', lines[0])
+                        continue
+                    self.assertEqual(len(lines), len(keys), lines)
+                    for line, key in zip(lines, keys):
+                        self.assertTrue(line.startswith(key + ' '), line)
+                        self.assertIn(case['contains'].lower(), line[len(key):].lower())
 
     def test_lock_preference_replaces_unbound_advice(self):
         with redirect_stdout(io.StringIO()) as output:
             self.assertEqual(shortcuts.reference(['ctrl+g'], 'Ctrl+g'), 0)
         self.assertIn('Lock or unlock', output.getvalue())
         self.assertNotIn('Passed to the application', output.getvalue())
-
-    def test_no_such_tab_shortcut(self):
-        with redirect_stdout(io.StringIO()) as output:
-            self.assertEqual(shortcuts.reference(['tab', '10']), 1)
-        self.assertIn('No match', output.getvalue())

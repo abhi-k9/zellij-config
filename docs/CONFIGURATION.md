@@ -64,8 +64,9 @@ The location of the launcher itself never selects the config. Setup and
 ## Inspect your installation
 
 Start with `zj doctor`. Use these commands outside or inside a session.
-They describe what **a fresh launch** would select. A running session keeps
-its existing settings.
+They use the same selection rules as **a fresh launch** for preferences,
+layout files, resource directories and managed plugins. A running session
+keeps its existing settings.
 
 | Command | What it checks |
 | --- | --- |

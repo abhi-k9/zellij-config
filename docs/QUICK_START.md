@@ -57,7 +57,7 @@ the next key. Press **Esc** to leave Pane or Tab mode.
 | Toggle fullscreen | **Ctrl+p**, then **f** |
 | Show or hide bars across tabs | **Ctrl+p**, then **Shift+z** |
 | Create a new tab | **Ctrl+t**, then **n** |
-| Close tab and all its panes | **Ctrl+t**, then **x** |
+| Close tab and all its contents | **Ctrl+t**, then **x** |
 | Rename tab | **Ctrl+t**, then **r** |
 | Toggle synchronized input to all panes | **Ctrl+t**, then **s** |
 | Select tab 1 | **Ctrl+t**, then **1** |
@@ -75,7 +75,10 @@ or [troubleshoot Windows key reports](TROUBLESHOOTING.md#ctrl-keys-print-keyboar
 
 ## Find a shortcut
 
-**From any shell**, run `zj keys close tab`. Expect `Ctrl+t then x`.
+**From any shell**, run `zj keys close pane`. Expect **Ctrl+p**, then **x**
+and the tmux-compatible **Ctrl+b**, then **x**. Both close the focused pane.
+Closing the last pane also closes its tab. To close an entire tab, search
+for `zj keys close tab`. **Ctrl+t**, then **x** closes every pane in that tab.
 Use `zj keys` for common actions. These searches work in the shell and
 the [offline sheet](../cheatsheets/zellij-cheatsheet.html).
 
@@ -86,6 +89,7 @@ the [offline sheet](../cheatsheets/zellij-cheatsheet.html).
 | `zj keys Ctrl+n h` | Expand left. Uppercase `H` (Shift+h) shrinks instead. |
 | `zj keys maximize` | Fullscreen actions |
 | `zj keys panes` | Pane commands |
+| `zj keys F12` | Lock or unlock with the shared defaults. The CLI uses your local lock preference. |
 | `zj keys Ctrl+q` | Why the key is unbound and how to quit or detach |
 
 A search only displays instructions. The reference covers shared shortcuts

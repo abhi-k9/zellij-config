@@ -34,10 +34,11 @@
 <section id="modes" class="card col-full finder">
   <h2>Find a shortcut</h2>
   <p>Start in Normal. Hold keys joined by <strong>+</strong> together. Release the mode shortcut before the next key.
-    For example, <kbd>Ctrl+t</kbd> then <kbd>x</kbd> closes the tab and its panes.</p>
+    Search <strong>close pane</strong> for <kbd>Ctrl+p</kbd> then <kbd>x</kbd>.
+    <strong>Close tab</strong> shows <kbd>Ctrl+t</kbd> then <kbd>x</kbd>, which closes every pane in that tab.</p>
   <div id="filters" hidden>
     <label for="query">Search keys and actions
-      <input type="search" id="query" placeholder="Try close tab, maximize or Ctrl+p" autocomplete="off" aria-keyshortcuts="/">
+      <input type="search" id="query" placeholder="Try close pane, maximize or Ctrl+p" autocomplete="off" aria-keyshortcuts="/">
     </label>
     <label for="mode">Mode
       <select id="mode"><option value="">All modes</option></select>
@@ -104,7 +105,7 @@
   <div class="card-header"><h2 id="tab">Tab mode</h2><span class="mode-badge">Ctrl+t</span></div>
   <table>
     <tr data-keys="n" data-terms="tab newtab create a new tab open native"><td><kbd class="mauve">n</kbd></td><td>Create a new tab</td></tr>
-    <tr data-keys="x" data-terms="tab closetab close tab and all its panes kill exit remove delete current native"><td><kbd class="mauve">x</kbd></td><td>Close tab and all its panes</td></tr>
+    <tr data-keys="x" data-terms="tab closetab close tab and all its contents kill exit remove delete current native"><td><kbd class="mauve">x</kbd></td><td>Close tab and all its contents</td></tr>
     <tr data-keys="r" data-terms="tab switchtomode renametab rename tab  native"><td><kbd class="mauve">r</kbd></td><td>Rename tab</td></tr>
     <tr data-keys="s" data-terms="tab toggleactivesynctab toggle synchronized input to all panes broadcast sync native"><td><kbd class="mauve">s</kbd></td><td>Toggle synchronized input to all panes</td></tr>
     <tr data-keys="1" data-terms="tab gototab 1 select tab 1 go jump number switch native"><td><kbd class="mauve">1</kbd></td><td>Select tab 1</td></tr>

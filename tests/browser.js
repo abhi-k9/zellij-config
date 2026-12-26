@@ -17,7 +17,8 @@
       return visible();
     }
 
-    const interactive = document.querySelector("[data-test]").dataset.test === "interactive";
+    const fixture = document.querySelector("[data-test]").dataset;
+    const interactive = fixture.test === "interactive";
     check(filters.hidden !== interactive, "Unexpected filter visibility");
     check(rows.length > 0 && visible().length === rows.length, "Missing initial rows");
     check(document.documentElement.scrollWidth <= innerWidth, "Horizontal overflow");
@@ -27,26 +28,26 @@
     if (interactive) {
       key("/");
       check(document.activeElement === query, "Slash did not focus search");
-      for (const term of ["CloseTab", "Ctrl+t x", "ctrl t x", "Ctrl+t, then x", "How do I close a tab?", "close tab"]) {
-        const matches = search(term);
-        check(matches.length === 1 && matches[0].dataset.keys === "x" && matches[0].closest("[data-mode]").dataset.mode === "tab", term);
+      for (const {queries, keys, contains} of JSON.parse(fixture.cases)) {
+        for (const term of queries) {
+          const matches = search(term);
+          check(matches.length === keys.length, term + " result count");
+          matches.forEach((row, index) => {
+            const prefix = row.closest("[data-mode]").querySelector(".mode-badge").textContent;
+            const alternatives = [...row.querySelectorAll("kbd")].map(k => k.textContent).join(" or ");
+            const sequence = prefix === "Start here" ? alternatives : prefix + " then " + alternatives;
+            check(sequence === keys[index], term + " gave " + sequence);
+            check(row.cells[1].textContent.toLowerCase().includes(contains.toLowerCase()), term + " action");
+          });
+        }
       }
-      check(visible()[0].querySelector("mark"), "No highlighted text");
-      for (let i = 1; i <= 9; i++) {
-        const matches = search("go to tab " + i);
-        check(matches.length === 1 && matches[0].dataset.keys === String(i), "Wrong tab " + i);
-      }
-      for (const [term, result] of [["Ctrl+n h", "Expand"], ["Ctrl+n H", "Shrink"], ["Ctrl+s s", "Search scrollback"]]) {
-        const matches = search(term);
-        check(matches.length === 1 && matches[0].textContent.includes(result), term);
-      }
-      check(search("Ctrl+q")[0].textContent.includes("Unbound"), "Missing quit advice");
-      check(search("maximize").length > 1, "Missing alias");
+      check(!document.querySelector("img"), "Query interpreted as markup");
+      check(search("close tab")[0].querySelector("mark"), "No highlighted text");
+      search("maximize");
       mode.value = "pane";
       mode.dispatchEvent(new Event("change"));
       check(visible().length > 0 && visible().every(row => row.closest("[data-mode]").dataset.mode === "pane"),
         "Mode filter");
-      check(!search("<img src=x>").length && !document.querySelector("img"), "Query interpreted as markup");
       key("Escape");
       check(!query.value && !mode.value && visible().length === rows.length, "Escape did not reset both filters");
       search("split");

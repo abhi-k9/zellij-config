@@ -8,28 +8,16 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 
 from .arguments import config_file
-from .common import ConfigError, default_directory, state_directory, zellij_executable
-from .kdl import ConfigDocument, parse
+from .common import ConfigError, automatic_updates, state_directory, zellij_executable
+from .kdl import parse
+from .layouts import COMPACT_LAYOUTS, LAYOUTS
 from .plugin_files import verified_file
-from .preferences import read_settings, render_document
-from .runtime import (
-    compact_layout, existing_snapshot, layout_generation, layout_source, managed_plugins, plugin_manifest,
-    resource_directory, runtime_directory, selected_layout, verified_cache,
-)
-from .updates import automatic_updates
-
-
-DESCRIPTIONS = {
-    'default': 'Two tabs (main and shell), compact bar',
-    'minimal': 'One shell, compact bar',
-    'dev': 'Code, Git and logs tabs, compact bar',
-    'zjstatus': 'Two tabs with the optional numbered status bar',
-}
+from .preferences import render_document
+from .runtime import LaunchPlan, existing_snapshot, layout_generation, resolve_launch, runtime_directory, verified_cache
 
 
 @dataclass
@@ -141,12 +129,11 @@ def check_plugins(report, selected, file, cache, offline):
             report.add('Restore ' + pin['asset'], 'Online recovery needed on next launch.', 'warn')
 
 
-def configuration(report, document, settings, name, source):
+def configuration(report, plan: LaunchPlan):
     """Show only useful startup settings. Never print raw KDL, env or plugin commands."""
-    nodes = parse(render_document(document, settings)) if settings else document.roots
+    settings = plan.settings
+    nodes = parse(render_document(plan.document, settings)) if settings else plan.document.roots
     report.add('Profile', settings['profile'] if settings else 'source KDL')
-    report.add('Selected layout', name)
-    report.add('Layout source directory', source)
     for node in nodes:
         if node.name in {'theme', 'pane_frames', 'default_mode', 'on_quit', 'attach_to_session',
                          'session_serialization', 'simplified_ui'} and node.arguments:
@@ -163,7 +150,7 @@ def configuration(report, document, settings, name, source):
                         report.add('Unlock key', ' or '.join(k.replace(' ', '+') for k in binding.arguments))
     if settings:
         report.add('Bar timezone', settings['timezone'])
-        report.add('Git widget requested', settings['git_status'])
+        report.add('Git widget requested', plan.missing_git or settings['git_status'])
 
 
 def inspect(command: str, arguments: list[str]) -> int:
@@ -187,53 +174,39 @@ def inspect(command: str, arguments: list[str]) -> int:
     try:
         file = config_file(arguments)
         report.add('Source config', file)
-        document = ConfigDocument(file.read_text(encoding='utf-8'))
-        settings = read_settings(file.parent)
-        name = selected_layout(document.roots, arguments, settings)
-        resource_file = file
-        native = compact_layout(document, arguments, file, settings)
-        selected = []
-        if not native:
-            _, selected = managed_plugins(file, document, plugin_manifest(file))
-            if not selected and not settings:
-                # Unmanaged passthrough leaves resource discovery to Zellij.
-                resource_file = default_directory().resolve() / 'config.kdl'
-        source = layout_source(document.roots, arguments, resource_file)
+        plan = resolve_launch(file, arguments)
+        report.add('Layout source directory', plan.source)
+        report.add('Selected layout', plan.name)
         if command == 'layouts':
-            report.add('Layout source directory', source)
-            report.add('Selected layout', name)
-            for layout in local_layouts(source):
-                report.add(layout, DESCRIPTIONS.get(layout, 'Local layout'))
+            for layout in local_layouts(plan.source):
+                report.add(layout, LAYOUTS.get(layout, 'Local layout'))
         elif command == 'config':
-            configuration(report, document, settings, name, source)
+            configuration(report, plan)
         else:
             state = state_directory()
             cache = runtime_directory(file, state)
-            report.add('Layout source directory', source)
-            report.add('Selected layout', name)
             report.add('Launcher plugin cache', cache)
             if binary:
-                check_layout(binary, file, resource_directory(arguments, resource_file), source, name)
+                check_layout(binary, file, plan.resources, plan.source, plan.name)
                 report.add('Native parser', 'Source config and selected layout accepted', 'ok')
-            if settings or selected:
+            if plan.settings or plan.selected:
                 for path in (state, cache):
                     if path.is_symlink() or (path.exists() and not path.is_dir()):
                         raise ConfigError(f'Unsafe runtime path {path}. Check ZJ_STATE_DIR.')
             helper_details(report, file, cache, options.verbose)
-            if native:
+            if plan.native:
                 report.add('Status bar', 'Built-in compact bar. No external plugin needed.', 'ok')
-            elif name in ('default', 'minimal', 'dev') and selected:
+            elif plan.name in COMPACT_LAYOUTS and plan.selected:
                 report.add('Layout', 'Expected compact layout or swap changed or missing. Check the layout pair.', 'warn')
-            check_plugins(report, selected, file, cache, offline)
-            layouts = source
-            if settings:
-                if settings['git_status'] and not shutil.which('git'):
+            check_plugins(report, plan.selected, file, cache, offline)
+            layouts = plan.source
+            if plan.settings:
+                if plan.missing_git:
                     report.add('Git', 'Missing from PATH. Optional branch display disabled.', 'warn')
-                    settings = {**settings, 'git_status': False}
-                layouts, rendered = layout_generation(source, cache, settings)
+                layouts, rendered = layout_generation(plan.source, cache, plan.settings)
                 if existing_snapshot(layouts, rendered):
                     report.add('Layout snapshot', 'Matches the rendered files', 'ok')
-                render_document(document, settings, layout_dir=layouts)
+                render_document(plan.document, plan.settings, layout_dir=layouts)
             report.add('Effective layout directory', layouts)
     except (ConfigError, OSError, ValueError, subprocess.SubprocessError) as error:
         report.add('Configuration', error, 'fail')

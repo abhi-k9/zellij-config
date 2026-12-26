@@ -70,6 +70,23 @@ sheet.
   Some print nothing when there are no findings.
 - [ ] Review Tidy warnings. CI accepts status 0 or 1. Status 2 means errors.
 
+## Measure launcher startup
+
+On Linux or macOS, run `python3 tools/benchmark_startup.py` from a checkout.
+The [benchmark](../tools/benchmark_startup.py) uses the Unix wrapper, a
+private copy of the shipped config and a temporary cache. It runs offline
+and substitutes the `true` executable at the point where Zellij would start.
+
+- [ ] Expect four median times in milliseconds for help, pane search,
+  the default layout and the optional bar. Each uses 15 new processes
+  after one warm-up. The bar measurement includes local verification.
+- [ ] Compare revisions on the same machine with the same Python version.
+  These timings exclude native startup, rendering and permission prompts.
+  Use the [terminal checks](../tools/smoke_terminal.py) to exercise actual sessions.
+- [ ] Review the Linux CI timings as a trend. They have no speed threshold.
+  The [startup tests](../tests/test_configuration.py) check for unnecessary
+  imports in a fresh interpreter on each platform.
+
 ## Update a shortcut
 
 The [shortcut catalogue](../tools/zjconfig/shortcuts.py) feeds `zj keys`, the
@@ -86,7 +103,7 @@ Use `quick=True` for the short list and `custom=True` for a repository binding.
   and custom bindings, including short bar hints and their previews. Full checks also compare the listed actions and mode
   prefixes with the selected executable’s preset. Personal remaps are outside
   this comparison.
-- [ ] Try `zj keys close tab`, the [browser checklist](../cheatsheets/verification-checklist.html#item-16)
+- [ ] Compare `zj keys close pane` and `zj keys close tab`. Try the [browser checklist](../cheatsheets/verification-checklist.html#item-16)
   and the live search in a new session. Verify each gives the intended sequence.
 
 ## Test the offline shortcut sheet
@@ -100,12 +117,21 @@ after the page scripts. It needs no Node installation or web server.
   exact keys, numbered tabs, aliases, filtering and keyboard controls.
   The third pass checks the fallback table with the search script omitted.
 - [ ] Keep query normalization in [keys.js](../cheatsheets/keys.js) and
-  [shortcuts.py](../tools/zjconfig/shortcuts.py) aligned. Add matching
-  examples to the browser and [CLI tests](../tests/test_shortcuts.py).
+  [shortcuts.py](../tools/zjconfig/shortcuts.py) aligned. Add queries, ordered
+  key sequences and expected action text to [the shared test cases](../tests/shortcut_cases.json).
+  The [CLI tests](../tests/test_shortcuts.py) and temporary browser page use
+  the same examples. The published sheet works offline without the test file.
 - [ ] Check print preview and scripting-disabled behavior using the
   [display checklist](../cheatsheets/verification-checklist.html#item-16).
 
 ## Try a layout change
+
+For a new shipped layout, register the name and description in the
+[layout catalogue](../tools/zjconfig/layouts.py). Include both the layout
+and swap files. The [inventory test](../tests/test_configuration.py)
+independently checks the expected names and plugin choices. Personal layout
+files need no catalogue entry. An edit that adds a plugin to a compact
+layout still triggers verification of managed pins.
 
 Open [layouts/default.kdl](../layouts/default.kdl) and change the second tab's
 name from `shell` to `scratch`. Run the full check again. From a terminal outside
@@ -131,18 +157,19 @@ if your terminal already selects another config.
 
 1. The platform wrapper in `launcher/` locates the Python helper and forwards
    the argument list. Both the checkout and installed launchers reach
-   `zjconfig.cli.main` through `manage.py`. [Unix wrapper](../launcher/zj) · [CLI dispatch](../tools/zjconfig/cli.py)
+   `zjconfig.cli.main` through `manage.py`. Shell wrappers pass native arguments
+   after `launch --`, so the helper can skip the management parser. The optional
+   PowerShell script uses a small parser for its encoded argument list. [Unix wrapper](../launcher/zj) · [CLI dispatch](../tools/zjconfig/cli.py)
 2. `launcher.launch` routes local commands to [diagnostics](../tools/zjconfig/diagnostics.py),
    [shortcuts](../tools/zjconfig/shortcuts.py) and [release notices](../tools/zjconfig/updates.py).
    The session list is a direct alias for Zellij’s `list-sessions`. For native
-   commands it asks `runtime.starts_session` whether the invocation might start a
+   commands it asks `arguments.starts_session` whether the invocation might start a
    session. The root option reader stops at a subcommand so, for example,
    `attach -c` retains its native meaning. [Launcher](../tools/zjconfig/launcher.py) · [Argument reader](../tools/zjconfig/arguments.py)
-3. On startup, `runtime.prepare` reads local preferences and skips plugin
-   acquisition on the shipped compact layouts. For other layouts it matches
-   active aliases against the adjacent manifest. When either needs
-   processing, it prepares a private snapshot and passes its path to Zellij.
-   Each managed plugin is verified against its pin. [Runtime](../tools/zjconfig/runtime.py) · [Plugin acquisition](../tools/zjconfig/plugin_files.py)
+3. Launch and inspection share `runtime.resolve_launch`. It selects settings,
+   resources, layout and plugin pins without writing files. Only `runtime.prepare`
+   publishes snapshots and acquires verified plugins. The [HTTPS client](../tools/zjconfig/network.py)
+   loads for downloads or release checks. The compact layouts need neither. [Runtime](../tools/zjconfig/runtime.py) · [Plugin acquisition](../tools/zjconfig/plugin_files.py)
 4. To see which files your launch would select, run
    `./launcher/zj doctor --config ./config.kdl --config-dir .`. On Windows use
    `.\launcher\zj.cmd doctor --config .\config.kdl --config-dir .`. This reports
@@ -169,7 +196,7 @@ links and syntax with `check --static`, alongside the lint job and [browser chec
 | Changes | Additional checks |
 | --- | --- |
 | Only `README.md`, `docs/*.md` or the HTML and CSS in `cheatsheets/` | None |
-| Any other change | Real Zellij and regression tests on Linux, macOS and Windows with Python 3.10 and 3.15, including the terminal smoke test on Linux 3.15 |
+| Any other change | Real Zellij and regression tests on Linux, macOS and Windows with Python 3.10 and 3.15, including launcher measurements and the terminal smoke test on Linux 3.15 |
 
 The [workflow](../.github/workflows/check.yml) checks the whole feature branch
 against its common ancestor with the default branch. For a pull request it

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Run offline keyboard and search checks in the Linux runner's existing Chrome."""
+from html import escape
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -18,7 +20,10 @@ def fixture(directory: Path, interactive: bool) -> Path:
     if not interactive:
         html = html.replace('<script src="keys.js" defer></script>', '')
     mode = 'interactive' if interactive else 'static'
-    probe = f'<script src="browser.js" data-test="{mode}" defer></script>'
+    # Embed the CLI fixtures only in the throwaway page. Local files cannot
+    # rely on fetch() for a sibling JSON file under browser origin rules.
+    cases = json.loads((ROOT / 'tests/shortcut_cases.json').read_text(encoding='utf-8'))
+    probe = f'<script src="browser.js" data-test="{mode}" data-cases="{escape(json.dumps(cases))}" defer></script>'
     page = directory / 'index.html'
     page.write_text(html.replace('</head>', probe + '</head>'), encoding='utf-8')
     return page

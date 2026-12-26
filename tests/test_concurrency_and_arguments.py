@@ -9,7 +9,8 @@ import sys
 from unittest import mock
 
 from test_regressions import ROOT, Workspace
-from zjconfig import cli, common, install, launcher, preferences, runtime
+from zjconfig.arguments import config_file, starts_session
+from zjconfig import cli, common, install, preferences, runtime
 
 
 class TransactionTests(Workspace):
@@ -114,11 +115,11 @@ class TransactionTests(Workspace):
 class NativeArgumentTests(Workspace):
     def test_events_and_prompts_do_not_prepare_plugins_but_desktop_sessions_do(self):
         for args in [['events'], ['--session', 'target', 'prompt', 'confirm', 'Continue?']]:
-            self.assertFalse(runtime.starts_session(args))
-        self.assertTrue(runtime.starts_session(['terminal', '-c', 'new']))
+            self.assertFalse(starts_session(args))
+        self.assertTrue(starts_session(['terminal', '-c', 'new']))
         for command in [['-e', 'git'], ['-egit'], ['-ce', 'git']]:
-            self.assertTrue(runtime.starts_session(['terminal', *command, '--help']))
-        self.assertFalse(runtime.starts_session(['terminal', '--help']))
+            self.assertTrue(starts_session(['terminal', *command, '--help']))
+        self.assertFalse(starts_session(['terminal', '--help']))
 
     def test_short_option_clusters_preserve_debug_and_attached_config_values(self):
         config = self.base / 'chosen config.kdl'
@@ -126,14 +127,14 @@ class NativeArgumentTests(Workspace):
         for selector in [['-dc' + str(config)], ['-dc', str(config)], ['-dc=' + str(config)]]:
             args = [*selector, 'attach', '-c', 'project']
             with self.subTest(selector=selector), mock.patch.dict(os.environ, {}, clear=True):
-                self.assertEqual(launcher.config_file(args), config)
-                self.assertEqual(runtime.arguments_for_config(args, config, generated),
+                self.assertEqual(config_file(args), config)
+                self.assertEqual(runtime.arguments_for_config(args, config.parent, generated),
                                  ['--config', str(generated), '--config-dir', str(self.base),
                                   '-d', 'attach', '-c', 'project'])
-                self.assertTrue(runtime.starts_session(args))
-                self.assertFalse(runtime.starts_session([*selector, 'setup', '--check']))
-        self.assertFalse(runtime.starts_session(['-dV']))
-        self.assertFalse(runtime.starts_session(['-dh']))
+                self.assertTrue(starts_session(args))
+                self.assertFalse(starts_session([*selector, 'setup', '--check']))
+        self.assertFalse(starts_session(['-dV']))
+        self.assertFalse(starts_session(['-dh']))
 
     def test_attach_create_is_never_treated_as_a_config_selector(self):
         config = self.base / 'chosen config.kdl'
@@ -143,10 +144,10 @@ class NativeArgumentTests(Workspace):
                        ['attach', '-c', 'project', '--', '--config', 'literal value']]:
             arguments = ['--config-dir', str(self.base), '-c', str(config), *suffix]
             with self.subTest(suffix=suffix), mock.patch.dict(os.environ, {}, clear=True):
-                self.assertEqual(launcher.config_file(arguments), config)
-                self.assertEqual(runtime.arguments_for_config(arguments, config, generated),
+                self.assertEqual(config_file(arguments), config)
+                self.assertEqual(runtime.arguments_for_config(arguments, config.parent, generated),
                                  ['--config', str(generated), '--config-dir', str(self.base), *suffix])
-                self.assertTrue(runtime.starts_session(arguments))
+                self.assertTrue(starts_session(arguments))
 
     def test_option_values_are_not_reinterpreted_as_selectors(self):
         config = self.base / 'config.kdl'
@@ -154,7 +155,7 @@ class NativeArgumentTests(Workspace):
         for argument in ['--config=literal', '--config-dir=literal']:
             args = ['--config-dir', str(self.base), '--layout', argument, 'attach', '-c', 'project']
             with self.subTest(argument=argument), mock.patch.dict(os.environ, {}, clear=True):
-                self.assertEqual(launcher.config_file(args), config)
+                self.assertEqual(config_file(args), config)
                 self.assertEqual(runtime.resource_directory(args, config), self.base)
-                self.assertEqual(runtime.arguments_for_config(args, config, generated),
+                self.assertEqual(runtime.arguments_for_config(args, config.parent, generated),
                                  ['--config', str(generated), *args])

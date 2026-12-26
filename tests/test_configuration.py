@@ -16,7 +16,8 @@ import sys
 from unittest import mock
 
 from test_regressions import ROOT, Workspace
-from zjconfig import cli, common, install, kdl, launcher, plugin_files, preferences, runtime, updates
+from zjconfig import cli, common, install, kdl, launcher, network, plugin_files, preferences, runtime, updates
+from zjconfig.layouts import COMPACT_LAYOUTS, LAYOUTS
 
 
 class ConfigurationTests(Workspace):
@@ -31,6 +32,68 @@ class ConfigurationTests(Workspace):
 
     def configure(self, directory, *arguments):
         return cli.main(['configure', '--config-dir', str(directory), *arguments])
+
+    def test_offline_startup_defers_maintenance_and_network_imports(self):
+        # Use a fresh interpreter so the test suite's own imports cannot mask
+        # regressions. Stop at the same native handoff on Unix and Windows.
+        source = self.source()
+        probe = """
+import os, subprocess, sys
+sys.path.insert(0, sys.argv[1])
+from zjconfig import cli
+
+def handoff(*args):
+    raise SystemExit(0)
+
+os.execv = subprocess.call = handoff
+for args in (['--help'], ['keys', 'close', 'pane'], ['sessions'], [], ['-n', 'zjstatus']):
+    try:
+        code = cli.main(['launch', '--', *args])
+    except SystemExit as exit_status:
+        code = exit_status.code
+    assert code == 0, (args, code)
+    unwanted = {'zjconfig.updates', 'zjconfig.network', 'zjconfig.versions', 'zjconfig.install',
+                'zjconfig.check', 'urllib.request', 'http.client', 'argparse'}
+    assert not unwanted.intersection(sys.modules), (args, unwanted.intersection(sys.modules))
+"""
+        env = dict(os.environ, ZELLIJ_CONFIG_FILE=str(source / 'config.kdl'), ZELLIJ_CONFIG_DIR=str(source),
+                   ZJ_ZELLIJ_BIN=sys.executable, ZJ_OFFLINE='1', ZJ_STATE_DIR=str(self.base / 'state'))
+        result = subprocess.run([sys.executable, '-I', '-S', '-B', '-c', probe, str(ROOT / 'tools')],
+                                env=env, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_shipped_layout_inventory_and_plugin_choices(self):
+        expected = {'default', 'minimal', 'dev', 'zjstatus'}
+        self.assertEqual(set(LAYOUTS), expected)
+        self.assertEqual(set(COMPACT_LAYOUTS), expected - {'zjstatus'})
+        source = self.source()
+        paths = {name + suffix for name in expected for suffix in ('.kdl', '.swap.kdl')}
+        self.assertEqual({p.name for p in (source / 'layouts').glob('*.kdl')}, paths)
+        for name in expected:
+            with self.subTest(layout=name):
+                self.assertEqual(self.configure(source, '--layout', name, '--dry-run'), 0)
+                plan = runtime.resolve_launch(source / 'config.kdl', ['--config-dir', str(source), '-n', name])
+                self.assertEqual(plan.name, name)
+                self.assertEqual(plan.native, name != 'zjstatus')
+                self.assertEqual([pin['name'] for pin, _ in plan.selected], ['zjstatus'] if name == 'zjstatus' else [])
+        with self.assertRaises(common.ConfigError):
+            preferences.validate_settings({'schema': 1, 'layout': []})
+
+    def test_unmanaged_config_uses_native_resources_and_preserves_arguments(self):
+        source = self.source()
+        file = source / 'config.kdl'
+        file.write_text('plugins {}', encoding='utf-8')
+        args = ['--config', str(file)]
+        resources = self.base / 'native'
+        with mock.patch.dict(os.environ, {'ZELLIJ_CONFIG_DIR': ''}), \
+                mock.patch.object(runtime, 'default_directory', return_value=resources):
+            plan = runtime.resolve_launch(file, args)
+            self.assertEqual(plan.source, resources / 'layouts')
+            self.assertEqual(runtime.prepare(file, args, self.base / 'state'), args)
+            alternate = self.base / 'explicit'
+            plan = runtime.resolve_launch(file, [*args, '--config-dir', str(alternate)])
+            self.assertEqual(plan.source, alternate / 'layouts')
+        self.assertFalse((self.base / 'state').exists())
 
     def test_doctor_predicts_launch_paths_without_creating_state(self):
         source = self.source()
@@ -181,7 +244,7 @@ class ConfigurationTests(Workspace):
         (resources / 'layouts/custom.kdl').write_text('layout { pane; }\n', encoding='utf-8')
         arguments = ['--config-dir', str(resources), '--session', 'project', '--layout', 'zjstatus']
         self.assertEqual(self.configure(source, '--profile', 'classic', '--layout', 'zjstatus'), 0)
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(network, 'fetch_bytes') as fetch:
             prepared = runtime.prepare(config, arguments, self.base / 'state', offline=True)
         fetch.assert_not_called()
         self.assertIn(str(resources), prepared)
@@ -224,7 +287,7 @@ class ConfigurationTests(Workspace):
         (source / 'versions.json').unlink()
         (source / 'config.kdl').write_text('plugins {}\n', encoding='utf-8')
         self.assertEqual(self.configure(source, '--profile', 'classic'), 0)
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(network, 'fetch_bytes') as fetch:
             prepared = runtime.prepare(source / 'config.kdl', [], self.base / 'state', offline=True)
         fetch.assert_not_called()
         self.assertIn('session_name "main"', Path(prepared[1]).read_text())
@@ -255,7 +318,7 @@ class ConfigurationTests(Workspace):
     def test_malformed_preferences_fail_before_runtime_network_or_state(self):
         source = self.source()
         (source / preferences.LOCAL_FILE).write_text('{"schema": 1, "unknown": true}', encoding='utf-8')
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch, self.assertRaises(common.ConfigError):
+        with mock.patch.object(network, 'fetch_bytes') as fetch, self.assertRaises(common.ConfigError):
             runtime.prepare(source / 'config.kdl', [], self.base / 'state')
         fetch.assert_not_called()
         self.assertFalse((self.base / 'state').exists())

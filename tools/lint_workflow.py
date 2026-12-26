@@ -11,7 +11,8 @@ import subprocess
 import tarfile
 import tempfile
 
-from zjconfig.common import ConfigError, fetch_bytes, read_json
+from zjconfig.common import ConfigError, read_json
+from zjconfig.network import fetch_bytes
 
 
 def main():
