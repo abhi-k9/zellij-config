@@ -24,7 +24,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from zjconfig import check, cli, common, install, kdl, launcher, plugin_files, preferences, runtime, versions
+from zjconfig import check, cli, common, install, kdl, launcher, plugin_files, preferences, runtime, updates, versions
 
 
 class Workspace(unittest.TestCase):
@@ -471,60 +471,60 @@ class KDLTests(unittest.TestCase):
 class LauncherTests(Workspace):
     def test_background_dispatch_does_not_run_network_in_foreground(self):
         file = self.config()
-        with mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'), \
-                mock.patch.object(launcher, 'spawn_detached') as spawn, \
-                mock.patch.object(launcher, 'scan', side_effect=AssertionError('Network on startup')):
-            launcher.background_updates(file, launcher.locations(file), now=100)
-            launcher.background_updates(file, launcher.locations(file), now=101)
+        with mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'), \
+                mock.patch.object(updates, 'spawn_detached') as spawn, \
+                mock.patch.object(updates, 'scan', side_effect=AssertionError('Network on startup')):
+            updates.background_updates(file, updates.locations(file), now=100)
+            updates.background_updates(file, updates.locations(file), now=101)
             self.assertEqual(spawn.call_count, 1)
-            launcher.background_updates(file, launcher.locations(file), now=701)
+            updates.background_updates(file, updates.locations(file), now=701)
             self.assertEqual(spawn.call_count, 2)
 
     def test_completed_background_notice_is_displayed_once_from_cache(self):
         file = self.config()
-        urls = launcher.locations(file)
-        with mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'), \
-                mock.patch.object(launcher, 'github_release', return_value={'tag_name': 'v2'}):
-            launcher.cached_scan(file, urls, now=100)
-        with mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'), \
-                mock.patch.object(launcher, 'spawn_detached') as spawn:
-            self.assertTrue(launcher.background_updates(file, urls, now=101).different)
-            self.assertIsNone(launcher.background_updates(file, urls, now=102))
+        urls = updates.locations(file)
+        with mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'), \
+                mock.patch.object(updates, 'github_release', return_value={'tag_name': 'v2'}):
+            updates.cached_scan(file, urls, now=100)
+        with mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'), \
+                mock.patch.object(updates, 'spawn_detached') as spawn:
+            self.assertTrue(updates.background_updates(file, urls, now=101).different)
+            self.assertIsNone(updates.background_updates(file, urls, now=102))
         spawn.assert_not_called()
 
     def test_background_worker_lock_never_blocks_startup(self):
         file = self.config()
-        urls = launcher.locations(file)
-        with mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'), \
-                mock.patch.object(launcher, 'spawn_detached') as spawn:
-            _, lock = launcher.scan_cache(file, urls)
+        urls = updates.locations(file)
+        with mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'), \
+                mock.patch.object(updates, 'spawn_detached') as spawn:
+            _, lock = updates.scan_cache(file, urls)
             with common.FileLock(lock):
-                self.assertIsNone(launcher.background_updates(file, urls, now=100))
+                self.assertIsNone(updates.background_updates(file, urls, now=100))
         spawn.assert_not_called()
 
     def test_failed_background_spawn_can_be_retried(self):
         file = self.config()
-        urls = launcher.locations(file)
-        with mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'), \
-                mock.patch.object(launcher, 'spawn_detached', side_effect=OSError('unavailable')) as spawn:
-            launcher.background_updates(file, urls, now=100)
-            launcher.background_updates(file, urls, now=101)
+        urls = updates.locations(file)
+        with mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'), \
+                mock.patch.object(updates, 'spawn_detached', side_effect=OSError('unavailable')) as spawn:
+            updates.background_updates(file, urls, now=100)
+            updates.background_updates(file, urls, now=101)
             self.assertEqual(spawn.call_count, 2)
-            stamp, _ = launcher.scan_cache(file, urls)
+            stamp, _ = updates.scan_cache(file, urls)
             self.assertNotIn('worker_until', common.read_json(stamp))
 
     def test_background_reservation_lock_is_released_before_dispatch(self):
         file = self.config()
-        urls = launcher.locations(file)
-        with mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'):
-            _, lock = launcher.scan_cache(file, urls)
+        urls = updates.locations(file)
+        with mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'):
+            _, lock = updates.scan_cache(file, urls)
 
             def dispatch(command):
                 with common.FileLock(lock):
                     pass  # A worker can acquire the cache lock immediately.
 
-            with mock.patch.object(launcher, 'spawn_detached', side_effect=dispatch) as spawn:
-                launcher.background_updates(file, urls, now=100)
+            with mock.patch.object(updates, 'spawn_detached', side_effect=dispatch) as spawn:
+                updates.background_updates(file, urls, now=100)
             spawn.assert_called_once()
 
     def config(self, name='one', tags=('v1',)):
@@ -537,9 +537,9 @@ class LauncherTests(Workspace):
 
     def test_partial_failure_retries_next_day_while_showing_updates(self):
         file = self.config(tags=('v1', 'v1'))
-        with mock.patch.object(launcher, 'github_release', side_effect=[{'tag_name': 'v2'}, common.ConfigError('offline')]), \
-                mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'):
-            result = launcher.cached_scan(file, launcher.locations(file), now=100)
+        with mock.patch.object(updates, 'github_release', side_effect=[{'tag_name': 'v2'}, common.ConfigError('offline')]), \
+                mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'):
+            result = updates.cached_scan(file, updates.locations(file), now=100)
         self.assertTrue(result.different)
         self.assertEqual(result.code, 2)
         stamp = next((self.base / 'state').glob('*.json'))
@@ -555,19 +555,19 @@ class LauncherTests(Workspace):
 
     def test_cache_is_per_config_and_pinset(self):
         a, b = self.config(), self.config('two')
-        with mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'), \
-                mock.patch.object(launcher, 'github_release', return_value={'tag_name': 'v1'}) as fetch:
+        with mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'), \
+                mock.patch.object(updates, 'github_release', return_value={'tag_name': 'v1'}) as fetch:
             for file in [a, b, a]:
-                launcher.cached_scan(file, launcher.locations(file), now=100)
+                updates.cached_scan(file, updates.locations(file), now=100)
             self.assertEqual(fetch.call_count, 2)
             a.write_text(a.read_text().replace('/v1/', '/v2/'))
-            launcher.cached_scan(a, launcher.locations(a), now=101)
+            updates.cached_scan(a, updates.locations(a), now=101)
             self.assertEqual(fetch.call_count, 3)
 
     def test_case_distinct_tags_are_distinct(self):
         file = self.config(tags=('vA', 'va'))
-        with mock.patch.object(launcher, 'github_release', return_value={'tag_name': 'va'}):
-            result = launcher.scan(file)
+        with mock.patch.object(updates, 'github_release', return_value={'tag_name': 'va'}):
+            result = updates.scan(file)
         self.assertTrue(result.different)
         self.assertEqual(result.checked, 2)
 
@@ -575,26 +575,26 @@ class LauncherTests(Workspace):
         file = self.config()
         file.write_text('plugins { /* dead location="bad"; */ /- gone location="bad";\n'
                         'live location="https://github.com/owner/live/releases/download/v1/x.wasm"; }')
-        with mock.patch.object(launcher, 'github_release', return_value={'tag_name': 'v1'}) as fetch:
-            self.assertEqual(launcher.scan(file).code, 0)
+        with mock.patch.object(updates, 'github_release', return_value={'tag_name': 'v1'}) as fetch:
+            self.assertEqual(updates.scan(file).code, 0)
         fetch.assert_called_once_with('owner/live')
 
     def test_local_installs_keep_upstream_update_metadata(self):
         self.setup_config()
-        self.assertEqual(launcher.locations(self.target / 'config.kdl'),
+        self.assertEqual(updates.locations(self.target / 'config.kdl'),
                          sorted(common.plugin_url(p) for p in common.load_versions(ROOT)['plugins']))
 
     def test_installed_update_metadata_through_directory_alias(self):
         self.setup_config()
         alias = self.base / 'config-alias'
         self.link(alias, self.target, True)
-        self.assertEqual(launcher.locations(alias / 'config.kdl'),
+        self.assertEqual(updates.locations(alias / 'config.kdl'),
                          sorted(common.plugin_url(p) for p in common.load_versions(ROOT)['plugins']))
 
     def test_no_newer_claim_when_latest_is_older(self):
         file = self.config(tags=('v2.0.0',))
-        with mock.patch.object(launcher, 'github_release', return_value={'tag_name': 'v1.9.0'}):
-            result = launcher.scan(file)
+        with mock.patch.object(updates, 'github_release', return_value={'tag_name': 'v1.9.0'}):
+            result = updates.scan(file)
         self.assertIn('different latest release', '\n'.join(result.lines))
         self.assertNotIn('newer', '\n'.join(result.lines))
 
@@ -652,7 +652,7 @@ class RuntimeTests(Workspace):
         self.assertEqual(set(locations), {
             'file:' + (generated.parent / (pin['sha256'] + '.wasm')).as_posix()
             for pin in pins})
-        self.assertEqual(launcher.locations(config), sorted(common.plugin_url(pin) for pin in pins))
+        self.assertEqual(updates.locations(config), sorted(common.plugin_url(pin) for pin in pins))
         self.assertEqual(unrelated.read_bytes(), b'{"other": "application"}')
 
     def test_manifest_switch_during_download_requires_retry(self):
@@ -825,7 +825,7 @@ class RuntimeTests(Workspace):
     def test_help_version_and_validation_do_not_prepare_or_check_network(self):
         with mock.patch.object(launcher.shutil, 'which', return_value=sys.executable), \
                 mock.patch.object(launcher.os, 'execv'), mock.patch.object(launcher.subprocess, 'call', return_value=0), \
-                mock.patch.object(runtime, 'prepare') as prepare, mock.patch.object(launcher, 'background_updates') as scan:
+                mock.patch.object(runtime, 'prepare') as prepare, mock.patch.object(updates, 'background_updates') as scan:
             for args in [['--version'], ['--help'], ['setup', '--check']]:
                 launcher.launch(args)
         prepare.assert_not_called()
@@ -850,7 +850,7 @@ class RuntimeTests(Workspace):
                 mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'), \
                 mock.patch.object(launcher.shutil, 'which', return_value=sys.executable), \
                 mock.patch.object(launcher.os, 'execv'), mock.patch.object(launcher.subprocess, 'call', return_value=0), \
-                mock.patch.object(launcher, 'background_updates', return_value=None) as scan:
+                mock.patch.object(updates, 'background_updates', return_value=None) as scan:
             for overrides in ({'ZJ_AUTO_UPDATE_CHECK': ''}, {'ZJ_AUTO_UPDATE_CHECK': '0'},
                               {'ZJ_OFFLINE': '1'}, {'ZJ_NO_UPDATE_CHECK': '1'}):
                 with mock.patch.dict(os.environ, overrides):
@@ -938,7 +938,7 @@ class VersionTests(Workspace):
         for response in [None, [], {}, {'tag_name': 5}, {'tag_name': 'v1\n'}]:
             with self.subTest(response=response), mock.patch.object(common, 'fetch_bytes',
                     return_value=common.json_bytes(response)):
-                result = launcher.scan(ROOT / 'config.kdl')
+                result = updates.scan(ROOT / 'config.kdl')
                 self.assertEqual(result.code, 2)
                 self.assertTrue(result.incomplete)
         with mock.patch.object(common, 'fetch_bytes', return_value=b'{"tag_name":"v2"}'), \
@@ -1162,12 +1162,12 @@ class NativeBackgroundTests(Workspace):
                        'LOCALAPPDATA': str(self.base / 'state'),
                        'ZJ_NO_UPDATE_CHECK': '', 'ZJ_AUTO_UPDATE_CHECK': '1', 'ZJ_OFFLINE': ''}
         with mock.patch.dict(os.environ, environment):
-            stamp, lock = launcher.scan_cache(config, [])
-            launcher.background_updates(config, [])
+            stamp, lock = updates.scan_cache(config, [])
+            updates.background_updates(config, [])
             deadline = time.monotonic() + 10
-            while 'notice' not in launcher.cache_data(stamp) and time.monotonic() < deadline:
+            while 'notice' not in updates.cache_data(stamp) and time.monotonic() < deadline:
                 time.sleep(0.01)
-            result = launcher.cache_data(stamp)
+            result = updates.cache_data(stamp)
             # The atomic result appears just before the worker closes its lock.
             # Wait for that close before Windows removes this temporary tree.
             released = False

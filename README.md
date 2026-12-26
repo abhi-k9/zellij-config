@@ -34,9 +34,22 @@ Already installed a copy by hand? [Migrate and remove old copies](docs/MIGRATE.m
 ## Look up a shortcut
 
 Run `zj keys close tab` in your shell. It prints **Ctrl+t then x**.
-Try `zj keys` for common actions or `zj --help` for launcher examples.
+Try `zj keys` for common actions, `zj keys tab 3` for a numbered tab or
+`zj keys Ctrl+q` to learn why that key stays free. Use `zj --help` for examples.
 Inside Zellij, press **Alt+/** or **Ctrl+o**, then **h** to
 [search the live bindings](docs/QUICK_START.md#find-a-shortcut).
+
+## Check your workspace
+
+| Command | What to expect |
+| --- | --- |
+| `zj layouts` | Local layout names and your selected default |
+| `zj config` | A summary of startup settings after applying local preferences |
+| `zj doctor -n dev` | Check the selected executable and validate the dev layout without starting it |
+| `zj sessions` | Zellij’s list of running and saved sessions. Look for `EXITED` before reconnecting. |
+
+See [diagnostic options](docs/CONFIGURATION.md#inspect-your-installation) for
+machine-readable results and troubleshooting.
 
 ## Your first session
 

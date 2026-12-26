@@ -52,151 +52,161 @@
 <div class="grid col-full results">
 <!-- shortcuts:start -->
 
-<section class="card" data-mode="normal">
+<section class="card" data-mode="normal" data-prefix="">
   <div class="card-header"><h2 id="normal">Normal mode</h2><span class="mode-badge">Start here</span></div>
   <table>
-    <tr data-terms=" LaunchOrFocusPlugin configuration help shortcuts"><td><kbd class="blue">Alt+/</kbd></td><td>Search key bindings <span class="badge active">Custom</span></td></tr>
-    <tr data-terms=" SwitchToMode Locked passthrough editor"><td><kbd class="blue">F12</kbd></td><td>Lock or unlock input <span class="badge active">Custom</span></td></tr>
-    <tr data-terms=" NewPane new split"><td><kbd class="blue">Alt+n</kbd></td><td>Create a pane in available space</td></tr>
-    <tr data-terms=" ToggleFloatingPanes "><td><kbd class="blue">Alt+f</kbd></td><td>Show or hide floating panes</td></tr>
-    <tr data-terms=" MoveTab Left "><td><kbd class="blue">Alt+i</kbd></td><td>Move tab left</td></tr>
-    <tr data-terms=" MoveTab Right "><td><kbd class="blue">Alt+o</kbd></td><td>Move tab right</td></tr>
-    <tr data-terms=" Resize Increase "><td><kbd class="blue">Alt+=</kbd></td><td>Grow focused pane</td></tr>
-    <tr data-terms=" Resize Decrease "><td><kbd class="blue">Alt+-</kbd></td><td>Shrink focused pane</td></tr>
-    <tr data-terms=" TogglePaneInGroup "><td><kbd class="blue">Alt+p</kbd></td><td>Mark pane for group actions</td></tr>
-    <tr data-terms=" ToggleGroupMarking "><td><kbd class="blue">Alt+Shift+p</kbd></td><td>Toggle group marking</td></tr>
-    <tr data-terms=" MoveFocusOrTab Left navigate"><td><kbd class="blue">Alt+h</kbd> or <kbd class="blue">Alt+Left</kbd></td><td>Focus left or previous tab at edge</td></tr>
-    <tr data-terms=" MoveFocusOrTab Right navigate"><td><kbd class="blue">Alt+l</kbd> or <kbd class="blue">Alt+Right</kbd></td><td>Focus right or next tab at edge</td></tr>
-    <tr data-terms=" MoveFocus Down navigate"><td><kbd class="blue">Alt+j</kbd> or <kbd class="blue">Alt+Down</kbd></td><td>Focus down</td></tr>
-    <tr data-terms=" MoveFocus Up navigate"><td><kbd class="blue">Alt+k</kbd> or <kbd class="blue">Alt+Up</kbd></td><td>Focus up</td></tr>
-    <tr data-terms=" PreviousSwapLayout layout"><td><kbd class="blue">Alt+[</kbd></td><td>Previous pane arrangement</td></tr>
-    <tr data-terms=" NextSwapLayout layout"><td><kbd class="blue">Alt+]</kbd></td><td>Next pane arrangement</td></tr>
+    <tr data-keys="alt+/" data-terms="normal launchorfocusplugin configuration search key bindings help shortcuts custom"><td><kbd class="blue">Alt+/</kbd></td><td>Search key bindings <span class="badge active">Custom</span></td></tr>
+    <tr data-keys="f12" data-terms="normal switchtomode locked lock or unlock input passthrough editor custom"><td><kbd class="blue">F12</kbd></td><td>Lock or unlock input <span class="badge active">Custom</span></td></tr>
+    <tr data-keys="ctrl+q" data-terms="normal unbound unbound to prevent accidental quits. use ctrl+o then q for the quit dialog or ctrl+o then d to detach.  custom"><td><kbd class="blue">Ctrl+q</kbd></td><td>Unbound to prevent accidental quits. Use Ctrl+o then q for the quit dialog or Ctrl+o then d to detach. <span class="badge active">Custom</span></td></tr>
+    <tr data-keys="ctrl+g" data-terms="normal unbound passed to the application. use f12 to lock or unlock.  custom"><td><kbd class="blue">Ctrl+g</kbd></td><td>Passed to the application. Use F12 to lock or unlock. <span class="badge active">Custom</span></td></tr>
+    <tr data-keys="alt+n" data-terms="normal newpane create a pane in available space new split native"><td><kbd class="blue">Alt+n</kbd></td><td>Create a pane in available space</td></tr>
+    <tr data-keys="alt+f" data-terms="normal togglefloatingpanes show or hide floating panes  native"><td><kbd class="blue">Alt+f</kbd></td><td>Show or hide floating panes</td></tr>
+    <tr data-keys="alt+i" data-terms="normal movetab left move tab left  native"><td><kbd class="blue">Alt+i</kbd></td><td>Move tab left</td></tr>
+    <tr data-keys="alt+o" data-terms="normal movetab right move tab right  native"><td><kbd class="blue">Alt+o</kbd></td><td>Move tab right</td></tr>
+    <tr data-keys="alt+=" data-terms="normal resize increase grow focused pane  native"><td><kbd class="blue">Alt+=</kbd></td><td>Grow focused pane</td></tr>
+    <tr data-keys="alt+-" data-terms="normal resize decrease shrink focused pane  native"><td><kbd class="blue">Alt+-</kbd></td><td>Shrink focused pane</td></tr>
+    <tr data-keys="alt+p" data-terms="normal togglepaneingroup mark pane for group actions  native"><td><kbd class="blue">Alt+p</kbd></td><td>Mark pane for group actions</td></tr>
+    <tr data-keys="alt+shift+p" data-terms="normal togglegroupmarking toggle group marking  native"><td><kbd class="blue">Alt+Shift+p</kbd></td><td>Toggle group marking</td></tr>
+    <tr data-keys="alt+h alt+left" data-terms="normal movefocusortab left focus left or previous tab at edge navigate native"><td><kbd class="blue">Alt+h</kbd> or <kbd class="blue">Alt+Left</kbd></td><td>Focus left or previous tab at edge</td></tr>
+    <tr data-keys="alt+l alt+right" data-terms="normal movefocusortab right focus right or next tab at edge navigate native"><td><kbd class="blue">Alt+l</kbd> or <kbd class="blue">Alt+Right</kbd></td><td>Focus right or next tab at edge</td></tr>
+    <tr data-keys="alt+j alt+down" data-terms="normal movefocus down focus down navigate native"><td><kbd class="blue">Alt+j</kbd> or <kbd class="blue">Alt+Down</kbd></td><td>Focus down</td></tr>
+    <tr data-keys="alt+k alt+up" data-terms="normal movefocus up focus up navigate native"><td><kbd class="blue">Alt+k</kbd> or <kbd class="blue">Alt+Up</kbd></td><td>Focus up</td></tr>
+    <tr data-keys="alt+[" data-terms="normal previousswaplayout previous pane arrangement layout native"><td><kbd class="blue">Alt+[</kbd></td><td>Previous pane arrangement</td></tr>
+    <tr data-keys="alt+]" data-terms="normal nextswaplayout next pane arrangement layout native"><td><kbd class="blue">Alt+]</kbd></td><td>Next pane arrangement</td></tr>
   </table>
 </section>
-<section class="card" data-mode="pane">
+<section class="card" data-mode="pane" data-prefix="ctrl+p">
   <div class="card-header"><h2 id="pane">Pane mode</h2><span class="mode-badge">Ctrl+p</span></div>
   <table>
-    <tr data-terms="Ctrl+p NewPane Right vertical new pane"><td><kbd class="green">r</kbd></td><td>Split right</td></tr>
-    <tr data-terms="Ctrl+p NewPane Down horizontal new pane"><td><kbd class="green">d</kbd></td><td>Split below</td></tr>
-    <tr data-terms="Ctrl+p NewPane "><td><kbd class="green">n</kbd></td><td>New pane in available space</td></tr>
-    <tr data-terms="Ctrl+p NewFloatingPane "><td><kbd class="green">a</kbd></td><td>New floating pane</td></tr>
-    <tr data-terms="Ctrl+p NewPane stacked "><td><kbd class="green">s</kbd></td><td>New stacked pane</td></tr>
-    <tr data-terms="Ctrl+p CloseFocus kill exit remove"><td><kbd class="green">x</kbd></td><td>Close focused pane</td></tr>
-    <tr data-terms="Ctrl+p ToggleFocusFullscreen zoom maximize restore"><td><kbd class="green">f</kbd></td><td>Toggle fullscreen</td></tr>
-    <tr data-terms="Ctrl+p ToggleFocusNoUiFullscreen zoom maximize"><td><kbd class="green">Shift+f</kbd></td><td>Fullscreen without bars</td></tr>
-    <tr data-terms="Ctrl+p TogglePaneFrames borders"><td><kbd class="green">z</kbd></td><td>Toggle pane frames</td></tr>
-    <tr data-terms="Ctrl+p ToggleBars status zjstatus"><td><kbd class="green">Shift+z</kbd></td><td>Show or hide bars across tabs</td></tr>
-    <tr data-terms="Ctrl+p ToggleFloatingPanes "><td><kbd class="green">w</kbd></td><td>Show or hide floating panes</td></tr>
-    <tr data-terms="Ctrl+p TogglePaneEmbedOrFloating "><td><kbd class="green">e</kbd></td><td>Embed or float pane</td></tr>
-    <tr data-terms="Ctrl+p TogglePanePinned "><td><kbd class="green">i</kbd></td><td>Pin floating pane on top</td></tr>
-    <tr data-terms="Ctrl+p SwitchToMode RenamePane "><td><kbd class="green">c</kbd></td><td>Rename pane</td></tr>
-    <tr data-terms="Ctrl+p SwitchFocus "><td><kbd class="green">p</kbd></td><td>Cycle focus</td></tr>
-    <tr data-terms="Ctrl+p FocusLastPane "><td><kbd class="green">;</kbd></td><td>Focus last pane</td></tr>
-    <tr data-terms="Ctrl+p MoveFocus Left "><td><kbd class="green">h</kbd> or <kbd class="green">Left</kbd></td><td>Focus left</td></tr>
-    <tr data-terms="Ctrl+p MoveFocus Down "><td><kbd class="green">j</kbd> or <kbd class="green">Down</kbd></td><td>Focus down</td></tr>
-    <tr data-terms="Ctrl+p MoveFocus Up "><td><kbd class="green">k</kbd> or <kbd class="green">Up</kbd></td><td>Focus up</td></tr>
-    <tr data-terms="Ctrl+p MoveFocus Right "><td><kbd class="green">l</kbd> or <kbd class="green">Right</kbd></td><td>Focus right</td></tr>
+    <tr data-keys="r" data-terms="pane newpane right split right vertical new pane native"><td><kbd class="green">r</kbd></td><td>Split right</td></tr>
+    <tr data-keys="d" data-terms="pane newpane down split below horizontal new pane native"><td><kbd class="green">d</kbd></td><td>Split below</td></tr>
+    <tr data-keys="n" data-terms="pane newpane new pane in available space  native"><td><kbd class="green">n</kbd></td><td>New pane in available space</td></tr>
+    <tr data-keys="a" data-terms="pane newfloatingpane new floating pane  native"><td><kbd class="green">a</kbd></td><td>New floating pane</td></tr>
+    <tr data-keys="s" data-terms="pane newpane stacked new stacked pane  native"><td><kbd class="green">s</kbd></td><td>New stacked pane</td></tr>
+    <tr data-keys="x" data-terms="pane closefocus close focused pane kill exit remove delete current native"><td><kbd class="green">x</kbd></td><td>Close focused pane</td></tr>
+    <tr data-keys="f" data-terms="pane togglefocusfullscreen toggle fullscreen zoom maximize restore native"><td><kbd class="green">f</kbd></td><td>Toggle fullscreen</td></tr>
+    <tr data-keys="shift+f" data-terms="pane togglefocusnouifullscreen fullscreen without bars zoom maximize native"><td><kbd class="green">Shift+f</kbd></td><td>Fullscreen without bars</td></tr>
+    <tr data-keys="z" data-terms="pane togglepaneframes toggle pane frames borders native"><td><kbd class="green">z</kbd></td><td>Toggle pane frames</td></tr>
+    <tr data-keys="shift+z" data-terms="pane togglebars show or hide bars across tabs status zjstatus native"><td><kbd class="green">Shift+z</kbd></td><td>Show or hide bars across tabs</td></tr>
+    <tr data-keys="w" data-terms="pane togglefloatingpanes show or hide floating panes  native"><td><kbd class="green">w</kbd></td><td>Show or hide floating panes</td></tr>
+    <tr data-keys="e" data-terms="pane togglepaneembedorfloating embed or float pane  native"><td><kbd class="green">e</kbd></td><td>Embed or float pane</td></tr>
+    <tr data-keys="i" data-terms="pane togglepanepinned pin floating pane on top  native"><td><kbd class="green">i</kbd></td><td>Pin floating pane on top</td></tr>
+    <tr data-keys="c" data-terms="pane switchtomode renamepane rename pane  native"><td><kbd class="green">c</kbd></td><td>Rename pane</td></tr>
+    <tr data-keys="p" data-terms="pane switchfocus cycle focus  native"><td><kbd class="green">p</kbd></td><td>Cycle focus</td></tr>
+    <tr data-keys=";" data-terms="pane focuslastpane focus last pane  native"><td><kbd class="green">;</kbd></td><td>Focus last pane</td></tr>
+    <tr data-keys="h left" data-terms="pane movefocus left focus left  native"><td><kbd class="green">h</kbd> or <kbd class="green">Left</kbd></td><td>Focus left</td></tr>
+    <tr data-keys="j down" data-terms="pane movefocus down focus down  native"><td><kbd class="green">j</kbd> or <kbd class="green">Down</kbd></td><td>Focus down</td></tr>
+    <tr data-keys="k up" data-terms="pane movefocus up focus up  native"><td><kbd class="green">k</kbd> or <kbd class="green">Up</kbd></td><td>Focus up</td></tr>
+    <tr data-keys="l right" data-terms="pane movefocus right focus right  native"><td><kbd class="green">l</kbd> or <kbd class="green">Right</kbd></td><td>Focus right</td></tr>
   </table>
 </section>
-<section class="card" data-mode="tab">
+<section class="card" data-mode="tab" data-prefix="ctrl+t">
   <div class="card-header"><h2 id="tab">Tab mode</h2><span class="mode-badge">Ctrl+t</span></div>
   <table>
-    <tr data-terms="Ctrl+t NewTab "><td><kbd class="mauve">n</kbd></td><td>Create a new tab</td></tr>
-    <tr data-terms="Ctrl+t CloseTab kill exit remove"><td><kbd class="mauve">x</kbd></td><td>Close tab and all its panes</td></tr>
-    <tr data-terms="Ctrl+t SwitchToMode RenameTab "><td><kbd class="mauve">r</kbd></td><td>Rename tab</td></tr>
-    <tr data-terms="Ctrl+t ToggleActiveSyncTab broadcast sync"><td><kbd class="mauve">s</kbd></td><td>Toggle synchronized input to all panes</td></tr>
-    <tr data-terms="Ctrl+t GoToTab 1 jump number"><td><kbd class="mauve">1</kbd></td><td>Select tab 1 (use 1 through 9)</td></tr>
-    <tr data-terms="Ctrl+t GoToPreviousTab "><td><kbd class="mauve">h</kbd> or <kbd class="mauve">Left</kbd></td><td>Previous tab</td></tr>
-    <tr data-terms="Ctrl+t GoToNextTab "><td><kbd class="mauve">l</kbd> or <kbd class="mauve">Right</kbd></td><td>Next tab</td></tr>
-    <tr data-terms="Ctrl+t ToggleTab "><td><kbd class="mauve">Tab</kbd></td><td>Return to last-used tab</td></tr>
-    <tr data-terms="Ctrl+t BreakPane "><td><kbd class="mauve">b</kbd></td><td>Move focused pane to a new tab</td></tr>
-    <tr data-terms="Ctrl+t BreakPaneRight "><td><kbd class="mauve">]</kbd></td><td>Move pane to next tab</td></tr>
-    <tr data-terms="Ctrl+t BreakPaneLeft "><td><kbd class="mauve">[</kbd></td><td>Move pane to previous tab</td></tr>
+    <tr data-keys="n" data-terms="tab newtab create a new tab open native"><td><kbd class="mauve">n</kbd></td><td>Create a new tab</td></tr>
+    <tr data-keys="x" data-terms="tab closetab close tab and all its panes kill exit remove delete current native"><td><kbd class="mauve">x</kbd></td><td>Close tab and all its panes</td></tr>
+    <tr data-keys="r" data-terms="tab switchtomode renametab rename tab  native"><td><kbd class="mauve">r</kbd></td><td>Rename tab</td></tr>
+    <tr data-keys="s" data-terms="tab toggleactivesynctab toggle synchronized input to all panes broadcast sync native"><td><kbd class="mauve">s</kbd></td><td>Toggle synchronized input to all panes</td></tr>
+    <tr data-keys="1" data-terms="tab gototab 1 select tab 1 go jump number switch native"><td><kbd class="mauve">1</kbd></td><td>Select tab 1</td></tr>
+    <tr data-keys="2" data-terms="tab gototab 2 select tab 2 go jump number switch native"><td><kbd class="mauve">2</kbd></td><td>Select tab 2</td></tr>
+    <tr data-keys="3" data-terms="tab gototab 3 select tab 3 go jump number switch native"><td><kbd class="mauve">3</kbd></td><td>Select tab 3</td></tr>
+    <tr data-keys="4" data-terms="tab gototab 4 select tab 4 go jump number switch native"><td><kbd class="mauve">4</kbd></td><td>Select tab 4</td></tr>
+    <tr data-keys="5" data-terms="tab gototab 5 select tab 5 go jump number switch native"><td><kbd class="mauve">5</kbd></td><td>Select tab 5</td></tr>
+    <tr data-keys="6" data-terms="tab gototab 6 select tab 6 go jump number switch native"><td><kbd class="mauve">6</kbd></td><td>Select tab 6</td></tr>
+    <tr data-keys="7" data-terms="tab gototab 7 select tab 7 go jump number switch native"><td><kbd class="mauve">7</kbd></td><td>Select tab 7</td></tr>
+    <tr data-keys="8" data-terms="tab gototab 8 select tab 8 go jump number switch native"><td><kbd class="mauve">8</kbd></td><td>Select tab 8</td></tr>
+    <tr data-keys="9" data-terms="tab gototab 9 select tab 9 go jump number switch native"><td><kbd class="mauve">9</kbd></td><td>Select tab 9</td></tr>
+    <tr data-keys="h left" data-terms="tab gotoprevioustab previous tab  native"><td><kbd class="mauve">h</kbd> or <kbd class="mauve">Left</kbd></td><td>Previous tab</td></tr>
+    <tr data-keys="l right" data-terms="tab gotonexttab next tab  native"><td><kbd class="mauve">l</kbd> or <kbd class="mauve">Right</kbd></td><td>Next tab</td></tr>
+    <tr data-keys="tab" data-terms="tab toggletab return to last-used tab  native"><td><kbd class="mauve">Tab</kbd></td><td>Return to last-used tab</td></tr>
+    <tr data-keys="b" data-terms="tab breakpane move focused pane to a new tab  native"><td><kbd class="mauve">b</kbd></td><td>Move focused pane to a new tab</td></tr>
+    <tr data-keys="]" data-terms="tab breakpaneright move pane to next tab  native"><td><kbd class="mauve">]</kbd></td><td>Move pane to next tab</td></tr>
+    <tr data-keys="[" data-terms="tab breakpaneleft move pane to previous tab  native"><td><kbd class="mauve">[</kbd></td><td>Move pane to previous tab</td></tr>
   </table>
 </section>
-<section class="card" data-mode="session">
+<section class="card" data-mode="session" data-prefix="ctrl+o">
   <div class="card-header"><h2 id="session">Session mode</h2><span class="mode-badge">Ctrl+o</span></div>
   <table>
-    <tr data-terms="Ctrl+o LaunchOrFocusPlugin configuration keys help shortcuts"><td><kbd class="flamingo">h</kbd></td><td>Open Key bindings <span class="badge active">Custom</span></td></tr>
-    <tr data-terms="Ctrl+o Detach exit disconnect"><td><kbd class="flamingo">d</kbd></td><td>Detach and leave programs running</td></tr>
-    <tr data-terms="Ctrl+o LaunchOrFocusPlugin session-manager list manager attach"><td><kbd class="flamingo">w</kbd></td><td>Switch or resurrect a session</td></tr>
-    <tr data-terms="Ctrl+o SwitchToMode RenameSession "><td><kbd class="flamingo">r</kbd></td><td>Rename session</td></tr>
-    <tr data-terms="Ctrl+o Quit close exit kill"><td><kbd class="flamingo">q</kbd></td><td>Open quit dialog for everyone (Esc cancels) <span class="badge active">Custom</span></td></tr>
-    <tr data-terms="Ctrl+o LaunchOrFocusPlugin configuration configure"><td><kbd class="flamingo">c</kbd></td><td>Open Settings</td></tr>
-    <tr data-terms="Ctrl+o LaunchOrFocusPlugin zellij:layout-manager "><td><kbd class="flamingo">l</kbd></td><td>Open layout manager</td></tr>
-    <tr data-terms="Ctrl+o LaunchOrFocusPlugin plugin-manager "><td><kbd class="flamingo">p</kbd></td><td>Open plugin manager</td></tr>
-    <tr data-terms="Ctrl+o LaunchOrFocusPlugin zellij:about "><td><kbd class="flamingo">a</kbd></td><td>About Zellij</td></tr>
-    <tr data-terms="Ctrl+o LaunchOrFocusPlugin zellij:share "><td><kbd class="flamingo">s</kbd></td><td>Web sharing</td></tr>
-    <tr data-terms="Ctrl+o ToggleSessionCard "><td><kbd class="flamingo">i</kbd></td><td>Toggle session card</td></tr>
-    <tr data-terms="Ctrl+o ToggleSession "><td><kbd class="flamingo">Tab</kbd></td><td>Toggle session</td></tr>
-    <tr data-terms="Ctrl+o GoToPreviousSession "><td><kbd class="flamingo">Left</kbd></td><td>Previous session</td></tr>
-    <tr data-terms="Ctrl+o GoToNextSession "><td><kbd class="flamingo">Right</kbd></td><td>Next session</td></tr>
-    <tr data-terms="Ctrl+o ToggleHostFullscreen "><td><kbd class="flamingo">f</kbd></td><td>Toggle host fullscreen</td></tr>
-    <tr data-terms="Ctrl+o FocusHostSession "><td><kbd class="flamingo">]</kbd></td><td>Focus host session</td></tr>
-    <tr data-terms="Ctrl+o FocusGuestSession "><td><kbd class="flamingo">[</kbd></td><td>Focus guest session</td></tr>
+    <tr data-keys="h" data-terms="session launchorfocusplugin configuration open key bindings keys help shortcuts custom"><td><kbd class="flamingo">h</kbd></td><td>Open Key bindings <span class="badge active">Custom</span></td></tr>
+    <tr data-keys="d" data-terms="session detach detach and leave programs running exit disconnect native"><td><kbd class="flamingo">d</kbd></td><td>Detach and leave programs running</td></tr>
+    <tr data-keys="w" data-terms="session launchorfocusplugin session-manager switch or resurrect a session list manager attach native"><td><kbd class="flamingo">w</kbd></td><td>Switch or resurrect a session</td></tr>
+    <tr data-keys="r" data-terms="session switchtomode renamesession rename session  native"><td><kbd class="flamingo">r</kbd></td><td>Rename session</td></tr>
+    <tr data-keys="q" data-terms="session quit open quit dialog for everyone (esc cancels) close exit kill custom"><td><kbd class="flamingo">q</kbd></td><td>Open quit dialog for everyone (Esc cancels) <span class="badge active">Custom</span></td></tr>
+    <tr data-keys="c" data-terms="session launchorfocusplugin configuration open settings configure native"><td><kbd class="flamingo">c</kbd></td><td>Open Settings</td></tr>
+    <tr data-keys="l" data-terms="session launchorfocusplugin zellij:layout-manager open layout manager  native"><td><kbd class="flamingo">l</kbd></td><td>Open layout manager</td></tr>
+    <tr data-keys="p" data-terms="session launchorfocusplugin plugin-manager open plugin manager  native"><td><kbd class="flamingo">p</kbd></td><td>Open plugin manager</td></tr>
+    <tr data-keys="a" data-terms="session launchorfocusplugin zellij:about about zellij  native"><td><kbd class="flamingo">a</kbd></td><td>About Zellij</td></tr>
+    <tr data-keys="s" data-terms="session launchorfocusplugin zellij:share web sharing  native"><td><kbd class="flamingo">s</kbd></td><td>Web sharing</td></tr>
+    <tr data-keys="i" data-terms="session togglesessioncard toggle session card  native"><td><kbd class="flamingo">i</kbd></td><td>Toggle session card</td></tr>
+    <tr data-keys="tab" data-terms="session togglesession toggle session  native"><td><kbd class="flamingo">Tab</kbd></td><td>Toggle session</td></tr>
+    <tr data-keys="left" data-terms="session gotoprevioussession previous session  native"><td><kbd class="flamingo">Left</kbd></td><td>Previous session</td></tr>
+    <tr data-keys="right" data-terms="session gotonextsession next session  native"><td><kbd class="flamingo">Right</kbd></td><td>Next session</td></tr>
+    <tr data-keys="f" data-terms="session togglehostfullscreen toggle host fullscreen  native"><td><kbd class="flamingo">f</kbd></td><td>Toggle host fullscreen</td></tr>
+    <tr data-keys="]" data-terms="session focushostsession focus host session  native"><td><kbd class="flamingo">]</kbd></td><td>Focus host session</td></tr>
+    <tr data-keys="[" data-terms="session focusguestsession focus guest session  native"><td><kbd class="flamingo">[</kbd></td><td>Focus guest session</td></tr>
   </table>
 </section>
-<section class="card" data-mode="resize">
+<section class="card" data-mode="resize" data-prefix="ctrl+n">
   <div class="card-header"><h2 id="resize">Resize mode</h2><span class="mode-badge">Ctrl+n</span></div>
   <table>
-    <tr data-terms="Ctrl+n Resize Increase Left "><td><kbd class="peach">h</kbd> or <kbd class="peach">Left</kbd></td><td>Expand left</td></tr>
-    <tr data-terms="Ctrl+n Resize Increase Down "><td><kbd class="peach">j</kbd> or <kbd class="peach">Down</kbd></td><td>Expand down</td></tr>
-    <tr data-terms="Ctrl+n Resize Increase Up "><td><kbd class="peach">k</kbd> or <kbd class="peach">Up</kbd></td><td>Expand up</td></tr>
-    <tr data-terms="Ctrl+n Resize Increase Right "><td><kbd class="peach">l</kbd> or <kbd class="peach">Right</kbd></td><td>Expand right</td></tr>
-    <tr data-terms="Ctrl+n Resize "><td><kbd class="peach">H</kbd> or <kbd class="peach">J</kbd> or <kbd class="peach">K</kbd> or <kbd class="peach">L</kbd></td><td>Shrink left, down, up or right (uppercase)</td></tr>
-    <tr data-terms="Ctrl+n Resize Increase "><td><kbd class="peach">=</kbd></td><td>Grow pane</td></tr>
-    <tr data-terms="Ctrl+n Resize Decrease "><td><kbd class="peach">-</kbd></td><td>Shrink pane</td></tr>
+    <tr data-keys="h left" data-terms="resize resize increase left expand left  native"><td><kbd class="peach">h</kbd> or <kbd class="peach">Left</kbd></td><td>Expand left</td></tr>
+    <tr data-keys="j down" data-terms="resize resize increase down expand down  native"><td><kbd class="peach">j</kbd> or <kbd class="peach">Down</kbd></td><td>Expand down</td></tr>
+    <tr data-keys="k up" data-terms="resize resize increase up expand up  native"><td><kbd class="peach">k</kbd> or <kbd class="peach">Up</kbd></td><td>Expand up</td></tr>
+    <tr data-keys="l right" data-terms="resize resize increase right expand right  native"><td><kbd class="peach">l</kbd> or <kbd class="peach">Right</kbd></td><td>Expand right</td></tr>
+    <tr data-keys="shift+h shift+j shift+k shift+l" data-terms="resize resize shrink left, down, up or right (uppercase)  native"><td><kbd class="peach">H</kbd> or <kbd class="peach">J</kbd> or <kbd class="peach">K</kbd> or <kbd class="peach">L</kbd></td><td>Shrink left, down, up or right (uppercase)</td></tr>
+    <tr data-keys="=" data-terms="resize resize increase grow pane  native"><td><kbd class="peach">=</kbd></td><td>Grow pane</td></tr>
+    <tr data-keys="-" data-terms="resize resize decrease shrink pane  native"><td><kbd class="peach">-</kbd></td><td>Shrink pane</td></tr>
   </table>
 </section>
-<section class="card" data-mode="move">
+<section class="card" data-mode="move" data-prefix="ctrl+h">
   <div class="card-header"><h2 id="move">Move mode</h2><span class="mode-badge">Ctrl+h</span></div>
   <table>
-    <tr data-terms="Ctrl+h MovePane Left "><td><kbd class="teal">h</kbd> or <kbd class="teal">Left</kbd></td><td>Move pane left</td></tr>
-    <tr data-terms="Ctrl+h MovePane Down "><td><kbd class="teal">j</kbd> or <kbd class="teal">Down</kbd></td><td>Move pane down</td></tr>
-    <tr data-terms="Ctrl+h MovePane Up "><td><kbd class="teal">k</kbd> or <kbd class="teal">Up</kbd></td><td>Move pane up</td></tr>
-    <tr data-terms="Ctrl+h MovePane Right "><td><kbd class="teal">l</kbd> or <kbd class="teal">Right</kbd></td><td>Move pane right</td></tr>
-    <tr data-terms="Ctrl+h MovePane "><td><kbd class="teal">n</kbd> or <kbd class="teal">Tab</kbd></td><td>Cycle to next position</td></tr>
+    <tr data-keys="h left" data-terms="move movepane left move pane left  native"><td><kbd class="teal">h</kbd> or <kbd class="teal">Left</kbd></td><td>Move pane left</td></tr>
+    <tr data-keys="j down" data-terms="move movepane down move pane down  native"><td><kbd class="teal">j</kbd> or <kbd class="teal">Down</kbd></td><td>Move pane down</td></tr>
+    <tr data-keys="k up" data-terms="move movepane up move pane up  native"><td><kbd class="teal">k</kbd> or <kbd class="teal">Up</kbd></td><td>Move pane up</td></tr>
+    <tr data-keys="l right" data-terms="move movepane right move pane right  native"><td><kbd class="teal">l</kbd> or <kbd class="teal">Right</kbd></td><td>Move pane right</td></tr>
+    <tr data-keys="n tab" data-terms="move movepane cycle to next position  native"><td><kbd class="teal">n</kbd> or <kbd class="teal">Tab</kbd></td><td>Cycle to next position</td></tr>
   </table>
 </section>
-<section class="card" data-mode="scroll">
+<section class="card" data-mode="scroll" data-prefix="ctrl+s">
   <div class="card-header"><h2 id="scroll">Scroll mode</h2><span class="mode-badge">Ctrl+s</span></div>
   <table>
-    <tr data-terms="Ctrl+s SwitchToMode EnterSearch find"><td><kbd class="lavender">s</kbd></td><td>Search scrollback (type query, press Enter)</td></tr>
-    <tr data-terms="Ctrl+s ScrollDown "><td><kbd class="lavender">j</kbd> or <kbd class="lavender">Down</kbd></td><td>Scroll down a line</td></tr>
-    <tr data-terms="Ctrl+s ScrollUp "><td><kbd class="lavender">k</kbd> or <kbd class="lavender">Up</kbd></td><td>Scroll up a line</td></tr>
-    <tr data-terms="Ctrl+s HalfPageScrollDown "><td><kbd class="lavender">d</kbd></td><td>Half page down</td></tr>
-    <tr data-terms="Ctrl+s HalfPageScrollUp "><td><kbd class="lavender">u</kbd></td><td>Half page up</td></tr>
-    <tr data-terms="Ctrl+s PageScrollDown "><td><kbd class="lavender">PageDown</kbd></td><td>Full page down</td></tr>
-    <tr data-terms="Ctrl+s PageScrollUp "><td><kbd class="lavender">PageUp</kbd></td><td>Full page up</td></tr>
-    <tr data-terms="Ctrl+s ScrollToBottom "><td><kbd class="lavender">Ctrl+c</kbd></td><td>Return to live output</td></tr>
-    <tr data-terms="Ctrl+s EditScrollback "><td><kbd class="lavender">e</kbd></td><td>Open scrollback in your editor</td></tr>
-    <tr data-terms="Ctrl+s CopyLastCommandOutput "><td><kbd class="lavender">c</kbd></td><td>Copy last command output</td></tr>
+    <tr data-keys="s" data-terms="scroll switchtomode entersearch search scrollback (type query, press enter) find native"><td><kbd class="lavender">s</kbd></td><td>Search scrollback (type query, press Enter)</td></tr>
+    <tr data-keys="j down" data-terms="scroll scrolldown scroll down a line  native"><td><kbd class="lavender">j</kbd> or <kbd class="lavender">Down</kbd></td><td>Scroll down a line</td></tr>
+    <tr data-keys="k up" data-terms="scroll scrollup scroll up a line  native"><td><kbd class="lavender">k</kbd> or <kbd class="lavender">Up</kbd></td><td>Scroll up a line</td></tr>
+    <tr data-keys="d" data-terms="scroll halfpagescrolldown half page down  native"><td><kbd class="lavender">d</kbd></td><td>Half page down</td></tr>
+    <tr data-keys="u" data-terms="scroll halfpagescrollup half page up  native"><td><kbd class="lavender">u</kbd></td><td>Half page up</td></tr>
+    <tr data-keys="pagedown" data-terms="scroll pagescrolldown full page down  native"><td><kbd class="lavender">PageDown</kbd></td><td>Full page down</td></tr>
+    <tr data-keys="pageup" data-terms="scroll pagescrollup full page up  native"><td><kbd class="lavender">PageUp</kbd></td><td>Full page up</td></tr>
+    <tr data-keys="ctrl+c" data-terms="scroll scrolltobottom return to live output  native"><td><kbd class="lavender">Ctrl+c</kbd></td><td>Return to live output</td></tr>
+    <tr data-keys="e" data-terms="scroll editscrollback open scrollback in your editor  native"><td><kbd class="lavender">e</kbd></td><td>Open scrollback in your editor</td></tr>
+    <tr data-keys="c" data-terms="scroll copylastcommandoutput copy last command output  native"><td><kbd class="lavender">c</kbd></td><td>Copy last command output</td></tr>
   </table>
 </section>
-<section class="card" data-mode="search">
+<section class="card" data-mode="search" data-prefix="ctrl+s s query enter">
   <div class="card-header"><h2 id="search">Search results</h2><span class="mode-badge">Ctrl+s then s then query then Enter</span></div>
   <table>
-    <tr data-terms="Ctrl+s then s then query then Enter Search down "><td><kbd class="yellow">n</kbd></td><td>Next match</td></tr>
-    <tr data-terms="Ctrl+s then s then query then Enter Search up "><td><kbd class="yellow">p</kbd></td><td>Previous match</td></tr>
-    <tr data-terms="Ctrl+s then s then query then Enter SearchToggleOption CaseSensitivity "><td><kbd class="yellow">c</kbd></td><td>Toggle case sensitivity</td></tr>
-    <tr data-terms="Ctrl+s then s then query then Enter SearchToggleOption Wrap "><td><kbd class="yellow">w</kbd></td><td>Toggle wrap-around</td></tr>
-    <tr data-terms="Ctrl+s then s then query then Enter SearchToggleOption WholeWord "><td><kbd class="yellow">o</kbd></td><td>Toggle whole-word matching</td></tr>
+    <tr data-keys="n" data-terms="search search down next match  native"><td><kbd class="yellow">n</kbd></td><td>Next match</td></tr>
+    <tr data-keys="p" data-terms="search search up previous match  native"><td><kbd class="yellow">p</kbd></td><td>Previous match</td></tr>
+    <tr data-keys="c" data-terms="search searchtoggleoption casesensitivity toggle case sensitivity  native"><td><kbd class="yellow">c</kbd></td><td>Toggle case sensitivity</td></tr>
+    <tr data-keys="w" data-terms="search searchtoggleoption wrap toggle wrap-around  native"><td><kbd class="yellow">w</kbd></td><td>Toggle wrap-around</td></tr>
+    <tr data-keys="o" data-terms="search searchtoggleoption wholeword toggle whole-word matching  native"><td><kbd class="yellow">o</kbd></td><td>Toggle whole-word matching</td></tr>
   </table>
 </section>
-<section class="card" data-mode="tmux">
+<section class="card" data-mode="tmux" data-prefix="ctrl+b">
   <div class="card-header"><h2 id="tmux">Tmux mode</h2><span class="mode-badge">Ctrl+b</span></div>
   <table>
-    <tr data-terms="Ctrl+b NewPane Right "><td><kbd class="sky">%</kbd></td><td>Split right</td></tr>
-    <tr data-terms="Ctrl+b NewPane Down "><td><kbd class="sky">&quot;</kbd></td><td>Split below</td></tr>
-    <tr data-terms="Ctrl+b MoveFocus "><td><kbd class="sky">h</kbd> or <kbd class="sky">j</kbd> or <kbd class="sky">k</kbd> or <kbd class="sky">l</kbd></td><td>Focus left, down, up or right</td></tr>
-    <tr data-terms="Ctrl+b GoToNextTab "><td><kbd class="sky">n</kbd></td><td>Next tab</td></tr>
-    <tr data-terms="Ctrl+b GoToPreviousTab "><td><kbd class="sky">p</kbd></td><td>Previous tab</td></tr>
-    <tr data-terms="Ctrl+b NewTab "><td><kbd class="sky">c</kbd></td><td>New tab</td></tr>
-    <tr data-terms="Ctrl+b CloseFocus "><td><kbd class="sky">x</kbd></td><td>Close focused pane</td></tr>
-    <tr data-terms="Ctrl+b ToggleFocusFullscreen zoom maximize"><td><kbd class="sky">z</kbd></td><td>Toggle fullscreen</td></tr>
-    <tr data-terms="Ctrl+b Detach "><td><kbd class="sky">d</kbd></td><td>Detach session</td></tr>
-    <tr data-terms="Ctrl+b NextSwapLayout "><td><kbd class="sky">Space</kbd></td><td>Next swap layout</td></tr>
-    <tr data-terms="Ctrl+b SwitchToMode Scroll "><td><kbd class="sky">[</kbd></td><td>Enter Scroll mode</td></tr>
+    <tr data-keys="%" data-terms="tmux newpane right split right  native"><td><kbd class="sky">%</kbd></td><td>Split right</td></tr>
+    <tr data-keys="&quot;" data-terms="tmux newpane down split below  native"><td><kbd class="sky">&quot;</kbd></td><td>Split below</td></tr>
+    <tr data-keys="h j k l" data-terms="tmux movefocus focus left, down, up or right  native"><td><kbd class="sky">h</kbd> or <kbd class="sky">j</kbd> or <kbd class="sky">k</kbd> or <kbd class="sky">l</kbd></td><td>Focus left, down, up or right</td></tr>
+    <tr data-keys="n" data-terms="tmux gotonexttab next tab  native"><td><kbd class="sky">n</kbd></td><td>Next tab</td></tr>
+    <tr data-keys="p" data-terms="tmux gotoprevioustab previous tab  native"><td><kbd class="sky">p</kbd></td><td>Previous tab</td></tr>
+    <tr data-keys="c" data-terms="tmux newtab new tab  native"><td><kbd class="sky">c</kbd></td><td>New tab</td></tr>
+    <tr data-keys="x" data-terms="tmux closefocus close focused pane  native"><td><kbd class="sky">x</kbd></td><td>Close focused pane</td></tr>
+    <tr data-keys="z" data-terms="tmux togglefocusfullscreen toggle fullscreen zoom maximize native"><td><kbd class="sky">z</kbd></td><td>Toggle fullscreen</td></tr>
+    <tr data-keys="d" data-terms="tmux detach detach session  native"><td><kbd class="sky">d</kbd></td><td>Detach session</td></tr>
+    <tr data-keys="space" data-terms="tmux nextswaplayout next swap layout  native"><td><kbd class="sky">Space</kbd></td><td>Next swap layout</td></tr>
+    <tr data-keys="[" data-terms="tmux switchtomode scroll enter scroll mode  native"><td><kbd class="sky">[</kbd></td><td>Enter Scroll mode</td></tr>
   </table>
 </section>
 
@@ -222,7 +232,7 @@
   <table>
     <tr class="divider"><td colspan="2">Sessions · zj runs zj.cmd on Windows</td></tr>
     <tr><td><code>zj -s NAME -n LAYOUT</code></td><td>Create a named workspace. Use an unused name.</td></tr>
-    <tr><td><code>zj list-sessions</code></td><td>List session names and status</td></tr>
+    <tr><td><code>zj sessions</code></td><td>List session names and status (same as <code>zj list-sessions</code>)</td></tr>
     <tr><td><code>zj attach NAME</code></td><td>Return to a session</td></tr>
     <tr><td><code>zj attach --create NAME</code></td><td>Attach, recover or create if missing</td></tr>
     <tr><td><code>zj kill-session NAME</code></td><td>Stop the session for everyone. Save work first.</td></tr>
@@ -237,17 +247,21 @@
     <tr><td><code>zellij setup --check</code></td><td>Validate <code>config.kdl</code> (add <code>--layout &lt;name&gt;</code> before <code>setup</code> to parse a layout too)</td></tr>
     <tr><td><code>zellij setup --dump-config</code></td><td>Print the default config. On 0.46+, use <code>zellij setup --dump-keybinds default</code> for the default keybindings.</td></tr>
     <tr><td><code>zellij setup --dump-layout default</code></td><td>Print a built-in layout</td></tr>
+    <tr class="divider"><td colspan="2">Launcher checks · add <code>--json</code> to doctor, config or layouts for scripts</td></tr>
+    <tr><td><code>zj doctor</code></td><td>Verify Zellij, the config, the selected layout and required plugins. <a href="verification-checklist.html#first-session">Check your first session</a>.</td></tr>
+    <tr><td><code>zj doctor -n zjstatus</code></td><td>Check the optional layout before starting it. Add <code>--verbose</code> for helper paths and cache counts.</td></tr>
+    <tr><td><code>zj config</code></td><td>Show the source file, selected layout, unlock key and startup settings.</td></tr>
+    <tr><td><code>zj layouts</code></td><td>List local layout names for <code>zj -n NAME</code>.</td></tr>
+    <tr><td><code>zj keys close tab</code></td><td>Search offline. Try <code>zj keys Ctrl+t x</code> to look up a shortcut or <code>zj keys tab 9</code> for a numbered tab.</td></tr>
     <tr class="divider"><td colspan="2">Environment</td></tr>
     <tr><td><code>$ZELLIJ</code></td><td>Set inside any zellij pane — detect "am I in zellij?"</td></tr>
     <tr><td><code>$ZELLIJ_SESSION_NAME</code></td><td>Current session name</td></tr>
     <tr><td><code>$ZELLIJ_CONFIG_DIR</code></td><td>Override config dir</td></tr>
     <tr><td><code>$ZELLIJ_CONFIG_FILE</code></td><td>Choose the file ahead of directory selectors. <a href="../docs/CONFIGURATION.md#config-directory-selection">Check precedence</a>.</td></tr>
     <tr><td><code>$ZJ_PYTHON</code> / <code>$ZJ_ZELLIJ_BIN</code></td><td>Literal interpreter / Zellij executable path for helpers</td></tr>
-    <tr><td><code>zj doctor</code></td><td>Check executable, config, layout and cache paths. <a href="verification-checklist.html#first-session">Verify your first session</a>.</td></tr>
     <tr><td><code>ZJ_OFFLINE=1</code></td><td>Verify local copies and skip updates. Unset to reconnect.</td></tr>
     <tr><td><code>ZJ_AUTO_UPDATE_CHECK=1</code></td><td>Opt into background plugin notices. ZJ_NO_UPDATE_CHECK or offline mode takes precedence.</td></tr>
     <tr><td><code>zj --check-updates</code></td><td>Compare pins online without changing them</td></tr>
-    <tr><td><code>zj keys close tab</code></td><td>Search offline from any shell. Run <code>zj --help</code> for examples.</td></tr>
     <tr><td><code>$ZJ_STATE_DIR</code></td><td>Override the private helper state directory</td></tr>
 
   </table>

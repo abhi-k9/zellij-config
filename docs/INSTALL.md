@@ -130,7 +130,11 @@ In the same terminal, run `zj doctor`. This reports paths without starting a
 session or downloading plugins. For a direct clone, check these lines.
 
 - [ ] **Zellij executable** points to the package you installed in step 1.
-  Run `zj --version`. It should match `zellij --version`.
+  Run `zj --version`. It should match `zellij --version`. If another binary
+  appears on PATH, [compare paths](MIGRATE.md#1-find-the-active-commands)
+  before removing anything.
+- [ ] **Native parser** says the source and layout were accepted.
+  Run `zj layouts` to check the available local names if you see an error.
 - [ ] **Source config** is the clone’s `config.kdl`. **Layout source directory**
   is its `layouts` folder. A different **Effective layout directory** is
   expected with [local preferences](GENERALIZATION.md).

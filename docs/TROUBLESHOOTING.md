@@ -20,6 +20,7 @@ or running session in use.
 | Command missing, wrong executable or old launcher | [Compare command paths](MIGRATE.md#1-find-the-active-commands) |
 | PowerShell blocks `zj.ps1` | [Update the launcher](INSTALL.md#windows-powershell-says-scripts-are-disabled) |
 | Zellij rejects `doctor` | [Check the launcher](#zellij-reports-an-unrecognized-doctor-subcommand) |
+| Doctor reports a version or layout failure | [Read the diagnostics](#reading-doctor-failures) |
 | Help opens the wrong screen or a key looks like a box | [Shortcut lookup](#shortcut-lookup) |
 | Edits have no effect | [Check the selected files and session](#settings-have-no-effect) |
 | Ctrl keys print numbers | [Windows terminal input](#ctrl-keys-print-keyboard-reports-in-a-windows-console) |
@@ -34,6 +35,20 @@ The launcher handles `doctor` before starting Zellij. An old launcher can
 forward it to Zellij instead. [Run the Git copy directly](MIGRATE.md#1-find-the-active-commands).
 If that works, [put it first on PATH](MIGRATE.md#4-make-the-checkout-launcher-the-default).
 Verify the result in a new terminal before [removing old copies](MIGRATE.md#6-uninstall-old-manual-copies).
+
+## Reading doctor failures
+
+- [ ] **Wrong executable.** If the selected program cannot report a Zellij
+  version, check `ZJ_ZELLIJ_BIN` and [compare executable paths](MIGRATE.md#1-find-the-active-commands).
+  Run `zj doctor` again and look for the expected package path and version.
+- [ ] **Unknown layout.** Compare the spelling in `zj layouts` and retry
+  with `zj doctor -n NAME`. If the name is correct, check the source file
+  and any companion swap file. In the checkout run
+  `zellij --config ./config.kdl --config-dir . -n NAME setup --check`
+  for native diagnostics.
+- [ ] **Unclear helper or cache location.** Run `zj doctor --verbose`.
+  Check the launcher helper path before updating a copy. Keep runtime
+  generations that may be needed for [recovery](CONFIGURATION.md#inspect-your-installation).
 
 ## Shortcut lookup
 

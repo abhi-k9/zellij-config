@@ -89,6 +89,22 @@ Use `quick=True` for the short list and `custom=True` for a repository binding.
 - [ ] Try `zj keys close tab`, the [browser checklist](../cheatsheets/verification-checklist.html#item-16)
   and the live search in a new session. Verify each gives the intended sequence.
 
+## Test the offline shortcut sheet
+
+Run `python3 tools/smoke_browser.py` on Linux with Chrome or Chromium
+installed. CI uses the runner’s existing Chrome. The test makes a disposable
+copy of the local files and loads [browser assertions](../tests/browser.js)
+after the page scripts. It needs no Node installation or web server.
+
+- [ ] Expect three passes covering narrow and wide windows, dark mode,
+  exact keys, numbered tabs, aliases, filtering and keyboard controls.
+  The third pass checks the fallback table with the search script omitted.
+- [ ] Keep query normalization in [keys.js](../cheatsheets/keys.js) and
+  [shortcuts.py](../tools/zjconfig/shortcuts.py) aligned. Add matching
+  examples to the browser and [CLI tests](../tests/test_shortcuts.py).
+- [ ] Check print preview and scripting-disabled behavior using the
+  [display checklist](../cheatsheets/verification-checklist.html#item-16).
+
 ## Try a layout change
 
 Open [layouts/default.kdl](../layouts/default.kdl) and change the second tab's
@@ -116,7 +132,9 @@ if your terminal already selects another config.
 1. The platform wrapper in `launcher/` locates the Python helper and forwards
    the argument list. Both the checkout and installed launchers reach
    `zjconfig.cli.main` through `manage.py`. [Unix wrapper](../launcher/zj) · [CLI dispatch](../tools/zjconfig/cli.py)
-2. `launcher.launch` handles launcher help, `keys`, `doctor` and update checks itself. For native
+2. `launcher.launch` routes local commands to [diagnostics](../tools/zjconfig/diagnostics.py),
+   [shortcuts](../tools/zjconfig/shortcuts.py) and [release notices](../tools/zjconfig/updates.py).
+   The session list is a direct alias for Zellij’s `list-sessions`. For native
    commands it asks `runtime.starts_session` whether the invocation might start a
    session. The root option reader stops at a subcommand so, for example,
    `attach -c` retains its native meaning. [Launcher](../tools/zjconfig/launcher.py) · [Argument reader](../tools/zjconfig/arguments.py)
@@ -146,7 +164,7 @@ example `python3 -m unittest discover -s tests -p "test_preferences.py" -v`.
 ## Which checks run on GitHub
 
 Every run checks the repository inventory, hashes, generated references,
-links and syntax with `check --static`, alongside the lint job.
+links and syntax with `check --static`, alongside the lint job and [browser checks](#test-the-offline-shortcut-sheet).
 
 | Changes | Additional checks |
 | --- | --- |

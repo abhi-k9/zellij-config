@@ -126,6 +126,8 @@ jobs:
           rumdl check README.md VERSIONS.md THIRD_PARTY_NOTICES.md docs/*.md
           python -m ruff check tools tests
           python tools/lint_workflow.py
+      - name: Test offline shortcut search in the runner browser
+        run: python tools/smoke_browser.py
       - name: HTML validation
         run: |
           sudo apt-get update -q >/dev/null

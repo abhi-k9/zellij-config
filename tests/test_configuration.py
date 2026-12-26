@@ -16,7 +16,7 @@ import sys
 from unittest import mock
 
 from test_regressions import ROOT, Workspace
-from zjconfig import cli, common, install, kdl, launcher, plugin_files, preferences, runtime
+from zjconfig import cli, common, install, kdl, launcher, plugin_files, preferences, runtime, updates
 
 
 class ConfigurationTests(Workspace):
@@ -38,7 +38,9 @@ class ConfigurationTests(Workspace):
         state = self.base / 'state'
         output = io.StringIO()
         with mock.patch.dict(os.environ, {'ZJ_STATE_DIR': str(state), 'ZJ_ZELLIJ_BIN': sys.executable,
-                                          'ZELLIJ_CONFIG_FILE': str(source / 'config.kdl')}), redirect_stdout(output):
+                                          'ZELLIJ_CONFIG_FILE': str(source / 'config.kdl')}), \
+                mock.patch('subprocess.run', return_value=mock.Mock(stdout='zellij 0.46.2', returncode=0)), \
+                redirect_stdout(output):
             self.assertEqual(cli.main(['launch', '--', 'doctor', '--config-dir', str(source)]), 0)
         self.assertFalse(state.exists())
         # Compare doctor's read-only prediction with the files a real preparation step creates.
@@ -74,7 +76,7 @@ class ConfigurationTests(Workspace):
                 mock.patch.object(launcher, 'zellij_executable', return_value=sys.executable), \
                 mock.patch.object(launcher.os, 'execv'), mock.patch.object(launcher.subprocess, 'call'), \
                 mock.patch.object(runtime, 'cached_plugin') as acquire, \
-                mock.patch.object(launcher, 'background_updates') as updates:
+                mock.patch.object(updates, 'background_updates') as worker:
             for args in ([], ['-nminimal'], ['--layout=dev'], ['attach', '--create', 'work'], ['a', 'existing']):
                 launcher.launch(args)
             self.assertFalse(state.exists())
@@ -83,7 +85,7 @@ class ConfigurationTests(Workspace):
             self.configure(source, '--layout', 'minimal')
             launcher.launch([])
         acquire.assert_not_called()
-        updates.assert_not_called()
+        worker.assert_not_called()
         self.assertFalse(list(state.rglob('*.wasm')))
 
     def test_missing_metadata_allows_compact_but_never_bypasses_bar_integrity(self):

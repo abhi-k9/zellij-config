@@ -24,14 +24,6 @@ downloads nothing. To inspect a specific checkout, run the command from its root
 - [ ] Run `zj doctor` without selectors from a project directory. If the
   source paths differ, use the order below to identify which setting wins.
 
-Doctor prints plain text. `[FAIL]` means the command exits with an error.
-`[WARN]` flags an issue to investigate, such as needing a repair download.
-The version comes from the selected executable. Doctor inspects the configured
-default and local plugin bytes without starting a session or creating a cache.
-Use `zj doctor -n zjstatus` to inspect the optional layout directly.
-It cannot inspect a running server or prove a plugin will be granted permissions.
-Run `zellij setup --check` to check the native config with Zellij’s parser.
-
 The launcher uses the first applicable file selector below. For repeated
 command-line options, the last occurrence of each selector wins.
 
@@ -68,6 +60,44 @@ The location of the launcher itself never selects the config. Setup and
   `zj --config-dir /path/to/config attach -c project`, the second option
   means `attach --create`. At the root, `-c` selects the config file.
   Arguments after `--` pass through to the command.
+
+## Inspect your installation
+
+Start with `zj doctor`. Use these commands outside or inside a session.
+They describe what **a fresh launch** would select. A running session keeps
+its existing settings.
+
+| Command | What it checks |
+| --- | --- |
+| `zj doctor` | Executable identity and version, other copies on PATH, network settings, native parsing of the source config and selected layout, and local managed plugin integrity when needed |
+| `zj doctor -n zjstatus` | The optional layout and its cache or bundle, without installing the plugin or requesting permissions |
+| `zj doctor --verbose` | Also show helper and Python paths and counts of cached files if the runtime directory exists |
+| `zj layouts` | The selected layout and local KDL files. Swap companions are omitted. Built-ins such as `compact` may be available even if absent here. |
+| `zj config` | A summary of selected startup settings and local overrides. Raw KDL, environment blocks and plugin commands are omitted. |
+
+All three inspection commands accept `--config FILE`, `--config-dir DIR`
+and `--json`. For example, in PowerShell run
+`zj doctor --json | ConvertFrom-Json`. The result has a Boolean `ok`
+and a `checks` list with `name`, `value` and `level`. Paths can contain
+personal information. Review them before sharing a report.
+
+- [ ] Check **Zellij executable** and **Version** against your package.
+  Another copy on PATH produces a warning. Only the selected binary runs.
+- [ ] Look for **Native parser**. Doctor asks Zellij to validate the source
+  and selected local layout. It checks preference rendering separately in
+  memory and compares an existing layout snapshot against the expected
+  contents. It skips plugin downloads and does not open a session.
+- [ ] Expect exit code `0` when checks succeed. Review any `[WARN]` lines,
+  such as a needed repair download. A failed check prints `[FAIL]`, sets
+  `ok` to false and exits with `1`. A misspelled layout can prompt a suggestion.
+- [ ] For a copied launcher, a mismatch with an adjacent source checkout
+  means you should [compare the installed helpers](INSTALLATION_OPTIONS.md#standalone-launcher-helpers).
+  Doctor can compare only helpers it can locate.
+
+Keep old config and layout snapshots for live or recoverable sessions.
+A high count alone does not mean any file is safe to delete. Older launchers
+also wrote retry records. Current versions ignore them. Inspection leaves
+these files untouched.
 
 ## Local preferences
 

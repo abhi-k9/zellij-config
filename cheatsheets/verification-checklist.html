@@ -51,9 +51,9 @@
 <div class="item">
   <div class="item-head"><input type="checkbox" id="check-first-session"><h2 id="first-session"><label for="check-first-session">First session after installation</label></h2></div>
   <div class="item-body">
-    <div class="row"><span class="lbl">Check</span><span class="val">In a new terminal outside Zellij, run <code>zj doctor</code> and <code>zj --version</code>. Check the executable, config and version against <a href="../docs/INSTALL.md#4-verify-and-start">your installation</a>.</span></div>
+    <div class="row"><span class="lbl">Check</span><span class="val">In a new terminal outside Zellij, run <code>zj doctor -n default</code>. Look for a successful native parser check. Compare the executable, config and version against <a href="../docs/INSTALL.md#4-verify-and-start">your installation</a>.</span></div>
     <div class="row"><span class="lbl">Do</span><span class="val">Run <code>zj -s first-test -n default</code>. Expect a shell without a launch dialog. Press <kbd>Ctrl+p</kbd>, then <kbd>r</kbd> to split right. Press <kbd>Ctrl+o</kbd>, then <kbd>d</kbd> to detach.</span></div>
-    <div class="row pass"><span class="lbl">Pass</span><span class="val">The original shell prompt returns. Run <code>zj attach first-test</code>. Both <code>main</code> and <code>shell</code> are present, and <code>main</code> still has two panes.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">The original shell prompt returns. Check that <code>zj sessions</code> lists <code>first-test</code>. Run <code>zj attach first-test</code>. Both <code>main</code> and <code>shell</code> are present, and <code>main</code> still has two panes.</span></div>
   </div>
 </div>
 
@@ -144,7 +144,7 @@
 <div class="item">
   <div class="item-head"><input type="checkbox" id="check-item-9"><h2 id="item-9"><label for="check-item-9">Discover and test a shortcut</label></h2></div>
   <div class="item-body">
-    <div class="row"><span class="lbl">Find</span><span class="val">Run <code>zj keys close tab</code>. Expect <strong>Ctrl+t then x</strong>. Use <kbd>Alt+/</kbd> or <kbd>Ctrl+o</kbd> then <kbd>h</kbd> to open Key bindings. Press <kbd>/</kbd> and type <code>CloseTab</code>.</span></div>
+    <div class="row"><span class="lbl">Find</span><span class="val">Run <code>zj keys close tab</code>. Expect <strong>Ctrl+t then x</strong>. Try <code>zj keys Ctrl+t x</code> to find the same action by key. Use <kbd>Alt+/</kbd> or <kbd>Ctrl+o</kbd> then <kbd>h</kbd> to open Key bindings. Press <kbd>/</kbd> and type <code>CloseTab</code>.</span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">You see <strong>Tab x CloseTab</strong>. Press <kbd>Esc</kbd> to clear, go back and close without saving.</span></div>
     <div class="row"><span class="lbl">Try</span><span class="val">Create a scratch tab with <kbd>Ctrl+t</kbd> <kbd>n</kbd>. Split with <kbd>Ctrl+p</kbd> <kbd>n</kbd>. Close the split with <kbd>Ctrl+p</kbd> <kbd>x</kbd>, then close the tab with <kbd>Ctrl+t</kbd> <kbd>x</kbd>.</span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">Only the scratch pane and tab close. The original tabs remain.</span></div>
@@ -214,7 +214,7 @@
     <div class="row"><span class="lbl">Terminal</span><span class="val">Use a standard terminal font. Compare the default and optional bars in fresh sessions at 80 by 24, 120 by 30 and 200 by 50. Enter Pane, Tab and Session modes.</span></div>
     <div class="row pass"><span class="lbl">Pass</span><span class="val">Modes have readable text labels. No special font is needed. With the original names, both tabs fit at 80 columns. On the optional bar, the clock returns as you widen the terminal.</span></div>
     <div class="row"><span class="lbl">Browser</span><span class="val">Open the local <a href="zellij-cheatsheet.html">shortcut sheet</a> offline. Press <kbd>/</kbd>, type <code>maximize</code>, then use Tab and arrow keys to select Pane mode. Try a narrow window and both light and dark system themes.</span></div>
-    <div class="row pass"><span class="lbl">Pass</span><span class="val">Fullscreen actions appear, focus stays visible and key names remain legible. Print preview includes all shortcuts. Return to the search field and press Esc to clear both filters.</span></div>
+    <div class="row pass"><span class="lbl">Pass</span><span class="val">Fullscreen actions appear, focus stays visible and key names remain legible. Print preview includes all shortcuts. Press Esc to clear both filters. Search for <code>tab 9</code> and check that only tab 9 appears. With JavaScript disabled, reload to see the full list without filters.</span></div>
   </div>
 </div>
 </main>

@@ -26,11 +26,11 @@ REQUIRED = [
     *['launcher/' + name for name in LAUNCHERS],
     'hooks/pre-commit', '.github/workflows/check.yml', 'THIRD_PARTY_NOTICES.md',
     'ci-tools.json', 'tools/lint_workflow.py', 'requirements-dev.txt',
-    'tools/smoke_terminal.py',
+    'tools/smoke_terminal.py', 'tools/smoke_browser.py', 'tests/browser.js',
     '.gitattributes', '.gitignore', 'pyproject.toml',
     'tests/test_regressions.py', 'tests/test_portability.py', 'tests/test_preferences.py', 'tests/test_entrypoints.py',
     'tests/test_robustness.py', 'tests/test_concurrency_and_arguments.py',
-    'tests/test_shortcuts.py', 'docs/ZJSTATUS.md', 'docs/GENERALIZATION.md', 'tests/test_configuration.py',
+    'tests/test_shortcuts.py', 'tests/test_diagnostics.py', 'docs/ZJSTATUS.md', 'docs/GENERALIZATION.md', 'tests/test_configuration.py',
     'docs/QUICK_START.md', 'docs/TROUBLESHOOTING.md',
     *['layouts/' + name + suffix for name in ['minimal', 'default', 'dev', 'zjstatus']
       for suffix in ['.kdl', '.swap.kdl']],
@@ -38,7 +38,7 @@ REQUIRED = [
     *['cheatsheets/' + name + '.html' for name in
       ['zellij-cheatsheet', 'zellij-plugins-cheatsheet', 'kdl-syntax-cheatsheet', 'verification-checklist']],
     *['tools/zjconfig/' + name + '.py' for name in
-      ['__init__', 'arguments', 'cli', 'common', 'install', 'kdl', 'launcher', 'plugin_files', 'runtime', 'shortcuts', 'versions', 'check', 'preferences']],
+      ['__init__', 'arguments', 'cli', 'common', 'diagnostics', 'install', 'kdl', 'launcher', 'plugin_files', 'runtime', 'shortcuts', 'updates', 'versions', 'check', 'preferences']],
 ]
 
 

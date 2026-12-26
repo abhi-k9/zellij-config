@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 
 from test_regressions import ROOT, Workspace
-from zjconfig import cli, common, install, kdl, launcher, plugin_files, preferences, runtime, versions
+from zjconfig import cli, common, install, kdl, launcher, plugin_files, preferences, runtime, updates, versions
 
 
 class RobustnessTests(Workspace):
@@ -146,7 +146,7 @@ class RobustnessTests(Workspace):
     def test_deeply_nested_cache_does_not_block_launch(self):
         stamp = self.base / 'cache.json'
         stamp.write_bytes(b'[' * 3000 + b']' * 3000)
-        self.assertEqual(launcher.cache_data(stamp), {})
+        self.assertEqual(updates.cache_data(stamp), {})
 
     def test_dangling_slashdash_is_a_configuration_error(self):
         for text in ['/-', 'node /-', 'plugins { item /-']:
@@ -167,7 +167,7 @@ class RobustnessTests(Workspace):
         ledger = self.base / '.zellij-config-versions.json'
         for data in [[], {'plugins': [None]}, {'schema': True, 'plugins': []}]:
             ledger.write_bytes(common.json_bytes(data))
-            with self.subTest(data=data), mock.patch.object(launcher, 'github_release') as fetch, \
+            with self.subTest(data=data), mock.patch.object(updates, 'github_release') as fetch, \
                     redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(launcher.launch(['--check-updates', str(config)]), 2)
                 self.assertIn('Could not check plugin pins', output.getvalue())
@@ -244,9 +244,9 @@ else:
                 'https://github.com/../repo/releases/download/v1/name.wasm',
                 'https://github.com/org/repo/releases/download/v1/one.wasm',
                 'https://github.com/org/repo/releases/download/v2/two.wasm']
-        with mock.patch.object(launcher, 'state_directory', return_value=self.base), \
-                mock.patch.object(launcher, 'github_release', return_value={'tag_name': 'v2'}) as fetch:
-            result = launcher.cached_scan(config, urls, now=100)
+        with mock.patch.object(updates, 'state_directory', return_value=self.base), \
+                mock.patch.object(updates, 'github_release', return_value={'tag_name': 'v2'}) as fetch:
+            result = updates.cached_scan(config, urls, now=100)
             fetch.assert_called_once_with('org/repo')
             self.assertEqual(result.checked, 2)
             self.assertTrue(result.different)
@@ -257,13 +257,13 @@ else:
 
     def test_bad_cache_deadline_cannot_suppress_updates_indefinitely(self):
         config = self.base / 'config.kdl'
-        with mock.patch.object(launcher, 'state_directory', return_value=self.base), \
-                mock.patch.object(launcher, 'spawn_detached') as spawn:
-            stamp, _ = launcher.scan_cache(config, [])
+        with mock.patch.object(updates, 'state_directory', return_value=self.base), \
+                mock.patch.object(updates, 'spawn_detached') as spawn:
+            stamp, _ = updates.scan_cache(config, [])
             stamp.write_bytes(common.json_bytes({'next': 10**14}))
-            launcher.background_updates(config, [], now=100)
+            updates.background_updates(config, [], now=100)
             spawn.assert_called_once()
-            self.assertIsNotNone(launcher.cached_scan(config, [], now=101))
+            self.assertIsNotNone(updates.cached_scan(config, [], now=101))
 
     def test_case_colliding_plugin_paths_are_rejected_on_every_platform(self):
         for field in ['name', 'asset']:

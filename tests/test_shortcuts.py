@@ -79,9 +79,36 @@ class ReferenceTests(Workspace):
             self.assertFalse(state.exists())
             self.assertNotIn('\x1b', output.getvalue())
 
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch, \
+                mock.patch('subprocess.run', return_value=mock.Mock(stdout='zellij 0.46.2', returncode=0)):
             diagnose('1', 0, '[OK] zjstatus: verified bundle')
             (root / 'plugins/zjstatus.wasm').write_bytes(b'damaged')
             diagnose('1', 1, '[FAIL] Configuration')
             diagnose('', 0, '[WARN] Restore zjstatus.wasm')
             fetch.assert_not_called()
+
+    def test_exact_sequences_and_named_tab_numbers(self):
+        for query, expected in [
+            ('Ctrl+t x', 'Ctrl+t then x'), ('ctrl t x', 'Ctrl+t then x'),
+            ('Ctrl+t, then Tab', 'Ctrl+t then Tab'), ('Ctrl+p a', 'Ctrl+p then a'),
+            ('Ctrl+s s', 'Search scrollback'), ('Ctrl+n h', 'Expand left'),
+            ('Ctrl+n H', 'Shrink'), ('Ctrl+n Shift+h', 'Shrink'),
+            ('How do I close a tab?', 'Ctrl+t then x'), ('Ctrl+q', 'Unbound'),
+            ('Ctrl+g', 'Passed to the application'),
+            *((f'go to tab {i}', f'Ctrl+t then {i}') for i in range(1, 10)),
+        ]:
+            with self.subTest(query=query), redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(shortcuts.reference(query.split()), 0)
+                header, match = output.getvalue().splitlines()
+                self.assertIn(expected, match)
+
+    def test_lock_preference_replaces_unbound_advice(self):
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(shortcuts.reference(['ctrl+g'], 'Ctrl+g'), 0)
+        self.assertIn('Lock or unlock', output.getvalue())
+        self.assertNotIn('Passed to the application', output.getvalue())
+
+    def test_no_such_tab_shortcut(self):
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(shortcuts.reference(['tab', '10']), 1)
+        self.assertIn('No match', output.getvalue())
