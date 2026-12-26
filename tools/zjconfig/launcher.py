@@ -159,6 +159,12 @@ def cached_scan(file: Path, urls: list[str], now: int | None = None) -> Scan | N
         return result
 
 
+def automatic_updates() -> bool:
+    # Explicit opt-in. Keep the original veto for users with shared shell profiles.
+    return (os.environ.get('ZJ_AUTO_UPDATE_CHECK') == '1'
+            and not os.environ.get('ZJ_OFFLINE') and not os.environ.get('ZJ_NO_UPDATE_CHECK'))
+
+
 def background_updates(file: Path, urls: list[str], now=None) -> Scan | None:
     """Only local cache I/O at startup; the detached worker owns network I/O."""
     now = int(time.time()) if now is None else now
@@ -207,47 +213,113 @@ def doctor(arguments: list[str]) -> int:
     """Report launcher path selection without preparing or downloading plugins."""
     import argparse
     from .preferences import read_settings
-    from .runtime import compact_layout, layout_generation, layout_source, managed_plugins, plugin_manifest, runtime_directory
+    from .plugin_files import verified_file
+    from .runtime import (
+        compact_layout, layout_generation, layout_source, managed_plugins,
+        plugin_manifest, runtime_directory, selected_layout, verified_cache,
+    )
     parser = argparse.ArgumentParser(prog='zj doctor', allow_abbrev=False, description=doctor.__doc__)
     parser.add_argument('-c', '--config')
     parser.add_argument('--config-dir')
+    parser.add_argument('-n', '--new-session-with-layout', metavar='LAYOUT',
+                        help='Inspect a one-off layout instead of the configured default')
     parser.parse_args(arguments)
     file = config_file(arguments)
     ok = True
     cache = runtime_directory(file, state_directory())
+    offline = bool(os.environ.get('ZJ_OFFLINE'))
+    print(f'[OK] Python: {sys.version.split()[0]}')
     try:
         executable = str(Path(zellij_executable()).absolute())
-    except ConfigError as error:
-        executable = str(error)
+        result = subprocess.run([executable, '--version'], capture_output=True,
+                                encoding='utf-8', errors='replace', timeout=5, check=True)
+        print(f'[OK] Zellij executable: {executable}')
+        print(f'[INFO] Version: {result.stdout.strip()}')
+    except (ConfigError, OSError, subprocess.SubprocessError) as error:
+        print(f'[FAIL] Zellij executable: {error}')
+        locate = 'where.exe zellij' if os.name == 'nt' else 'command -v zellij'
+        print(f'       Check PATH with {locate} and review ZJ_ZELLIJ_BIN.')
         ok = False
-    print(f'Zellij executable: {executable}')
-    print(f'Source config: {file}')
+    print(f'[INFO] Offline: {"on" if offline else "off"}')
+    print(f'[INFO] Automatic plugin checks: {"enabled when applicable" if automatic_updates() else "off"}')
+    print(f'[INFO] Source config: {file}')
     try:
         document = ConfigDocument(file.read_text(encoding='utf-8'))
         settings = read_settings(file.parent)
         resource_file = file
-        if not compact_layout(document, arguments, file, settings):
+        name = selected_layout(document.roots, arguments, settings)
+        native = compact_layout(document, arguments, file, settings)
+        selected = []
+        if not native:
             _, selected = managed_plugins(file, document, plugin_manifest(file))
             if not selected and not settings:
                 # Unmanaged passthrough leaves resource discovery to Zellij.
                 resource_file = default_directory().resolve() / 'config.kdl'
         source = layout_source(document.roots, arguments, resource_file)
-        print(f'Layout source directory: {source}')
+        print(f'[INFO] Layout source directory: {source}')
+        print(f'[INFO] Selected layout: {name}')
+        if native:
+            print('[OK] Built-in compact bar. No external plugin needed.')
+        elif name == 'zjstatus' and not (source / 'zjstatus.kdl').is_file():
+            raise ConfigError(f'Restore the missing layout {source / "zjstatus.kdl"}')
+        elif name in ('default', 'minimal', 'dev') and selected:
+            print('[WARN] Expected compact layout or swap changed or missing. Check the layout pair.')
+        for pin, _ in selected:
+            try:
+                if verified_cache(cache, pin):
+                    origin = 'cache'
+                else:
+                    verified_file(file.parent / 'plugins' / pin['asset'], pin)
+                    origin = 'bundle'
+                print(f'[OK] {pin["name"]}: verified {origin}')
+            except (OSError, ConfigError) as error:
+                if offline or 'source' in pin:
+                    raise ConfigError(f'Restore {pin["asset"]} for offline use: {error}') from error
+                print(f'[WARN] Restore {pin["asset"]} or allow online recovery on launch.')
+
         layouts = source
         if settings:
             if settings['git_status'] and not shutil.which('git'):
+                print('[WARN] Git missing from PATH. The optional branch display will be disabled.')
                 settings = {**settings, 'git_status': False}
             layouts, _ = layout_generation(source, cache, settings)
-        print(f'Effective layout directory: {layouts}')
+        print(f'[INFO] Effective layout directory: {layouts}')
     except (ConfigError, OSError, ValueError) as error:
-        print(f'Layout diagnostics unavailable: {error}')
+        print(f'[FAIL] Configuration: {error}')
+        print('       Check the source path and preferences. Use zj doctor --config-dir DIR to select a checkout.')
         ok = False
-    print(f'Launcher plugin cache: {cache}')
+    print(f'[INFO] Launcher plugin cache: {cache}')
     return int(not ok)
 
 
 def launch(arguments: list[str]) -> int:
     """Handle zj commands, prepare new sessions, then hand the terminal to Zellij."""
+    if arguments in (['--help'], ['-h']):
+        print("""zj - start a Zellij workspace
+
+Getting started
+  zj                       Start with your default layout
+  zj -s project -n dev     Create a named development workspace
+  zj attach project        Rejoin a session after Ctrl+o then d
+  zj keys [words]          List common keys or search, e.g. zj keys close tab
+
+Layout and help
+  zj -s demo -n zjstatus   Try numbered tabs for one new session
+  Alt+/ or Ctrl+o then h   Search live keys inside Zellij
+  zellij --help            All native options and commands
+
+Diagnostics and updates
+  zj doctor                Inspect paths, local resources and network settings
+  zj doctor -n zjstatus    Verify the optional bar locally, without installing
+  zj --check-updates       Compare plugin pins with live releases
+
+These commands do not save layout preferences. Other arguments go to Zellij.""")
+        return 0
+    if arguments[:1] == ['keys']:
+        from .preferences import read_settings
+        from .shortcuts import reference
+        settings = read_settings(config_file([]).parent)
+        return reference(arguments[1:], settings['lock_key'].replace(' ', '+') if settings else 'F12')
     if arguments[:1] == ['doctor']:
         return doctor(arguments[1:])
     if arguments and arguments[0] == '--check-updates':
@@ -269,10 +341,10 @@ def launch(arguments: list[str]) -> int:
     if starts_session(arguments):
         file = config_file(arguments)
         if file.is_file():
-            urls = []
+            urls = [] if automatic_updates() else None
             offline = bool(os.environ.get('ZJ_OFFLINE'))
             arguments = prepare(file, arguments, state_directory(), offline=offline, update_urls=urls)
-            if urls and not offline and not os.environ.get('ZJ_NO_UPDATE_CHECK'):
+            if urls:
                 try:
                     result = background_updates(file, urls)
                     if result and (result.different or result.incomplete):

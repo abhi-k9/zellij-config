@@ -8,7 +8,6 @@ from __future__ import annotations
 import argparse
 import base64
 import json
-import os
 from pathlib import Path
 import signal
 import subprocess
@@ -134,6 +133,7 @@ def main(argv=None) -> int:
     setup.add_argument('--bin-dir', type=Path)
     setup.add_argument('--no-launcher', action='store_true')
     setup.add_argument('--launcher-only', action='store_true', help='Install only zj helpers; leave configuration untouched')
+    commands.add_parser('shortcuts', help='Refresh the generated shortcut tables in both guides')
     verify = commands.add_parser('check')
     verify.add_argument('--static', action='store_true')
     preferences = commands.add_parser('configure', help='Save local preferences without editing tracked KDL')
@@ -195,14 +195,17 @@ def main(argv=None) -> int:
                     bin_dir=options.bin_dir, no_launcher=options.no_launcher)
         elif options.command == 'configure':
             return configure(options)
+        elif options.command == 'shortcuts':
+            from .shortcuts import guides
+            guides(root, write=True)
         elif options.command == 'check':
             from .check import check
             check(root, options.static)
         elif options.command == 'launch':
             if options.update_worker:
-                if os.environ.get('ZJ_OFFLINE') or os.environ.get('ZJ_NO_UPDATE_CHECK'):
+                from .launcher import automatic_updates, cached_scan, locations
+                if not automatic_updates():
                     return 0
-                from .launcher import cached_scan, locations
                 file = options.update_worker.resolve()
                 cached_scan(file, locations(file))
                 return 0

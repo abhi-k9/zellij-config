@@ -164,9 +164,11 @@ class ExecutableTests(Workspace):
         with mock.patch.dict(os.environ, {'ZJ_ZELLIJ_BIN': requested}), \
                 mock.patch.object(check.shutil, 'which', return_value=sys.executable) as which, \
                 mock.patch.object(check, 'validate') as validate, \
+                mock.patch.object(check.shortcuts, 'check_bindings') as bindings, \
                 mock.patch.object(check.subprocess, 'run', return_value=SimpleNamespace(returncode=0)):
             check.check(ROOT)
         which.assert_called_once_with(requested)
+        self.assertEqual(bindings.call_args.args[1], sys.executable)
         validate.assert_any_call(ROOT, sys.executable)
         self.assertTrue(all(call.args[1] == sys.executable for call in validate.call_args_list))
 
@@ -177,7 +179,7 @@ class HelperCapabilityTests(Workspace):
         helper.mkdir()
         shutil.copy2(ROOT / 'versions.json', helper / 'versions.json')
         for arguments in [['install', '--dry-run'], ['install', '--restore', '--dry-run'],
-                          ['install', '--launcher-only'], ['check', '--static'],
+                          ['install', '--launcher-only'], ['check', '--static'], ['shortcuts'],
                           ['versions', 'check'], ['versions', 'update', '--all'],
                           ['install-zellij', '--bin-dir', str(self.bin)]]:
             error = io.StringIO()

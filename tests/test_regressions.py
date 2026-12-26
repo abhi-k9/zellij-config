@@ -40,7 +40,8 @@ class Workspace(unittest.TestCase):
 
     def clone(self):
         root = self.base / 'repository'
-        shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns('.git', 'node_modules', '__pycache__', '.versions.lock'))
+        ignore = shutil.ignore_patterns('.git', '.venv', '.ruff_cache', '.rumdl_cache', '__pycache__', '.versions.lock')
+        shutil.copytree(ROOT, root, ignore=ignore)
         return root
 
     def old(self):
@@ -649,13 +650,14 @@ class RuntimeTests(Workspace):
         _, generated, locations = self.prepare(config, ['-n', 'zjstatus'], offline=True)
         pins = common.load_versions(ROOT)['plugins']
         self.assertEqual(set(locations), {
-            'file:' + (generated.parent / (pin['sha256'] + '.bundled.wasm')).as_posix()
+            'file:' + (generated.parent / (pin['sha256'] + '.wasm')).as_posix()
             for pin in pins})
         self.assertEqual(launcher.locations(config), sorted(common.plugin_url(pin) for pin in pins))
         self.assertEqual(unrelated.read_bytes(), b'{"other": "application"}')
 
     def test_manifest_switch_during_download_requires_retry(self):
-        root, config, _, data = self.managed()
+        root, config, pin, data = self.managed()
+        (root / 'plugins' / pin['asset']).unlink()
 
         def deploy(*args, **kwargs):
             shutil.copy2(root / 'versions.json', root / '.zellij-config-versions.json')
@@ -666,16 +668,19 @@ class RuntimeTests(Workspace):
             self.prepare(config)
         self.assertFalse(list((self.base / 'state').rglob('*.kdl')))
 
-    def test_interrupted_http_response_falls_back_to_verified_bundle(self):
-        _, config, pin, data = self.managed()
+    def test_interrupted_http_recovery_fails_closed(self):
+        root, config, pin, data = self.managed()
+        (root / 'plugins' / pin['asset']).unlink()
         with mock.patch.object(common.urllib.request, 'build_opener') as builder:
             response = builder.return_value.open.return_value.__enter__.return_value
             response.read.side_effect = http.client.IncompleteRead(b'partial')
-            _, generated, _ = self.prepare(config)
-        self.assertEqual((generated.parent / (pin['sha256'] + '.bundled.wasm')).read_bytes(), data)
+            with self.assertRaisesRegex(common.ConfigError, 'Download failed'):
+                self.prepare(config)
+        self.assertFalse(list((self.base / 'state').rglob('*.wasm')))
 
     def test_preference_recheck_enforces_size_limit_after_download(self):
-        root, config, _, data = self.managed()
+        root, config, pin, data = self.managed()
+        (root / 'plugins' / pin['asset']).unlink()
 
         def change_preferences(*args, **kwargs):
             (root / preferences.LOCAL_FILE).write_bytes(b' ' * (preferences.MAX_LOCAL_BYTES + 1))
@@ -705,33 +710,34 @@ class RuntimeTests(Workspace):
         (root / 'plugins' / pin['asset']).write_bytes(b'corrupt backup')
         with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data) as fetch:
             args, generated, locations = self.prepare(config)
-        fetch.assert_called_once()
+        self.assertEqual(fetch.call_args.args[0], common.plugin_url(pin))
         self.assertEqual(Path(locations[0][5:]).read_bytes(), data)
         self.assertNotIn('.bundled.wasm', locations[0])
         self.assertEqual(config.read_bytes(), before)
         self.assertFalse(generated.is_relative_to(root))
         self.assertIn(str(root), args)
 
-    def test_failed_download_uses_verified_bundle(self):
+    def test_valid_bundle_never_uses_network_even_online(self):
         _, config, _, data = self.managed()
-        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=common.ConfigError('offline')):
-            _, _, locations = self.prepare(config)
-        self.assertIn('.bundled.wasm', locations[0])
+        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+            _, generated, locations = self.prepare(config)
+        fetch.assert_not_called()
         self.assertEqual(Path(locations[0][5:]).read_bytes(), data)
+        self.assertFalse(list(generated.parent.glob('*.retry.json')))
 
-    def test_bad_download_checksum_uses_verified_bundle(self):
-        _, config, _, data = self.managed()
-        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=b'wrong upstream bytes'):
-            _, _, locations = self.prepare(config)
-        self.assertEqual(Path(locations[0][5:]).read_bytes(), data)
-        self.assertIn('.bundled.wasm', locations[0])
+    def test_bad_download_checksum_fails_closed(self):
+        root, config, pin, _ = self.managed()
+        (root / 'plugins' / pin['asset']).unlink()
+        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=b'wrong upstream bytes'), \
+                self.assertRaisesRegex(common.ConfigError, 'checksum'):
+            self.prepare(config)
 
     def test_no_usable_download_or_bundle_fails_closed(self):
         root, config, pin, _ = self.managed()
         before = config.read_bytes()
         (root / 'plugins' / pin['asset']).unlink()
         with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=common.ConfigError('offline')), \
-                self.assertRaisesRegex(common.ConfigError, 'no valid bundled fallback'):
+                self.assertRaisesRegex(common.ConfigError, 'No verified local copy'):
             self.prepare(config)
         self.assertEqual(config.read_bytes(), before)
 
@@ -757,66 +763,32 @@ class RuntimeTests(Workspace):
 
     def test_verified_prior_download_is_reused_before_bundle(self):
         root, config, pin, data = self.managed()
+        (root / 'plugins' / pin['asset']).unlink()
         with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data):
             _, first, _ = self.prepare(config)
-        (root / 'plugins' / pin['asset']).unlink()
         with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
             _, again, _ = self.prepare(config, offline=True)
         fetch.assert_not_called()
         self.assertEqual(first, again)
 
-    def test_corrupt_download_cache_is_verified_and_repaired(self):
-        _, config, _, data = self.managed()
-        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data):
-            _, _, locations = self.prepare(config)
+    def test_corrupt_cache_is_repaired_locally(self):
+        root, config, pin, data = self.managed()
+        _, _, locations = self.prepare(config)
         cache = Path(locations[0][5:])
         cache.write_bytes(b'corrupted cache')
-        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data) as fetch:
+        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
             self.prepare(config)
-        fetch.assert_called_once()
-        self.assertEqual(cache.read_bytes(), data)
-
-    def test_fallback_retries_after_cooldown_and_retains_old_generation(self):
-        _, config, _, data = self.managed()
-        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=common.ConfigError('offline')):
-            _, fallback, _ = self.prepare(config, now=100)
-        old = fallback.read_bytes()
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch, \
-                mock.patch.object(runtime, 'atomic_write', side_effect=AssertionError('Rewriting unchanged files')):
-            _, again, _ = self.prepare(config, now=101)
         fetch.assert_not_called()
-        self.assertEqual(again, fallback)
-        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data) as fetch:
-            _, online, locations = self.prepare(config, now=401)
-        fetch.assert_called_once()
-        self.assertNotEqual(online, fallback)
-        self.assertNotIn('.bundled.wasm', locations[0])
-        self.assertEqual(fallback.read_bytes(), old)
-
-    def test_cooldown_does_not_block_recovery_when_backup_is_missing(self):
-        root, config, pin, data = self.managed()
-        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=common.ConfigError('offline')):
-            self.prepare(config, now=100)
+        self.assertEqual(cache.read_bytes(), data)
+        # A previous launcher may have cached the only usable offline copy.
+        legacy = cache.with_suffix('.bundled.wasm')
+        cache.rename(legacy)
         (root / 'plugins' / pin['asset']).unlink()
-        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data) as fetch:
-            _, _, locations = self.prepare(config, now=101)
-        fetch.assert_called_once()
-        self.assertNotIn('.bundled.wasm', locations[0])
-
-    def test_changed_pin_url_bypasses_previous_download_cooldown(self):
-        root, config, pin, data = self.managed()
-        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=common.ConfigError('offline')):
-            self.prepare(config, now=100)
-        previous = common.plugin_url(pin)
-        pins = common.read_json(root / 'versions.json')
-        pins['plugins'][0]['tag'] = 'vNewTag'
-        (root / 'versions.json').write_bytes(common.json_bytes(pins))
-        document = kdl.ConfigDocument(config.read_text(encoding='utf-8'))
-        updated = document.replace_locations({previous: common.plugin_url(pins['plugins'][0])})
-        config.write_text(updated, encoding='utf-8')
-        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data) as fetch:
-            self.prepare(config, now=101)
-        fetch.assert_called_once()
+        _, _, locations = self.prepare(config, offline=True)
+        self.assertEqual(locations, ['file:' + legacy.as_posix()])
+        legacy.write_bytes(b'invalid')
+        with self.assertRaisesRegex(common.ConfigError, 'Offline mode'):
+            self.prepare(config, offline=True)
 
     def test_explicit_bar_uses_verified_release(self):
         root = self.clone()
@@ -824,11 +796,12 @@ class RuntimeTests(Workspace):
         data = (root / 'plugins' / pin['asset']).read_bytes()
         with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data) as download:
             _, generated, locations = self.prepare(root / 'config.kdl', ['-n', 'zjstatus'])
-        self.assertEqual(download.call_args.args[0], common.plugin_url(pin))
+        download.assert_not_called()
         self.assertEqual(locations, ['file:' + (generated.parent / (pin['sha256'] + '.wasm')).as_posix()])
 
     def test_source_edits_during_download_are_not_overwritten(self):
-        _, config, _, data = self.managed()
+        root, config, pin, data = self.managed()
+        (root / 'plugins' / pin['asset']).unlink()
         edited = config.read_bytes() + b'// user edit\n'
 
         def fetch(*args, **kwargs):
@@ -872,22 +845,25 @@ class RuntimeTests(Workspace):
 
     def test_startup_notices_scan_source_pins_after_runtime_override(self):
         _, config, pin, data = self.managed()
-        with mock.patch.dict(os.environ, {'ZJ_OFFLINE': '', 'ZJ_NO_UPDATE_CHECK': ''}), \
+        with mock.patch.dict(os.environ, {'ZJ_OFFLINE': '', 'ZJ_NO_UPDATE_CHECK': '', 'ZJ_AUTO_UPDATE_CHECK': '1'}), \
                 mock.patch.object(plugin_files, 'fetch_bytes', return_value=data), \
                 mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'), \
                 mock.patch.object(launcher.shutil, 'which', return_value=sys.executable), \
                 mock.patch.object(launcher.os, 'execv'), mock.patch.object(launcher.subprocess, 'call', return_value=0), \
                 mock.patch.object(launcher, 'background_updates', return_value=None) as scan:
+            for overrides in ({'ZJ_AUTO_UPDATE_CHECK': ''}, {'ZJ_AUTO_UPDATE_CHECK': '0'},
+                              {'ZJ_OFFLINE': '1'}, {'ZJ_NO_UPDATE_CHECK': '1'}):
+                with mock.patch.dict(os.environ, overrides):
+                    launcher.launch(['--config', str(config)])
+                    scan.assert_not_called()
             launcher.launch(['--config', str(config)])
         scan.assert_called_once_with(config.resolve(), [common.plugin_url(pin)])
 
-    def test_optional_install_also_prefers_downloads(self):
-        releases = common.load_versions(ROOT)['plugins']
-        data = [(ROOT / 'plugins' / pin['asset']).read_bytes() for pin in releases]
-        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=data) as fetch, \
+    def test_optional_install_uses_bundle_before_network(self):
+        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch, \
                 mock.patch.object(install, 'validate'), mock.patch.object(install.shutil, 'which', return_value=sys.executable):
             install.install(ROOT, target=self.target, no_launcher=True)
-        self.assertEqual(fetch.call_count, len(releases))
+        fetch.assert_not_called()
         self.assertTrue((self.target / 'config.kdl').is_file())
 
 
@@ -1184,7 +1160,7 @@ class NativeBackgroundTests(Workspace):
         config.write_text('plugins {}\n', encoding='utf-8')
         environment = {'XDG_STATE_HOME': str(self.base / 'state'),
                        'LOCALAPPDATA': str(self.base / 'state'),
-                       'ZJ_NO_UPDATE_CHECK': '', 'ZJ_OFFLINE': ''}
+                       'ZJ_NO_UPDATE_CHECK': '', 'ZJ_AUTO_UPDATE_CHECK': '1', 'ZJ_OFFLINE': ''}
         with mock.patch.dict(os.environ, environment):
             stamp, lock = launcher.scan_cache(config, [])
             launcher.background_updates(config, [])

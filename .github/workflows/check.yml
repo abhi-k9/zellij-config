@@ -102,7 +102,7 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends fish zsh >/dev/null
           fish --version
           zsh --version
-      - name: Direct-clone, fallback and deployment regressions
+      - name: Direct-clone, plugin and deployment regressions
         run: python -m unittest discover -s tests -v
       - name: Exercise sessions, native controls and zjstatus in a real terminal
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.15'
@@ -118,19 +118,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          cache: npm
-      - name: Locked Markdown tooling
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm run lint:markdown
       - name: Shell validation
         run: shellcheck -s sh setup.sh check.sh hooks/pre-commit launcher/zj
-      - name: Python lint and workflow validation
+      - name: Python, Markdown and workflow validation
         run: |
           python -m pip install --only-binary=:all: --require-hashes -r requirements-dev.txt
+          rumdl check README.md VERSIONS.md THIRD_PARTY_NOTICES.md docs/*.md
           python -m ruff check tools tests
           python tools/lint_workflow.py
       - name: HTML validation
@@ -160,11 +153,8 @@ jobs:
           PYTHONPATH=tools python - <<'PY'
           from pathlib import Path
           from zjconfig.common import load_versions
-          from zjconfig.plugin_files import acquire
-          root = Path('.')
-          for pin in load_versions(root)['plugins']:
-              _, origin = acquire(pin, root / 'plugins' / pin['asset'])
-              if origin != 'download':
-                  raise SystemExit(f'Live download failed for {pin["name"]}')
-              print(f'{pin["name"]}: {origin} verified')
+          from zjconfig.plugin_files import download
+          for pin in load_versions(Path('.'))['plugins']:
+              download(pin)
+              print(f'{pin["name"]}: live download verified')
           PY

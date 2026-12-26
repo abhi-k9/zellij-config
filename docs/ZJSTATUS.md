@@ -8,6 +8,9 @@ Both use one row. No special font is required for the enhanced bar.
 
 Run these in separate terminal windows outside Zellij. Pick unused names.
 The commands work in PowerShell, Command Prompt, Bash, Fish and zsh.
+Run `zj doctor -n zjstatus` first. Look for `verified bundle` or `verified cache`.
+If you see a warning, [check the files](CONFIGURATION.md#how-the-launcher-verifies-plugins)
+before starting offline.
 
 ```sh
 zj -s compare-default -n default
@@ -29,16 +32,17 @@ zj -s compare-zjstatus -n zjstatus
 Examples at a comfortable width, with spacing shortened for this page:
 
 ```text
- NORMAL                                 [1:main]  2:shell   studio  Wed 23 Dec | 15:42
- PANE     r:Right d:Down x:Close f:Full  [1:main]  2:shell   studio  Wed 23 Dec | 15:42
- TAB      n:New x:Close r:Rename 1-9:Go  [1:main]  2:shell   studio  Wed 23 Dec | 15:42
- SESSION  w:List h:Help d:Detach q:Quit   [1:main]  2:shell   studio  Wed 23 Dec | 15:42
- LOCKED   F12 unlock                     [1:main]  2:shell   studio  Wed 23 Dec | 15:42
+ NORMAL                                 [1:main]  2:shell   studio  15:42
+ PANE     r:Right d:Down x:Close  [1:main]  2:shell   studio  15:42
+ TAB      n:New x:Close r:Rename  [1:main]  2:shell   studio  15:42
+ SESSION  h:Keys d:Detach q:Quit   [1:main]  2:shell   studio  15:42
+ LOCKED   F12 unlock                     [1:main]  2:shell   studio  15:42
 ```
 
 **Mode and hints.** Blue means Normal. Green marks Pane (**Ctrl+p**),
-peach Tab (**Ctrl+t**), mauve Session (**Ctrl+o**) or Scroll, yellow
-Resize, teal Move and sky Search. Red marks Locked. Press the displayed
+mauve Tab (**Ctrl+t**), pink Session (**Ctrl+o**), lavender Scroll,
+peach Resize, teal Move and yellow Search. Gray marks Locked. Red
+draws attention to prompts and synchronized input. Press the displayed
 key to unlock. The launcher adjusts the hint for `--lock-key "Ctrl g"`.
 Hints describe the managed bindings. For personal remaps edit the matching
 `mode_*` strings in [the layout](../layouts/zjstatus.kdl) or
@@ -60,10 +64,13 @@ Markers can appear together. The floating marker reports presence, not
 a visible count. A swap name such as `vertical` appears when available.
 Click the name to cycle arrangements, or run `zj action next-swap-layout`.
 
-**Narrow windows.** Mode and hints have priority, then tabs, then the
-right group (session, swap, optional Git and clock). At 40 columns you
+**Narrow windows.** Mode, hints and tabs share the left side so they can use
+the full width when the right group (session, swap, optional Git and clock)
+disappears. The shorter hints
+leave room for both default tabs at 80 columns in Pane, Tab and Session
+modes. At 40 columns you
 might see just `NORMAL     [1:main]  2:shell`. Longer hints can hide
-the entire tab group, including warnings. **A missing marker does not
+some tabs and warnings. **A missing marker does not
 prove sync is off.** Return to Normal and widen before typing. The plugin
 limits tab count, not individual name widths. An exceptionally long tab
 name can wrap out of view. Use **Ctrl+t**, then **r** to shorten it.
@@ -113,7 +120,7 @@ zj -s bar-check
   with UTC. Portable uses UTC and classic uses America/Denver. The plugin
   uses the [configured zone](GENERALIZATION.md#timezones-and-optional-commands).
   It does not detect your system zone. For custom KDL, change
-  `datetime_format` to `%H:%M` for time alone, `%I:%M %p` for 12 hours or
+  `datetime_format` to `%a %d %b | %H:%M` to restore the date, `%I:%M %p` for 12 hours or
   `%H:%M %Z` for a zone label.
 - [ ] To opt in, run `python3 tools/manage.py configure --config-dir . --git-status on`.
   Launch a fresh `zj -s branch-check -n zjstatus` **from a repository**.

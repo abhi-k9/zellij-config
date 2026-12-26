@@ -7,3 +7,7 @@ select = ["E4", "E7", "E9", "F"]
 [tool.ruff.lint.per-file-ignores]
 "tools/manage.py" = ["E402"]
 "tests/test_regressions.py" = ["E402"]
+
+[tool.rumdl]
+# Allow long commands and tables, bare URLs and bold introductions.
+disable = ["MD013", "MD034", "MD036"]

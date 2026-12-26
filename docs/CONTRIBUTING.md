@@ -50,19 +50,12 @@ check against an export of staged files. Enable it with
 
 ## Run the linters
 
-For Markdown, install the locked Node dependencies and run the first block
-from the checkout. CI uses Node.js 24.
-
-```sh
-npm ci --ignore-scripts --no-audit --no-fund
-npm run lint:markdown
-```
-
-For the remaining checks, use a Python virtual environment and install
+Use a Python virtual environment for Ruff and rumdl. Install
 ShellCheck and HTML Tidy on PATH.
 
 ```sh
 python3 -m pip install --only-binary=:all: --require-hashes -r requirements-dev.txt
+rumdl check README.md VERSIONS.md THIRD_PARTY_NOTICES.md docs/*.md
 python3 -m ruff check tools tests
 shellcheck -s sh setup.sh check.sh hooks/pre-commit launcher/zj
 python3 tools/lint_workflow.py
@@ -76,6 +69,25 @@ sheet.
 - [ ] Markdown lint, Ruff, ShellCheck and actionlint exit successfully.
   Some print nothing when there are no findings.
 - [ ] Review Tidy warnings. CI accepts status 0 or 1. Status 2 means errors.
+
+## Update a shortcut
+
+The [shortcut catalogue](../tools/zjconfig/shortcuts.py) feeds `zj keys`, the
+quick-start table and the searchable HTML sheet. Each entry names its mode,
+key alternatives, expected Zellij action and optional search terms.
+Use `quick=True` for the short list and `custom=True` for a repository binding.
+
+- [ ] Check the intended mode in `zellij setup --dump-keybinds default`.
+  For custom bindings, edit [config.kdl](../config.kdl). Update the catalogue
+  and any affected hints in [zjstatus](../layouts/zjstatus.kdl).
+- [ ] Run `python3 tools/manage.py shortcuts`. Review the generated sections
+  between the shortcut markers. Leave the markers in place.
+- [ ] Run `python3 tools/manage.py check`. Static checks compare both guides
+  and custom bindings, including short bar hints and their previews. Full checks also compare the listed actions and mode
+  prefixes with the selected executable’s preset. Personal remaps are outside
+  this comparison.
+- [ ] Try `zj keys close tab`, the [browser checklist](../cheatsheets/verification-checklist.html#item-16)
+  and the live search in a new session. Verify each gives the intended sequence.
 
 ## Try a layout change
 
@@ -104,7 +116,7 @@ if your terminal already selects another config.
 1. The platform wrapper in `launcher/` locates the Python helper and forwards
    the argument list. Both the checkout and installed launchers reach
    `zjconfig.cli.main` through `manage.py`. [Unix wrapper](../launcher/zj) · [CLI dispatch](../tools/zjconfig/cli.py)
-2. `launcher.launch` handles `doctor` and update checks itself. For native
+2. `launcher.launch` handles launcher help, `keys`, `doctor` and update checks itself. For native
    commands it asks `runtime.starts_session` whether the invocation might start a
    session. The root option reader stops at a subcommand so, for example,
    `attach -c` retains its native meaning. [Launcher](../tools/zjconfig/launcher.py) · [Argument reader](../tools/zjconfig/arguments.py)
@@ -169,7 +181,8 @@ for host-specific input, clipboard, fonts and recovery.
 - [ ] Review `git ls-files` and `git diff --check`. Exclude local settings,
   backups, credentials, build directories and machine-specific paths.
 - [ ] Run `python3 tools/manage.py versions check`. Compare host and plugin
-  releases, checksums, supported platforms and permissions. Run `npm audit`.
+  releases, checksums, supported platforms and permissions. Review the pinned wheel hashes in
+  [requirements-dev.txt](../requirements-dev.txt) against PyPI before changing tools.
 - [ ] Compare the [zjstatus notice](../licenses/zjstatus.txt) with the tagged
   upstream license. Review changed terms before distributing new bytes.
 - [ ] For a new plugin release, review its tagged dependency list, licenses

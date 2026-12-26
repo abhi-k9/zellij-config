@@ -45,13 +45,13 @@
     <div class="demo">
       <span class="compact">Zellij (studio)  NORMAL  main  shell</span>
       <span class="normal"><b>NORMAL</b></span>
-      <span class="pane"><b>PANE</b> r:Right d:Down x:Close f:Full</span>
-      <span class="tab"><b>TAB</b> n:New x:Close r:Rename 1-9:Go</span>
-      <span class="session"><b>SESSION</b> w:List h:Help d:Detach q:Quit</span>
+      <span class="pane"><b>PANE</b> r:Right d:Down x:Close</span>
+      <span class="tab"><b>TAB</b> n:New x:Close r:Rename</span>
+      <span class="session"><b>SESSION</b> h:Keys d:Detach q:Quit</span>
       <span class="locked"><b>LOCKED</b> F12 unlock</span>
       <span class="sync"><b>NORMAL</b></span>
       <span class="tabs"><strong> SYNC </strong><b>[1:main]</b>  2:shell</span>
-      <span class="context"><span class="mauve">studio</span>  <span class="peach">vertical</span>  Wed 23 Dec | 15:42</span>
+      <span class="context"><span class="mauve">studio</span>  <span class="peach">vertical</span>  15:42</span>
     </div>
   </fieldset>
   <div class="lead">Use <kbd>Ctrl+p</kbd>, <kbd>Ctrl+t</kbd> or <kbd>Ctrl+o</kbd> for Pane, Tab or Session hints.
@@ -77,8 +77,8 @@ pane size=1 borderless=true {
 <div class="card">
   <div class="card-header"><h2 id="search">Find a shortcut, file or past output</h2></div>
   <table>
-    <tr><td>Shortcut</td><td><kbd>Ctrl+o</kbd> <kbd>h</kbd> opens Settings. Press <kbd>/</kbd>, type <code>CloseTab</code>, then <kbd>Down</kbd> and <kbd>Enter</kbd> to open Key bindings.</td></tr>
-    <tr><td>Action</td><td>Press <kbd>/</kbd> again and enter <code>CloseTab</code>. The result shows <strong>Tab x</strong>. Press <kbd>Esc</kbd> to clear, go back and close. <a href="../docs/QUICK_START.md#find-a-shortcut">Step-by-step guide</a></td></tr>
+    <tr><td>Shortcut</td><td><kbd>Alt+/</kbd> or <kbd>Ctrl+o</kbd> then <kbd>h</kbd> opens Key bindings. In a shell, try <code>zj keys close tab</code>.</td></tr>
+    <tr><td>Action</td><td>Press <kbd>/</kbd> and enter <code>CloseTab</code>. The result shows <strong>Tab x</strong>. Press <kbd>Esc</kbd> to clear, go back and close. <a href="../docs/QUICK_START.md#find-a-shortcut">Step-by-step guide</a></td></tr>
     <tr><td>Files</td><td>Run <code>zellij plugin --floating -- zellij:strider</code> in a pane to browse files.</td></tr>
     <tr><td>Scrollback</td><td><kbd>Ctrl+s</kbd> <kbd>s</kbd>, type a query, then <kbd>Enter</kbd> to search pane history.</td></tr>
     <tr><td>Project</td><td>Use your editor, or optional tools such as <code>fzf</code> for names and <code>rg</code> for file contents. Run project scripts in a shell or layout.</td></tr>
@@ -101,8 +101,8 @@ pane size=1 borderless=true {
   <table>
     <tr><td>First use</td><td>Click the bar to focus its one-row prompt. zjstatus requests <code>ReadApplicationState</code>, <code>ChangeApplicationState</code> and <code>RunCommands</code> even with Git off. Approve only if trusted.</td></tr>
     <tr><td>Aliases</td><td>The layout names <code>zjstatus</code>. The <a href="../config.kdl">config</a> maps that alias to a pinned release. A separate deployment uses a local <code>file:</code> path.</td></tr>
-    <tr><td>Offline</td><td>Set <code>ZJ_OFFLINE=1</code> for <code>zj</code> to use a verified cache or shipped copy. Clear it to allow downloads. Plain <code>zellij</code> uses its own cache. <a href="../docs/QUICK_START.md#start-without-a-network-connection">Commands by shell</a></td></tr>
-    <tr><td>Missing bar</td><td>Check <code>zj doctor</code>, then <a href="../docs/CONFIGURATION.md#how-the-launcher-verifies-plugins">verify the files</a>. Check live releases with <code>zj --check-updates</code>.</td></tr>
+    <tr><td>Offline</td><td>Set <code>ZJ_OFFLINE=1</code> for <code>zj</code> to use a verified cache or shipped copy. Clear it to allow a repair download if both local copies fail. Plain <code>zellij</code> uses its own cache. <a href="../docs/QUICK_START.md#start-without-a-network-connection">Commands by shell</a></td></tr>
+    <tr><td>Missing bar</td><td>Check <code>zj doctor -n zjstatus</code>, then <a href="../docs/CONFIGURATION.md#how-the-launcher-verifies-plugins">verify the files</a>. Check live releases with <code>zj --check-updates</code>.</td></tr>
   </table>
 </div>
 

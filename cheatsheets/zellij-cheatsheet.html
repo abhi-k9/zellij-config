@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Zellij — Cheat Sheet</title>
 <link rel="stylesheet" href="reference.css">
+<script src="keys.js" defer></script>
 </head>
 <body id="top">
 <a href="#content" class="skip">Skip to reference</a>
@@ -21,14 +22,8 @@
   <a href="verification-checklist.html">Terminal checklist</a>
 </nav>
 <nav aria-label="On this page">
-  <a href="#modes">Modes</a>
-  <a href="#normal">Normal</a>
-  <a href="#pane">Panes</a>
-  <a href="#tab">Tabs</a>
-  <a href="#move">Resize and move</a>
-  <a href="#scroll">Scroll and search</a>
-  <a href="#session">Sessions</a>
-  <a href="#locked">Lock and tmux</a>
+  <a href="#modes">Find shortcuts</a>
+  <a href="#locked">Lock and mouse</a>
   <a href="#cli">Commands</a>
   <a href="#layouts">Layouts</a>
   <a href="#options">Options</a>
@@ -36,172 +31,191 @@
 
 <main id="content" class="grid">
 
-<div class="card col-full">
-  <div class="card-header"><h2 id="modes">Modes</h2><span class="note">Press the combination, release it, then press the action key. Esc leaves most modes. Press F12 to unlock.</span></div>
-  <table style="border-collapse:collapse">
-    <tr>
-      <td style="width:11%"><kbd class="lavender">F12</kbd></td><td style="padding-right:16px"><strong>Locked</strong> — keys pass through (manual toggle; Ctrl+g stays available to apps)</td>
-      <td style="width:11%"><kbd class="blue">Ctrl+p</kbd></td><td style="padding-right:16px"><strong>Pane</strong> — create, close, focus, resize, float</td>
-      <td style="width:11%"><kbd class="green">Ctrl+t</kbd></td><td><strong>Tab</strong> — create, close, rename, reorder</td>
-    </tr>
-    <tr>
-      <td><kbd class="yellow">Ctrl+n</kbd></td><td style="padding-right:16px"><strong>Resize</strong> — resize focused pane interactively</td>
-      <td><kbd class="peach">Ctrl+h</kbd></td><td style="padding-right:16px"><strong>Move</strong> — move focused pane around the grid</td>
-      <td><kbd class="teal">Ctrl+s</kbd></td><td><strong>Scroll</strong> — scroll/search the scrollback buffer</td>
-    </tr>
-    <tr>
-      <td><kbd class="mauve">Ctrl+o</kbd></td><td style="padding-right:16px"><strong>Session</strong> — detach, switch, configure, layouts</td>
-      <td><kbd class="sapphire">Ctrl+b</kbd></td><td style="padding-right:16px"><strong>Tmux</strong> — tmux-compatible bindings layer</td>
-      <td><kbd class="red">Ctrl+q</kbd> <span class="badge active">unbound</span></td><td>Use <kbd>Ctrl+o</kbd> <kbd>q</kbd> for the native dialog. <kbd>Esc</kbd> cancels.</td>
-    </tr>
+<section id="modes" class="card col-full finder">
+  <h2>Find a shortcut</h2>
+  <p>Start in Normal. Hold keys joined by <strong>+</strong> together. Release the mode shortcut before the next key.
+    For example, <kbd>Ctrl+t</kbd> then <kbd>x</kbd> closes the tab and its panes.</p>
+  <div id="filters" hidden>
+    <label for="query">Search keys and actions
+      <input type="search" id="query" placeholder="Try close tab, maximize or Ctrl+p" autocomplete="off" aria-keyshortcuts="/">
+    </label>
+    <label for="mode">Mode
+      <select id="mode"><option value="">All modes</option></select>
+    </label>
+    <button type="button" id="reset">Clear</button>
+    <span role="status" id="summary"></span>
+  </div>
+  <p class="note">Custom marks this config’s changes. Other shortcuts come from Zellij. In a session, press
+    <kbd>Alt+/</kbd> to <a href="../docs/QUICK_START.md#find-a-shortcut">check your live bindings</a>.</p>
+</section>
+
+<div class="grid col-full results">
+<!-- shortcuts:start -->
+
+<section class="card" data-mode="normal">
+  <div class="card-header"><h2 id="normal">Normal mode</h2><span class="mode-badge">Start here</span></div>
+  <table>
+    <tr data-terms=" LaunchOrFocusPlugin configuration help shortcuts"><td><kbd class="blue">Alt+/</kbd></td><td>Search key bindings <span class="badge active">Custom</span></td></tr>
+    <tr data-terms=" SwitchToMode Locked passthrough editor"><td><kbd class="blue">F12</kbd></td><td>Lock or unlock input <span class="badge active">Custom</span></td></tr>
+    <tr data-terms=" NewPane new split"><td><kbd class="blue">Alt+n</kbd></td><td>Create a pane in available space</td></tr>
+    <tr data-terms=" ToggleFloatingPanes "><td><kbd class="blue">Alt+f</kbd></td><td>Show or hide floating panes</td></tr>
+    <tr data-terms=" MoveTab Left "><td><kbd class="blue">Alt+i</kbd></td><td>Move tab left</td></tr>
+    <tr data-terms=" MoveTab Right "><td><kbd class="blue">Alt+o</kbd></td><td>Move tab right</td></tr>
+    <tr data-terms=" Resize Increase "><td><kbd class="blue">Alt+=</kbd></td><td>Grow focused pane</td></tr>
+    <tr data-terms=" Resize Decrease "><td><kbd class="blue">Alt+-</kbd></td><td>Shrink focused pane</td></tr>
+    <tr data-terms=" TogglePaneInGroup "><td><kbd class="blue">Alt+p</kbd></td><td>Mark pane for group actions</td></tr>
+    <tr data-terms=" ToggleGroupMarking "><td><kbd class="blue">Alt+Shift+p</kbd></td><td>Toggle group marking</td></tr>
+    <tr data-terms=" MoveFocusOrTab Left navigate"><td><kbd class="blue">Alt+h</kbd> or <kbd class="blue">Alt+Left</kbd></td><td>Focus left or previous tab at edge</td></tr>
+    <tr data-terms=" MoveFocusOrTab Right navigate"><td><kbd class="blue">Alt+l</kbd> or <kbd class="blue">Alt+Right</kbd></td><td>Focus right or next tab at edge</td></tr>
+    <tr data-terms=" MoveFocus Down navigate"><td><kbd class="blue">Alt+j</kbd> or <kbd class="blue">Alt+Down</kbd></td><td>Focus down</td></tr>
+    <tr data-terms=" MoveFocus Up navigate"><td><kbd class="blue">Alt+k</kbd> or <kbd class="blue">Alt+Up</kbd></td><td>Focus up</td></tr>
+    <tr data-terms=" PreviousSwapLayout layout"><td><kbd class="blue">Alt+[</kbd></td><td>Previous pane arrangement</td></tr>
+    <tr data-terms=" NextSwapLayout layout"><td><kbd class="blue">Alt+]</kbd></td><td>Next pane arrangement</td></tr>
   </table>
+</section>
+<section class="card" data-mode="pane">
+  <div class="card-header"><h2 id="pane">Pane mode</h2><span class="mode-badge">Ctrl+p</span></div>
+  <table>
+    <tr data-terms="Ctrl+p NewPane Right vertical new pane"><td><kbd class="green">r</kbd></td><td>Split right</td></tr>
+    <tr data-terms="Ctrl+p NewPane Down horizontal new pane"><td><kbd class="green">d</kbd></td><td>Split below</td></tr>
+    <tr data-terms="Ctrl+p NewPane "><td><kbd class="green">n</kbd></td><td>New pane in available space</td></tr>
+    <tr data-terms="Ctrl+p NewFloatingPane "><td><kbd class="green">a</kbd></td><td>New floating pane</td></tr>
+    <tr data-terms="Ctrl+p NewPane stacked "><td><kbd class="green">s</kbd></td><td>New stacked pane</td></tr>
+    <tr data-terms="Ctrl+p CloseFocus kill exit remove"><td><kbd class="green">x</kbd></td><td>Close focused pane</td></tr>
+    <tr data-terms="Ctrl+p ToggleFocusFullscreen zoom maximize restore"><td><kbd class="green">f</kbd></td><td>Toggle fullscreen</td></tr>
+    <tr data-terms="Ctrl+p ToggleFocusNoUiFullscreen zoom maximize"><td><kbd class="green">Shift+f</kbd></td><td>Fullscreen without bars</td></tr>
+    <tr data-terms="Ctrl+p TogglePaneFrames borders"><td><kbd class="green">z</kbd></td><td>Toggle pane frames</td></tr>
+    <tr data-terms="Ctrl+p ToggleBars status zjstatus"><td><kbd class="green">Shift+z</kbd></td><td>Show or hide bars across tabs</td></tr>
+    <tr data-terms="Ctrl+p ToggleFloatingPanes "><td><kbd class="green">w</kbd></td><td>Show or hide floating panes</td></tr>
+    <tr data-terms="Ctrl+p TogglePaneEmbedOrFloating "><td><kbd class="green">e</kbd></td><td>Embed or float pane</td></tr>
+    <tr data-terms="Ctrl+p TogglePanePinned "><td><kbd class="green">i</kbd></td><td>Pin floating pane on top</td></tr>
+    <tr data-terms="Ctrl+p SwitchToMode RenamePane "><td><kbd class="green">c</kbd></td><td>Rename pane</td></tr>
+    <tr data-terms="Ctrl+p SwitchFocus "><td><kbd class="green">p</kbd></td><td>Cycle focus</td></tr>
+    <tr data-terms="Ctrl+p FocusLastPane "><td><kbd class="green">;</kbd></td><td>Focus last pane</td></tr>
+    <tr data-terms="Ctrl+p MoveFocus Left "><td><kbd class="green">h</kbd> or <kbd class="green">Left</kbd></td><td>Focus left</td></tr>
+    <tr data-terms="Ctrl+p MoveFocus Down "><td><kbd class="green">j</kbd> or <kbd class="green">Down</kbd></td><td>Focus down</td></tr>
+    <tr data-terms="Ctrl+p MoveFocus Up "><td><kbd class="green">k</kbd> or <kbd class="green">Up</kbd></td><td>Focus up</td></tr>
+    <tr data-terms="Ctrl+p MoveFocus Right "><td><kbd class="green">l</kbd> or <kbd class="green">Right</kbd></td><td>Focus right</td></tr>
+  </table>
+</section>
+<section class="card" data-mode="tab">
+  <div class="card-header"><h2 id="tab">Tab mode</h2><span class="mode-badge">Ctrl+t</span></div>
+  <table>
+    <tr data-terms="Ctrl+t NewTab "><td><kbd class="mauve">n</kbd></td><td>Create a new tab</td></tr>
+    <tr data-terms="Ctrl+t CloseTab kill exit remove"><td><kbd class="mauve">x</kbd></td><td>Close tab and all its panes</td></tr>
+    <tr data-terms="Ctrl+t SwitchToMode RenameTab "><td><kbd class="mauve">r</kbd></td><td>Rename tab</td></tr>
+    <tr data-terms="Ctrl+t ToggleActiveSyncTab broadcast sync"><td><kbd class="mauve">s</kbd></td><td>Toggle synchronized input to all panes</td></tr>
+    <tr data-terms="Ctrl+t GoToTab 1 jump number"><td><kbd class="mauve">1</kbd></td><td>Select tab 1 (use 1 through 9)</td></tr>
+    <tr data-terms="Ctrl+t GoToPreviousTab "><td><kbd class="mauve">h</kbd> or <kbd class="mauve">Left</kbd></td><td>Previous tab</td></tr>
+    <tr data-terms="Ctrl+t GoToNextTab "><td><kbd class="mauve">l</kbd> or <kbd class="mauve">Right</kbd></td><td>Next tab</td></tr>
+    <tr data-terms="Ctrl+t ToggleTab "><td><kbd class="mauve">Tab</kbd></td><td>Return to last-used tab</td></tr>
+    <tr data-terms="Ctrl+t BreakPane "><td><kbd class="mauve">b</kbd></td><td>Move focused pane to a new tab</td></tr>
+    <tr data-terms="Ctrl+t BreakPaneRight "><td><kbd class="mauve">]</kbd></td><td>Move pane to next tab</td></tr>
+    <tr data-terms="Ctrl+t BreakPaneLeft "><td><kbd class="mauve">[</kbd></td><td>Move pane to previous tab</td></tr>
+  </table>
+</section>
+<section class="card" data-mode="session">
+  <div class="card-header"><h2 id="session">Session mode</h2><span class="mode-badge">Ctrl+o</span></div>
+  <table>
+    <tr data-terms="Ctrl+o LaunchOrFocusPlugin configuration keys help shortcuts"><td><kbd class="flamingo">h</kbd></td><td>Open Key bindings <span class="badge active">Custom</span></td></tr>
+    <tr data-terms="Ctrl+o Detach exit disconnect"><td><kbd class="flamingo">d</kbd></td><td>Detach and leave programs running</td></tr>
+    <tr data-terms="Ctrl+o LaunchOrFocusPlugin session-manager list manager attach"><td><kbd class="flamingo">w</kbd></td><td>Switch or resurrect a session</td></tr>
+    <tr data-terms="Ctrl+o SwitchToMode RenameSession "><td><kbd class="flamingo">r</kbd></td><td>Rename session</td></tr>
+    <tr data-terms="Ctrl+o Quit close exit kill"><td><kbd class="flamingo">q</kbd></td><td>Open quit dialog for everyone (Esc cancels) <span class="badge active">Custom</span></td></tr>
+    <tr data-terms="Ctrl+o LaunchOrFocusPlugin configuration configure"><td><kbd class="flamingo">c</kbd></td><td>Open Settings</td></tr>
+    <tr data-terms="Ctrl+o LaunchOrFocusPlugin zellij:layout-manager "><td><kbd class="flamingo">l</kbd></td><td>Open layout manager</td></tr>
+    <tr data-terms="Ctrl+o LaunchOrFocusPlugin plugin-manager "><td><kbd class="flamingo">p</kbd></td><td>Open plugin manager</td></tr>
+    <tr data-terms="Ctrl+o LaunchOrFocusPlugin zellij:about "><td><kbd class="flamingo">a</kbd></td><td>About Zellij</td></tr>
+    <tr data-terms="Ctrl+o LaunchOrFocusPlugin zellij:share "><td><kbd class="flamingo">s</kbd></td><td>Web sharing</td></tr>
+    <tr data-terms="Ctrl+o ToggleSessionCard "><td><kbd class="flamingo">i</kbd></td><td>Toggle session card</td></tr>
+    <tr data-terms="Ctrl+o ToggleSession "><td><kbd class="flamingo">Tab</kbd></td><td>Toggle session</td></tr>
+    <tr data-terms="Ctrl+o GoToPreviousSession "><td><kbd class="flamingo">Left</kbd></td><td>Previous session</td></tr>
+    <tr data-terms="Ctrl+o GoToNextSession "><td><kbd class="flamingo">Right</kbd></td><td>Next session</td></tr>
+    <tr data-terms="Ctrl+o ToggleHostFullscreen "><td><kbd class="flamingo">f</kbd></td><td>Toggle host fullscreen</td></tr>
+    <tr data-terms="Ctrl+o FocusHostSession "><td><kbd class="flamingo">]</kbd></td><td>Focus host session</td></tr>
+    <tr data-terms="Ctrl+o FocusGuestSession "><td><kbd class="flamingo">[</kbd></td><td>Focus guest session</td></tr>
+  </table>
+</section>
+<section class="card" data-mode="resize">
+  <div class="card-header"><h2 id="resize">Resize mode</h2><span class="mode-badge">Ctrl+n</span></div>
+  <table>
+    <tr data-terms="Ctrl+n Resize Increase Left "><td><kbd class="peach">h</kbd> or <kbd class="peach">Left</kbd></td><td>Expand left</td></tr>
+    <tr data-terms="Ctrl+n Resize Increase Down "><td><kbd class="peach">j</kbd> or <kbd class="peach">Down</kbd></td><td>Expand down</td></tr>
+    <tr data-terms="Ctrl+n Resize Increase Up "><td><kbd class="peach">k</kbd> or <kbd class="peach">Up</kbd></td><td>Expand up</td></tr>
+    <tr data-terms="Ctrl+n Resize Increase Right "><td><kbd class="peach">l</kbd> or <kbd class="peach">Right</kbd></td><td>Expand right</td></tr>
+    <tr data-terms="Ctrl+n Resize "><td><kbd class="peach">H</kbd> or <kbd class="peach">J</kbd> or <kbd class="peach">K</kbd> or <kbd class="peach">L</kbd></td><td>Shrink left, down, up or right (uppercase)</td></tr>
+    <tr data-terms="Ctrl+n Resize Increase "><td><kbd class="peach">=</kbd></td><td>Grow pane</td></tr>
+    <tr data-terms="Ctrl+n Resize Decrease "><td><kbd class="peach">-</kbd></td><td>Shrink pane</td></tr>
+  </table>
+</section>
+<section class="card" data-mode="move">
+  <div class="card-header"><h2 id="move">Move mode</h2><span class="mode-badge">Ctrl+h</span></div>
+  <table>
+    <tr data-terms="Ctrl+h MovePane Left "><td><kbd class="teal">h</kbd> or <kbd class="teal">Left</kbd></td><td>Move pane left</td></tr>
+    <tr data-terms="Ctrl+h MovePane Down "><td><kbd class="teal">j</kbd> or <kbd class="teal">Down</kbd></td><td>Move pane down</td></tr>
+    <tr data-terms="Ctrl+h MovePane Up "><td><kbd class="teal">k</kbd> or <kbd class="teal">Up</kbd></td><td>Move pane up</td></tr>
+    <tr data-terms="Ctrl+h MovePane Right "><td><kbd class="teal">l</kbd> or <kbd class="teal">Right</kbd></td><td>Move pane right</td></tr>
+    <tr data-terms="Ctrl+h MovePane "><td><kbd class="teal">n</kbd> or <kbd class="teal">Tab</kbd></td><td>Cycle to next position</td></tr>
+  </table>
+</section>
+<section class="card" data-mode="scroll">
+  <div class="card-header"><h2 id="scroll">Scroll mode</h2><span class="mode-badge">Ctrl+s</span></div>
+  <table>
+    <tr data-terms="Ctrl+s SwitchToMode EnterSearch find"><td><kbd class="lavender">s</kbd></td><td>Search scrollback (type query, press Enter)</td></tr>
+    <tr data-terms="Ctrl+s ScrollDown "><td><kbd class="lavender">j</kbd> or <kbd class="lavender">Down</kbd></td><td>Scroll down a line</td></tr>
+    <tr data-terms="Ctrl+s ScrollUp "><td><kbd class="lavender">k</kbd> or <kbd class="lavender">Up</kbd></td><td>Scroll up a line</td></tr>
+    <tr data-terms="Ctrl+s HalfPageScrollDown "><td><kbd class="lavender">d</kbd></td><td>Half page down</td></tr>
+    <tr data-terms="Ctrl+s HalfPageScrollUp "><td><kbd class="lavender">u</kbd></td><td>Half page up</td></tr>
+    <tr data-terms="Ctrl+s PageScrollDown "><td><kbd class="lavender">PageDown</kbd></td><td>Full page down</td></tr>
+    <tr data-terms="Ctrl+s PageScrollUp "><td><kbd class="lavender">PageUp</kbd></td><td>Full page up</td></tr>
+    <tr data-terms="Ctrl+s ScrollToBottom "><td><kbd class="lavender">Ctrl+c</kbd></td><td>Return to live output</td></tr>
+    <tr data-terms="Ctrl+s EditScrollback "><td><kbd class="lavender">e</kbd></td><td>Open scrollback in your editor</td></tr>
+    <tr data-terms="Ctrl+s CopyLastCommandOutput "><td><kbd class="lavender">c</kbd></td><td>Copy last command output</td></tr>
+  </table>
+</section>
+<section class="card" data-mode="search">
+  <div class="card-header"><h2 id="search">Search results</h2><span class="mode-badge">Ctrl+s then s then query then Enter</span></div>
+  <table>
+    <tr data-terms="Ctrl+s then s then query then Enter Search down "><td><kbd class="yellow">n</kbd></td><td>Next match</td></tr>
+    <tr data-terms="Ctrl+s then s then query then Enter Search up "><td><kbd class="yellow">p</kbd></td><td>Previous match</td></tr>
+    <tr data-terms="Ctrl+s then s then query then Enter SearchToggleOption CaseSensitivity "><td><kbd class="yellow">c</kbd></td><td>Toggle case sensitivity</td></tr>
+    <tr data-terms="Ctrl+s then s then query then Enter SearchToggleOption Wrap "><td><kbd class="yellow">w</kbd></td><td>Toggle wrap-around</td></tr>
+    <tr data-terms="Ctrl+s then s then query then Enter SearchToggleOption WholeWord "><td><kbd class="yellow">o</kbd></td><td>Toggle whole-word matching</td></tr>
+  </table>
+</section>
+<section class="card" data-mode="tmux">
+  <div class="card-header"><h2 id="tmux">Tmux mode</h2><span class="mode-badge">Ctrl+b</span></div>
+  <table>
+    <tr data-terms="Ctrl+b NewPane Right "><td><kbd class="sky">%</kbd></td><td>Split right</td></tr>
+    <tr data-terms="Ctrl+b NewPane Down "><td><kbd class="sky">&quot;</kbd></td><td>Split below</td></tr>
+    <tr data-terms="Ctrl+b MoveFocus "><td><kbd class="sky">h</kbd> or <kbd class="sky">j</kbd> or <kbd class="sky">k</kbd> or <kbd class="sky">l</kbd></td><td>Focus left, down, up or right</td></tr>
+    <tr data-terms="Ctrl+b GoToNextTab "><td><kbd class="sky">n</kbd></td><td>Next tab</td></tr>
+    <tr data-terms="Ctrl+b GoToPreviousTab "><td><kbd class="sky">p</kbd></td><td>Previous tab</td></tr>
+    <tr data-terms="Ctrl+b NewTab "><td><kbd class="sky">c</kbd></td><td>New tab</td></tr>
+    <tr data-terms="Ctrl+b CloseFocus "><td><kbd class="sky">x</kbd></td><td>Close focused pane</td></tr>
+    <tr data-terms="Ctrl+b ToggleFocusFullscreen zoom maximize"><td><kbd class="sky">z</kbd></td><td>Toggle fullscreen</td></tr>
+    <tr data-terms="Ctrl+b Detach "><td><kbd class="sky">d</kbd></td><td>Detach session</td></tr>
+    <tr data-terms="Ctrl+b NextSwapLayout "><td><kbd class="sky">Space</kbd></td><td>Next swap layout</td></tr>
+    <tr data-terms="Ctrl+b SwitchToMode Scroll "><td><kbd class="sky">[</kbd></td><td>Enter Scroll mode</td></tr>
+  </table>
+</section>
+
+<!-- shortcuts:end -->
 </div>
 
-<div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--lavender)"></div><h2 id="normal">Normal Mode</h2><span class="mode-badge">shared shortcuts exclude Locked</span></div>
+<section class="card">
+  <div class="card-header"><h2 id="locked">Lock, safety and mouse</h2></div>
   <table>
-    <tr class="divider"><td colspan="2">Quick pane actions (no mode switch)</td></tr>
-    <tr><td><kbd>Alt+n</kbd></td><td>New pane (largest available space)</td></tr>
-    <tr><td><kbd>Alt+f</kbd></td><td>Toggle floating panes</td></tr>
-    <tr><td><kbd>Alt+i</kbd> / <kbd>Alt+o</kbd></td><td>Move tab left / right</td></tr>
-    <tr><td><kbd>Alt+=</kbd> / <kbd>Alt+-</kbd></td><td>Grow / shrink the focused pane</td></tr>
-    <tr><td><kbd>Alt+p</kbd></td><td>Toggle pane in group (multi-select)</td></tr>
-    <tr><td><kbd>Alt+Shift+p</kbd></td><td>Toggle group marking on/off</td></tr>
-    <tr class="divider"><td colspan="2">Focus navigation</td></tr>
-    <tr><td><kbd>Alt+h</kbd> / <kbd>Alt+Left</kbd></td><td>Focus left / prev tab at edge</td></tr>
-    <tr><td><kbd>Alt+l</kbd> / <kbd>Alt+Right</kbd></td><td>Focus right / next tab at edge</td></tr>
-    <tr><td><kbd>Alt+j</kbd> / <kbd>Alt+Down</kbd></td><td>Focus down</td></tr>
-    <tr><td><kbd>Alt+k</kbd> / <kbd>Alt+Up</kbd></td><td>Focus up</td></tr>
-    <tr class="divider"><td colspan="2">Swap layouts (auto-arrange)</td></tr>
-    <tr><td><kbd>Alt+[</kbd></td><td>Previous swap layout</td></tr>
-    <tr><td><kbd>Alt+]</kbd></td><td>Next swap layout</td></tr>
-    <tr><td colspan="2" class="note">Cycle vertical / horizontal / stacked / half-stacked arrangements (from <code>layouts/*.swap.kdl</code>); <code>auto_layout true</code> applies them as you open panes</td></tr>
-    <tr class="divider"><td colspan="2">Mouse</td></tr>
-    <tr><td>Click pane</td><td>The first click focuses an inactive pane</td></tr>
-    <tr><td>Drag selection</td><td>Auto-copies to clipboard (<code>copy_on_select true</code>)</td></tr>
-    <tr><td>Hover pane</td><td>Frame highlight + help text (<code>mouse_hover_effects</code>, default on)</td></tr>
-    <tr><td>Wheel</td><td>Scroll the pane — enters Scroll mode (<code>scroll_mode_sync false</code> restores the old behavior)</td></tr>
-    <tr><td>Shift+drag</td><td>Bypass zellij — terminal-native selection</td></tr>
+    <tr><td><kbd>F12</kbd></td><td>In Locked, keys pass through to the program. Unlock with F12 (sometimes Fn+F12) or your <a href="../docs/GENERALIZATION.md#preference-options">chosen lock key</a>.</td></tr>
+    <tr><td><kbd>Ctrl+q</kbd></td><td>Unbound. Use <kbd>Ctrl+o</kbd> then <kbd>q</kbd>. Quit is selected and ends the session for everyone. Esc cancels.</td></tr>
+    <tr><td>Session manager</td><td><kbd>Ctrl+x</kbd> disconnects all other clients. Their programs keep running. Esc closes the manager.</td></tr>
+    <tr><td>Grouped panes</td><td>Check the count before pressing <kbd>c</kbd> to close all marked panes. Esc cancels.</td></tr>
+    <tr><td>Click or hover</td><td>Click to focus. Hover for frame hints. Alt+click marks a pane.</td></tr>
+    <tr><td>Drag selection</td><td>Copy on release. Hold Shift for terminal-native selection.</td></tr>
+    <tr><td>Wheel</td><td>Scroll the pane. Ctrl+wheel resizes from the edge.</td></tr>
+    <tr><td>Floating pane</td><td>Drag title to move or Ctrl+drag a border to resize.</td></tr>
   </table>
-</div>
-
-<div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--blue)"></div><h2 id="pane">Pane Mode</h2><span class="mode-badge">Ctrl+p</span></div>
-  <table>
-    <tr class="divider"><td colspan="2">Focus</td></tr>
-    <tr><td><kbd class="blue">h</kbd> <kbd class="blue">j</kbd> <kbd class="blue">k</kbd> <kbd class="blue">l</kbd></td><td>Focus left / down / up / right (or arrows)</td></tr>
-    <tr><td><kbd class="blue">p</kbd></td><td>Cycle focus to next pane</td></tr>
-    <tr class="divider"><td colspan="2">Create</td></tr>
-    <tr><td><kbd class="blue">a</kbd></td><td>New floating pane</td></tr>
-    <tr><td><kbd class="blue">s</kbd></td><td>New stacked pane</td></tr>
-    <tr><td><kbd class="blue">n</kbd></td><td>New pane (largest available)</td></tr>
-    <tr><td><kbd class="blue">d</kbd></td><td>New pane below (horizontal split)</td></tr>
-    <tr><td><kbd class="blue">r</kbd></td><td>New pane right (vertical split)</td></tr>
-    <tr><td><kbd class="blue">w</kbd></td><td>Toggle floating panes</td></tr>
-    <tr><td><kbd class="blue">e</kbd></td><td>Embed floating / float embedded</td></tr>
-    <tr class="divider"><td colspan="2">Manage</td></tr>
-    <tr><td><kbd class="blue">x</kbd></td><td>Close focused pane</td></tr>
-    <tr><td><kbd class="blue">f</kbd></td><td>Toggle fullscreen (zoom)</td></tr>
-    <tr><td><kbd class="blue">z</kbd></td><td>Toggle pane frames on/off</td></tr>
-    <tr><td><kbd class="blue">Shift+z</kbd></td><td>Show or hide bars across tabs. Layout stays the same.</td></tr>
-    <tr><td><kbd class="blue">i</kbd></td><td>Pin floating pane (stays on top)</td></tr>
-    <tr><td><kbd class="blue">c</kbd></td><td>Rename pane &gt; RenamePane mode</td></tr>
-    <tr><td colspan="2" class="note">Mark panes with <kbd>Alt+p</kbd> or Alt+left-click. Move with Alt+arrows. Check the count before pressing <kbd>c</kbd> to close the group immediately. <kbd>Esc</kbd> cancels.</td></tr>
-    <tr class="divider"><td colspan="2">Floating panes</td></tr>
-    <tr><td colspan="2" class="note">Drag pane title to move · Ctrl+drag border to resize · Ctrl+scroll resizes from the edge</td></tr>
-  </table>
-</div>
-
-<div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--green)"></div><h2 id="tab">Tab Mode</h2><span class="mode-badge">Ctrl+t</span></div>
-  <table>
-    <tr class="divider"><td colspan="2">Navigate</td></tr>
-    <tr><td><kbd class="green">h</kbd> / <kbd class="green">Left</kbd></td><td>Previous tab</td></tr>
-    <tr><td><kbd class="green">l</kbd> / <kbd class="green">Right</kbd></td><td>Next tab</td></tr>
-    <tr><td><kbd class="green">Tab</kbd></td><td>Toggle to the last-used tab</td></tr>
-    <tr><td><kbd class="green">1</kbd>–<kbd class="green">9</kbd></td><td>Jump to tab by number</td></tr>
-    <tr class="divider"><td colspan="2">Create / close</td></tr>
-    <tr><td><kbd class="green">n</kbd></td><td>New tab</td></tr>
-    <tr><td><kbd class="green">x</kbd></td><td>Close current tab</td></tr>
-    <tr class="divider"><td colspan="2">Manage</td></tr>
-    <tr><td><kbd class="green">r</kbd></td><td>Rename tab</td></tr>
-    <tr><td><kbd class="green">s</kbd></td><td>Toggle sync — broadcast input to all panes in tab</td></tr>
-    <tr><td><kbd class="green">b</kbd></td><td>Break focused pane out to new tab</td></tr>
-    <tr><td><kbd class="green">]</kbd> / <kbd class="green">[</kbd></td><td>Break pane to next / prev tab</td></tr>
-    <tr><td colspan="2" class="note">Bell from an unfocused tab shows <code>[!]</code> on its name</td></tr>
-  </table>
-</div>
-
-<div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--yellow)"></div><h2 id="move">Resize &amp; Move</h2></div>
-  <table>
-    <tr class="divider"><td colspan="2">Resize mode — <kbd class="yellow" style="font-size:9.5px">Ctrl+n</kbd></td></tr>
-    <tr><td><kbd class="yellow">h j k l</kbd></td><td>Expand toward left / down / up / right</td></tr>
-    <tr><td><kbd class="yellow">H J K L</kbd></td><td>Shrink from each side (uppercase)</td></tr>
-    <tr><td><kbd class="yellow">=</kbd> / <kbd class="yellow">-</kbd></td><td>Grow / shrink the focused pane (no direction needed; <kbd class="yellow">+</kbd> = <kbd class="yellow">=</kbd>)</td></tr>
-    <tr><td colspan="2" class="note">Hold key for continuous resize. <code>stacked_resize true</code> auto-stacks panes when squeezed</td></tr>
-    <tr class="divider"><td colspan="2">Move mode — <kbd class="peach" style="font-size:9.5px">Ctrl+h</kbd></td></tr>
-    <tr><td><kbd class="peach">h j k l</kbd></td><td>Move pane left / down / up / right (swap with neighbor)</td></tr>
-    <tr><td><kbd class="peach">n</kbd> / <kbd class="peach">Tab</kbd></td><td>Cycle pane to next position</td></tr>
-  </table>
-</div>
-
-<div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--teal)"></div><h2 id="scroll">Scroll &amp; Search</h2><span class="mode-badge">Ctrl+s</span></div>
-  <table>
-    <tr class="divider"><td colspan="2">Navigate the scrollback</td></tr>
-    <tr><td><kbd class="teal">j</kbd> / <kbd class="teal">k</kbd></td><td>Scroll down / up one line</td></tr>
-    <tr><td><kbd class="teal">d</kbd> / <kbd class="teal">u</kbd></td><td>Half-page down / up</td></tr>
-    <tr><td><kbd class="teal">PgDn</kbd> / <kbd class="teal">PgUp</kbd></td><td>Full page down / up</td></tr>
-    <tr><td><kbd class="teal">Ctrl+c</kbd></td><td>Jump to bottom (live) and exit scroll mode</td></tr>
-    <tr class="divider"><td colspan="2">Buffer actions</td></tr>
-    <tr><td><kbd class="teal">e</kbd></td><td>Edit scrollback with <code>scrollback_editor</code>, <code>$EDITOR</code> or <code>$VISUAL</code></td></tr>
-    <tr><td><kbd class="teal">s</kbd></td><td>Type a query and press <kbd>Enter</kbd> to start searching. <kbd>Esc</kbd> cancels entry.</td></tr>
-    <tr class="divider"><td colspan="2">Search results</td></tr>
-    <tr><td><kbd class="teal">n</kbd> / <kbd class="teal">p</kbd></td><td>Next / previous match</td></tr>
-    <tr><td><kbd class="teal">c</kbd> / <kbd class="teal">w</kbd> / <kbd class="teal">o</kbd></td><td>Toggle case / wrap-around / whole-word</td></tr>
-    <tr><td colspan="2" class="note">Scroll buffer: <code>scroll_buffer_size 10000</code> lines per pane (configurable)</td></tr>
-  </table>
-</div>
-
-<div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--mauve)"></div><h2 id="session">Session Mode</h2><span class="mode-badge">Ctrl+o</span></div>
-  <table>
-    <tr class="divider"><td colspan="2">In-mode keys</td></tr>
-    <tr><td><kbd class="mauve">d</kbd></td><td>Detach from session (keeps running)</td></tr>
-    <tr><td><kbd class="mauve">w</kbd></td><td>Open session manager (switch / resurrect)</td></tr>
-    <tr><td>In session manager: <kbd class="mauve">Ctrl+x</kbd></td><td>Disconnect all other clients of this session, keeping the current client and programs alive. Can clear a smaller nested client's viewport limit; collaborators will also detach. <kbd>Esc</kbd> closes the manager.</td></tr>
-    <tr><td><kbd class="mauve">c</kbd></td><td>Open configuration screen</td></tr>
-    <tr><td><kbd class="mauve">l</kbd></td><td>Open layout manager</td></tr>
-    <tr><td><kbd class="mauve">p</kbd></td><td>Plugin manager (install/manage)</td></tr>
-    <tr><td><kbd class="mauve">a</kbd></td><td>About screen</td></tr>
-    <tr><td><kbd class="mauve">s</kbd></td><td>Share — web sharing (<code>zellij:share</code>)</td></tr>
-    <tr><td><kbd class="mauve">i</kbd> / <kbd class="mauve">r</kbd></td><td>Toggle session card / rename session</td></tr>
-    <tr><td><kbd class="mauve">Tab</kbd> / <kbd class="mauve">Left</kbd> / <kbd class="mauve">Right</kbd></td><td>Toggle session / previous session / next session</td></tr>
-    <tr><td><kbd class="mauve">f</kbd></td><td>Toggle host fullscreen (<code>ToggleHostFullscreen</code>, default)</td></tr>
-    <tr><td><kbd class="mauve">]</kbd> / <kbd class="mauve">[</kbd></td><td>Focus host / guest session (<code>FocusHostSession</code> / <code>FocusGuestSession</code>)</td></tr>
-    <tr><td><kbd class="mauve">q</kbd></td><td>Native confirmation. <strong>Quit is selected and ends the session for everyone.</strong> Use Up or Down, then Enter. Esc cancels. Leave “Always do this” off.</td></tr>
-    <tr><td><kbd class="mauve">h</kbd></td><td>Settings. Press <kbd>/</kbd>, type <code>CloseTab</code>, then Down and Enter. Search again on the <a href="../docs/QUICK_START.md#find-a-shortcut">Key bindings page</a> for the action.</td></tr>
-    <tr><td colspan="2" class="note"><kbd>Ctrl+o</kbd> then <kbd>d</kbd> detaches. Use <code>zj attach --create NAME</code> to reconnect, recover or create. <a href="verification-checklist.html#item-6">Test session recovery</a> before relying on it.</td></tr>
-  </table>
-</div>
-
-<div class="card">
-  <div class="card-header"><div class="dot" style="background:var(--flamingo)"></div><h2 id="locked">Locked &amp; Tmux</h2></div>
-  <table>
-    <tr class="divider"><td colspan="2">Locked mode — <kbd class="flamingo" style="font-size:9.5px">F12</kbd></td></tr>
-    <tr><td colspan="2" class="note">Locked mode forwards keys to the running program except the unlock key. Press F12 before an application that needs Zellij's shortcuts, then again to leave. Status bar shows <strong>LOCKED</strong>. Some keyboards require Fn+F12.</td></tr>
-    <tr><td><kbd class="flamingo">F12</kbd></td><td>Toggle lock. Both presets leave Ctrl+g available to applications unless you <a href="../docs/GENERALIZATION.md#preference-options">change the lock key</a>.</td></tr>
-    <tr class="divider"><td colspan="2">Tmux mode — <kbd class="sapphire" style="font-size:9.5px">Ctrl+b</kbd></td></tr>
-    <tr><td colspan="2" class="note">Tmux-compatible layer for muscle memory. Press <kbd class="sapphire" style="font-size:9.5px">Ctrl+b</kbd> then:</td></tr>
-    <tr><td><kbd class="sapphire">%</kbd> / <kbd class="sapphire">"</kbd></td><td>Vertical split / horizontal split</td></tr>
-    <tr><td><kbd class="sapphire">h j k l</kbd></td><td>Focus left / down / up / right</td></tr>
-    <tr><td><kbd class="sapphire">n</kbd> / <kbd class="sapphire">p</kbd></td><td>Next / previous tab</td></tr>
-    <tr><td><kbd class="sapphire">c</kbd> / <kbd class="sapphire">x</kbd></td><td>New tab / close pane</td></tr>
-    <tr><td><kbd class="sapphire">z</kbd> / <kbd class="sapphire">d</kbd></td><td>Fullscreen / detach</td></tr>
-    <tr><td><kbd class="sapphire">Space</kbd> / <kbd class="sapphire">[</kbd></td><td>Next swap layout / enter Scroll mode</td></tr>
-  </table>
-</div>
+</section>
 
 <div class="card">
   <div class="card-header"><div class="dot" style="background:var(--sky)"></div><h2 id="cli">CLI Reference</h2></div>
@@ -231,7 +245,9 @@
     <tr><td><code>$ZJ_PYTHON</code> / <code>$ZJ_ZELLIJ_BIN</code></td><td>Literal interpreter / Zellij executable path for helpers</td></tr>
     <tr><td><code>zj doctor</code></td><td>Check executable, config, layout and cache paths. <a href="verification-checklist.html#first-session">Verify your first session</a>.</td></tr>
     <tr><td><code>ZJ_OFFLINE=1</code></td><td>Verify local copies and skip updates. Unset to reconnect.</td></tr>
-    <tr><td><code>ZJ_NO_UPDATE_CHECK=1</code></td><td>Skip automatic update checks while allowing plugin downloads</td></tr>
+    <tr><td><code>ZJ_AUTO_UPDATE_CHECK=1</code></td><td>Opt into background plugin notices. ZJ_NO_UPDATE_CHECK or offline mode takes precedence.</td></tr>
+    <tr><td><code>zj --check-updates</code></td><td>Compare pins online without changing them</td></tr>
+    <tr><td><code>zj keys close tab</code></td><td>Search offline from any shell. Run <code>zj --help</code> for examples.</td></tr>
     <tr><td><code>$ZJ_STATE_DIR</code></td><td>Override the private helper state directory</td></tr>
 
   </table>
@@ -302,7 +318,7 @@ layout {
       <td>Full borders <span class="badge active">activated</span> &nbsp;·&nbsp; 0.46 default is <code>"titles"</code>; <code>rounded_corners</code> needs <code>"full"</code></td>
     </tr>
     <tr>
-      <td><code>simplified_ui true</code></td><td>ASCII-friendly bar — no Nerd Font needed (commented in ours)</td>
+      <td><code>simplified_ui true</code></td><td>Portable separators enabled by default</td>
       <td><code>theme_dark</code> / <code>theme_light</code></td><td>Omit static <code>theme</code> and set both for automatic switching · <code>explicit_theme_hue</code> pins dark/light and ignores the terminal</td>
     </tr>
     <tr class="divider"><td colspan="4">Behavior</td></tr>

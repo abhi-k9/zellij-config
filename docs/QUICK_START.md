@@ -19,7 +19,7 @@ layout. Each pane opens a shell in your launch directory.
 | `default` | A `main` tab, a separate `shell` tab and a compact bar | `zj -s project -n default` |
 | `dev` | `code` with a large editor pane and a smaller shell, `git`, and a split `logs` tab | `zj -s myproject -n dev` |
 | `minimal` | One shell and a compact bar | `zj -s scratch -n minimal` |
-| `zjstatus` | The two default tabs with a [numbered tabs and mode hints](ZJSTATUS.md) | `zj -s dashboard -n zjstatus` |
+| `zjstatus` | The two default tabs with [numbered tabs and mode hints](ZJSTATUS.md) | `zj -s dashboard -n zjstatus` |
 
 - [ ] Run one command from the table. The tab names and pane arrangement
   should match its **What opens** column. Pane labels describe where to run
@@ -36,20 +36,31 @@ run `zellij action next-swap-layout` inside a tab with several panes.
 Start in **NORMAL** mode. Press the Ctrl combination, release it, then press
 the next key. Press **Esc** to leave Pane or Tab mode.
 
-| Task | Keys |
+<!-- shortcuts:start -->
+
+| Task | Keys from Normal |
 | --- | --- |
-| Split right or below | **Ctrl+p**, then **r** or **d** |
-| Focus a neighbor | **Alt+arrow** |
-| Toggle fullscreen or pane frames | **Ctrl+p**, then **f** or **z** |
-| Select a tab by number | **Ctrl+t**, then **1** through **9** |
-| Create a tab | **Ctrl+t**, then **n** |
-| Cycle pane arrangements | **Alt+[** or **Alt+]** |
-| Close the current tab and its panes | **Ctrl+t**, then **x** |
-| Close the focused pane | **Ctrl+p**, then **x** |
-| Search pane scrollback | **Ctrl+s**, then **s**, type the text and press **Enter** |
-| Open keybinding settings | **Ctrl+o**, then **h** |
-| Pass shortcuts through to the application | **F12** to lock, **F12** again to unlock |
-| Detach and keep programs running | **Ctrl+o**, then **d** |
+| Search key bindings | **Alt+/** |
+| Lock or unlock input | **F12** |
+| Focus right or next tab at edge | **Alt+l** |
+| Next pane arrangement | **Alt+]** |
+| Split right | **Ctrl+p**, then **r** |
+| Split below | **Ctrl+p**, then **d** |
+| Close focused pane | **Ctrl+p**, then **x** |
+| Toggle fullscreen | **Ctrl+p**, then **f** |
+| Show or hide bars across tabs | **Ctrl+p**, then **Shift+z** |
+| Create a new tab | **Ctrl+t**, then **n** |
+| Close tab and all its panes | **Ctrl+t**, then **x** |
+| Rename tab | **Ctrl+t**, then **r** |
+| Toggle synchronized input to all panes | **Ctrl+t**, then **s** |
+| Select tab 1 (use 1 through 9) | **Ctrl+t**, then **1** |
+| Open Key bindings | **Ctrl+o**, then **h** |
+| Detach and leave programs running | **Ctrl+o**, then **d** |
+| Switch or resurrect a session | **Ctrl+o**, then **w** |
+| Open quit dialog for everyone (Esc cancels) | **Ctrl+o**, then **q** |
+| Search scrollback (type query, press Enter) | **Ctrl+s**, then **s** |
+
+<!-- shortcuts:end -->
 
 Both presets leave **Ctrl+g** available to applications. Some keyboards
 require **Fn+F12**. See the [printable shortcut sheet](../cheatsheets/zellij-cheatsheet.html)
@@ -57,14 +68,26 @@ or [troubleshoot Windows key reports](TROUBLESHOOTING.md#ctrl-keys-print-keyboar
 
 ## Find a shortcut
 
-- [ ] Press **Ctrl+o**, then **h**. Zellij opens Settings. Press **/** and
-  type `CloseTab`. The result points to the **Key bindings** page.
-- [ ] Press **Down**, then **Enter** to open that page. Press **/** there
-  and type `CloseTab` again. Look for `Tab  x  CloseTab`. This means
-  **Ctrl+t**, then **x**. Use `CloseFocus` to look up closing a pane.
-- [ ] Press **Esc** to clear the search, then **Esc** to go back and again
-  to close Settings. Follow the bottom hints if the current page differs.
-  You should be back at the shell. No settings need saving.
+**From any shell**, run `zj keys close tab`. Expect `Ctrl+t then x`.
+Try `zj keys` for common actions, `zj keys maximize` for fullscreen or
+`zj keys pane` for pane commands. The reference covers shared shortcuts
+and the selected lock preference. Use the live list for personal remaps.
+
+**Inside Zellij**, start in Normal. You can look up a key without running it.
+
+- [ ] Press **Alt+/** or **Ctrl+o**, then **h**. Expect **Key bindings**.
+  If your terminal intercepts Alt or sends a different symbol, use the
+  second sequence. **Ctrl+o**, then **c** still opens all Settings.
+- [ ] Press **/** and type `CloseTab`. Look for `Tab  x  CloseTab`,
+  meaning **Ctrl+t**, then **x**. Use `CloseFocus` for a pane.
+- [ ] Press **Esc** to clear the search, then **Esc** as needed to return
+  to your shell. No settings need saving.
+
+**In a browser**, open the [local shortcut sheet](../cheatsheets/zellij-cheatsheet.html).
+Press **/** to search, pick a mode to narrow results and press **Esc** in
+the search field to reset. Try `split`, `kill`, `maximize` or `Ctrl+p`.
+The mode badge tells you what to press first. **Custom** marks this
+config’s bindings. Printing includes every row even after filtering.
 
 Watch the mode label as you enter **Ctrl+t** or **Ctrl+p**. The compact bar
 shows the mode and tabs. The full built-in status bar also lists contextual
@@ -86,6 +109,19 @@ Run project scripts directly in a shell or start them from a project layout.
   to close. If unsure, press **Esc**. The marks disappear and the panes stay open.
 - [ ] To close the marked panes, press **c**. Check that the panes you
   meant to keep are still running.
+
+## Name a tab or session
+
+- [ ] Press **Ctrl+t**, then **r**. Type a short tab name such as `logs`
+  and press **Enter**. The new name should appear on the bar. **Esc**
+  undoes an edit before you confirm it.
+- [ ] For a running workspace, **Ctrl+o**, then **r** renames the session.
+  Check the new name in **Ctrl+o**, then **w** before detaching.
+  Use that name when you reconnect.
+
+Choose short labels you are comfortable sharing in screenshots. The optional
+bar displays session and tab names. The optional Git widget can also reveal
+your branch name.
 
 ## Return to your workspace
 
@@ -152,4 +188,4 @@ zjstatus when needed. Plain `zellij` does not read this switch. Applications in 
   “undefined” message. Any nonempty value, including `0` or `false`, keeps
   offline mode enabled.
 
-To skip only notices, see [update checks](CONFIGURATION.md#update-notices).
+Background notices are opt-in. See [update checks](CONFIGURATION.md#update-notices).

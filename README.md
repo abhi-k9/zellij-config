@@ -31,6 +31,13 @@ WSL, macOS or Windows. You need three things.
 Skip `install-zellij` and the setup scripts for this installation.
 Already installed a copy by hand? [Migrate and remove old copies](docs/MIGRATE.md).
 
+## Look up a shortcut
+
+Run `zj keys close tab` in your shell. It prints **Ctrl+t then x**.
+Try `zj keys` for common actions or `zj --help` for launcher examples.
+Inside Zellij, press **Alt+/** or **Ctrl+o**, then **h** to
+[search the live bindings](docs/QUICK_START.md#find-a-shortcut).
+
 ## Your first session
 
 Open a terminal in your project folder. Use `zj` on every platform.
@@ -51,7 +58,9 @@ If something looks different, [check the selected files and session](docs/TROUBL
 [Update Zellij with your package manager](docs/INSTALL.md#update-or-revert-zellij).
 In a clean [Git checkout](docs/INSTALL.md#update-the-checkout), `git pull --ff-only`
 updates the config, optional bar and launcher together. Start a fresh session
-to pick up the changes.
+to pick up the changes. Plugin checks use local files first.
+Background [release notices](docs/CONFIGURATION.md#update-notices) are now opt-in.
+Use `zj --check-updates` for a one-time online comparison.
 
 [Roll back an update](docs/INSTALL.md#roll-back-a-checkout-update) ·
 [Undo a direct installation](docs/INSTALL.md#undo-a-direct-installation) ·
@@ -72,7 +81,8 @@ to pick up the changes.
 ## Printable cheatsheets
 
 Open the HTML files from your checkout in a browser to read or print them.
-Keep `reference.css` beside the sheets. GitHub’s file viewer shows the source.
+Keep `reference.css` and `keys.js` beside the sheets. Press **/** to search
+the shortcut sheet offline. GitHub’s file viewer shows the source.
 
 [Keys and commands](cheatsheets/zellij-cheatsheet.html) ·
 [Plugins and themes](cheatsheets/zellij-plugins-cheatsheet.html) ·

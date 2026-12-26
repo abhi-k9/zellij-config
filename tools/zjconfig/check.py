@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 from urllib.parse import unquote, urlsplit
 
+from . import shortcuts
 from .common import ConfigError, load_versions, plugin_url, sha256, zellij_executable
 from .install import LAUNCHERS, validate
 from .kdl import ConfigDocument, parse
@@ -26,18 +27,18 @@ REQUIRED = [
     'hooks/pre-commit', '.github/workflows/check.yml', 'THIRD_PARTY_NOTICES.md',
     'ci-tools.json', 'tools/lint_workflow.py', 'requirements-dev.txt',
     'tools/smoke_terminal.py',
-    '.gitattributes', '.gitignore', '.markdownlint.jsonc', 'package.json', 'package-lock.json', 'pyproject.toml',
+    '.gitattributes', '.gitignore', 'pyproject.toml',
     'tests/test_regressions.py', 'tests/test_portability.py', 'tests/test_preferences.py', 'tests/test_entrypoints.py',
     'tests/test_robustness.py', 'tests/test_concurrency_and_arguments.py',
-    'docs/GENERALIZATION.md', 'tests/test_configuration.py',
+    'tests/test_shortcuts.py', 'docs/ZJSTATUS.md', 'docs/GENERALIZATION.md', 'tests/test_configuration.py',
     'docs/QUICK_START.md', 'docs/TROUBLESHOOTING.md',
     *['layouts/' + name + suffix for name in ['minimal', 'default', 'dev', 'zjstatus']
       for suffix in ['.kdl', '.swap.kdl']],
-    'cheatsheets/reference.css',
+    'cheatsheets/reference.css', 'cheatsheets/keys.js',
     *['cheatsheets/' + name + '.html' for name in
       ['zellij-cheatsheet', 'zellij-plugins-cheatsheet', 'kdl-syntax-cheatsheet', 'verification-checklist']],
     *['tools/zjconfig/' + name + '.py' for name in
-      ['__init__', 'arguments', 'cli', 'common', 'install', 'kdl', 'launcher', 'plugin_files', 'runtime', 'versions', 'check', 'preferences']],
+      ['__init__', 'arguments', 'cli', 'common', 'install', 'kdl', 'launcher', 'plugin_files', 'runtime', 'shortcuts', 'versions', 'check', 'preferences']],
 ]
 
 
@@ -48,8 +49,13 @@ class Tags(HTMLParser):
         self.stack = []
         self.links = []
         self.anchors = set()
+        self.scripts = []
 
     def handle_starttag(self, tag, attrs):
+        if tag == 'script':
+            self.scripts.append(dict(attrs).get('src'))
+        if tag == 'link' and dict(attrs).get('href') != 'reference.css':
+            raise ConfigError('Keep cheat-sheet styles local in reference.css')
         self.links.extend(value for key, value in attrs if key in ['href', 'src'] and value)
         for key, value in attrs:
             if key == 'id' and value:
@@ -136,12 +142,18 @@ def check(root: Path, static=False) -> None:
         companion = name[:-9] + '.kdl' if name.endswith('.swap.kdl') else name[:-4] + '.swap.kdl'
         if companion not in layout_files:
             raise ConfigError(f'Layout/swap pair is incomplete: {name} needs {companion}')
+    shortcuts.guides(root)
+    shortcuts.check_hints(root)
+    shortcuts.check_bindings(document.roots)
     anchors = {}
     links = []
     for path in (root / 'cheatsheets').glob('*.html'):
         parser = Tags()
         parser.feed(path.read_text(encoding='utf-8'))
         parser.close()
+        expected_scripts = ['keys.js'] if path.name == 'zellij-cheatsheet.html' else []
+        if parser.scripts != expected_scripts:
+            raise ConfigError(f'Check offline script references in {path.name}')
         if parser.stack:
             raise ConfigError(f'Unclosed HTML tags in {path}')
         anchors[path.resolve()] = parser.anchors
@@ -165,6 +177,7 @@ def check(root: Path, static=False) -> None:
         zellij = zellij_executable(shutil.which)
     except ConfigError as error:
         raise ConfigError(f'{error}; use --static explicitly for static checks only') from error
+    shortcuts.check_bindings(document.roots, zellij)
     validate(root, zellij)
     from .preferences import PRESETS, render_directory, validate_settings
     with tempfile.TemporaryDirectory(prefix='zellij-profiles-') as directory:

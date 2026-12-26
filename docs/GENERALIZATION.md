@@ -24,7 +24,7 @@ settings back. Use an unused session name and run **one line at a time**.
   If the folder is wrong, correct `--config-dir` before saving.
 - [ ] **Save.** Look for `Saved` with the same path. Git ignores this file.
   Your tracked `config.kdl` and layouts should be unchanged.
-- [ ] **Launch.** Look for a date and time on the right of the new bar.
+- [ ] **Launch.** Look for a 24-hour clock on the right of the new bar.
   Compare the time with UTC. If a permission request appears, review it
   before deciding whether to allow it.
 
@@ -150,10 +150,11 @@ launcher itself.
 | `ZJ_PYTHON` | One Python 3.10+ executable path without arguments. The wrappers otherwise try `python3` then `python` on Unix, or `py -3` then `python` on Windows. |
 | `ZJ_ZELLIJ_BIN` | One Zellij executable for the launcher, setup and full validation. An invalid override fails. Leave unset to use PATH. |
 | `ZJ_STATE_DIR` | Writable private directory for runtime snapshots, plugin cache and update notices |
+| `ZJ_AUTO_UPDATE_CHECK` | Set to exactly `1` to opt into [background notices](CONFIGURATION.md#update-notices). Off by default. |
 | `ZJ_OFFLINE` | [Use verified local plugins](QUICK_START.md#start-without-a-network-connection) and skip launcher update checks |
-| `ZJ_NO_UPDATE_CHECK` | Skip [automatic notices](CONFIGURATION.md#update-notices) while allowing startup downloads |
+| `ZJ_NO_UPDATE_CHECK` | Skip [automatic notices](CONFIGURATION.md#update-notices) while allowing repair downloads |
 
-The last two switches accept any nonempty value, including `0`. Clear or
+The two disabling switches take priority and accept any nonempty value, including `0`. Clear or
 unset them to turn them off. Paths may contain spaces. Use the checkout’s
 launcher directly or [install a complete helper copy](INSTALLATION_OPTIONS.md#standalone-launcher-helpers).
 External symlinks to just the wrapper are unsupported.

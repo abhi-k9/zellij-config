@@ -6,7 +6,6 @@ import os
 import re
 from pathlib import Path
 import shutil
-import time
 
 from .arguments import global_options
 from .common import (
@@ -63,9 +62,6 @@ def arguments_for_config(arguments: list[str], file: Path, runtime: Path) -> lis
         selected = Path(os.environ['ZELLIJ_CONFIG_DIR']).expanduser() if os.environ.get('ZELLIJ_CONFIG_DIR') else file.parent
         prefix += ['--config-dir', str(selected)]
     return [*prefix, *result]
-
-
-RETRY_SECONDS = 300
 
 
 def resource_directory(arguments: list[str], file: Path) -> Path:
@@ -145,17 +141,6 @@ def store_if_changed(path: Path, data: bytes) -> None:
         atomic_write(path, data)
 
 
-def retry_later(path: Path, pin: dict, now: int) -> bool:
-    """Honor a recent failure only for this URL and at most one cooldown into the future."""
-    try:
-        data = read_json(path)
-        until = data.get('until') if isinstance(data, dict) else None
-        return (isinstance(until, int) and data.get('url') == plugin_url(pin)
-                and now < until <= now + RETRY_SECONDS)
-    except (OSError, ValueError):
-        return False
-
-
 def plugin_manifest(file: Path) -> Path | None:
     # Setup preserves unrelated target files, including a user's versions.json.
     ledger = deployment_ledger(file.parent)
@@ -163,6 +148,16 @@ def plugin_manifest(file: Path) -> Path | None:
         return ledger
     source = file.parent / 'versions.json'
     return source if source.is_file() and not source.is_symlink() else None
+
+
+def selected_layout(roots: list[Node], arguments: list[str], settings: dict | None) -> str:
+    """Resolve a named layout, giving an explicit launch selector priority."""
+    layout = settings['layout'] if settings else next(
+        (node.arguments[0] for node in reversed(roots) if node.name == 'default_layout' and node.arguments), 'default')
+    for option in global_options(arguments):
+        if option.name in ('-n', '--new-session-with-layout', '-l', '--layout'):
+            layout = option.value
+    return layout
 
 
 def compact_layout(document: ConfigDocument, arguments: list[str], file: Path, settings: dict | None) -> bool:
@@ -179,11 +174,7 @@ def compact_layout(document: ConfigDocument, arguments: list[str], file: Path, s
     prefix = arguments[:arguments.index('--')] if '--' in arguments else arguments
     if any(arg.split('=', 1)[0] in ('--default-layout', '--layout-dir', '--layout-string') for arg in prefix):
         return False
-    layout = settings['layout'] if settings else next(
-        (node.arguments[0] for node in reversed(roots) if node.name == 'default_layout' and node.arguments), 'default')
-    for option in global_options(arguments):
-        if option.name in ('-n', '--new-session-with-layout', '-l', '--layout'):
-            layout = option.value
+    layout = selected_layout(roots, arguments, settings)
     if layout not in ('default', 'minimal', 'dev'):
         return False
 
@@ -222,11 +213,11 @@ def managed_plugins(file: Path, document: ConfigDocument, manifest: Path | None)
     return pins, selected
 
 
-def cached_plugin(file: Path, directory: Path, pin: dict, offline: bool, now: int) -> Path:
-    """Reuse verified bytes, keeping offline fallbacks distinct from downloads."""
-    destination = directory / (pin['sha256'] + '.wasm')
-    fallback = directory / (pin['sha256'] + '.bundled.wasm')
-    for cached in ([destination, fallback] if offline else [destination]):
+def verified_cache(directory: Path, pin: dict) -> Path | None:
+    # Older offline launches wrote .bundled.wasm. Keep these usable for
+    # disconnected users and sessions that still reference the original path.
+    for suffix in ('.wasm', '.bundled.wasm'):
+        cached = directory / (pin['sha256'] + suffix)
         if cached.is_symlink():
             continue
         try:
@@ -234,37 +225,29 @@ def cached_plugin(file: Path, directory: Path, pin: dict, offline: bool, now: in
             return cached
         except (OSError, ConfigError):
             continue
-    retry = directory / (pin['name'] + '-' + pin['sha256'] + '.retry.json')
-    cooling = not offline and retry_later(retry, pin, now)
-    bundled = file.parent / 'plugins' / pin['asset']
-    try:
-        data, origin = acquire(pin, bundled, offline=offline or cooling)
-    except ConfigError:
-        if not cooling:
-            raise
-        # A damaged backup must not prevent retrying an available network.
-        data, origin = acquire(pin, bundled)
-    if origin == 'download':
-        atomic_write(destination, data)
-        retry.unlink(missing_ok=True)
-        return destination
-    store_if_changed(fallback, data)
-    if not offline and not cooling:
-        atomic_write(retry, json_bytes({'url': plugin_url(pin), 'until': now + RETRY_SECONDS}))
-    print(f'zj: {pin["name"]}: using verified bundled fallback', flush=True)
-    return fallback
+    return None
 
 
-def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now=None,
+def cached_plugin(file: Path, directory: Path, pin: dict, offline: bool) -> Path:
+    cached = verified_cache(directory, pin)
+    if cached:
+        return cached
+    data, _ = acquire(pin, file.parent / 'plugins' / pin['asset'], offline=offline)
+    # All verified sources have identical content. One immutable path per digest.
+    destination = directory / (pin['sha256'] + '.wasm')
+    atomic_write(destination, data)
+    return destination
+
+
+def prepare(file: Path, arguments: list[str], state: Path, *, offline=False,
             update_urls: list[str] | None = None) -> list[str]:
     """Return startup argv for a verified config generation, preserving source bytes.
 
-    Only aliases matching adjacent pin metadata get managed plugin fallback.
+    Only aliases matching adjacent pin metadata get managed plugin verification.
     Preferences can apply without a manifest. No real Zellij parsing happens
     here; the installer/checker provide that separate validation step.
     """
     from .preferences import render_document, settings_bytes, settings_snapshot
-    now = int(time.time()) if now is None else now
     file = file.resolve()
     settings, original_settings = settings_snapshot(file.parent)
     document = ConfigDocument(file.read_text(encoding='utf-8'))
@@ -307,7 +290,7 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False, now
             directory.chmod(0o700)
         replacements = {}
         for pin, aliases in selected:
-            chosen = cached_plugin(file, directory, pin, offline or 'source' in pin, now)
+            chosen = cached_plugin(file, directory, pin, offline or 'source' in pin)
             for alias in aliases:
                 replacements[alias] = 'file:' + chosen.as_posix()
         if settings is None:

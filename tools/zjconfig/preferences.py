@@ -249,11 +249,8 @@ def render_document(document: ConfigDocument, settings: dict, *, layout_dir: Pat
     return _render_nodes(document, values, edits)
 
 
-def render_layout(text: str, name: str, settings: dict) -> str:
-    """Adjust the named zjstatus widget only; other layout content passes through."""
-    if name.removesuffix('.kdl') != 'zjstatus':
-        return text
-    settings = validate_settings(settings)
+def status_plugin(text: str) -> Node:
+    """Locate the optional widget once for rendering and repository checks."""
     plugin = next((child for root in parse(text) if root.name == 'layout'
                    for template in root.children if template.name == 'default_tab_template'
                    for pane in template.children if pane.name == 'pane'
@@ -261,7 +258,15 @@ def render_layout(text: str, name: str, settings: dict) -> str:
                    and child.properties.get('location') == 'zjstatus'), None)
     if plugin is None:
         raise ConfigError('Cannot render zjstatus preferences: expected the zjstatus plugin in its default tab template')
+    return plugin
 
+
+def render_layout(text: str, name: str, settings: dict) -> str:
+    """Adjust the named zjstatus widget only; other layout content passes through."""
+    if name.removesuffix('.kdl') != 'zjstatus':
+        return text
+    settings = validate_settings(settings)
+    plugin = status_plugin(text)
     options = {node.name: node.arguments[0] for node in plugin.children if node.arguments}
     values = {'datetime_timezone': settings['timezone']}
     # Change just our hint, preserving styles and unrelated custom mode text.

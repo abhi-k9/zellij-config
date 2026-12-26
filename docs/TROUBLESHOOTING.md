@@ -20,6 +20,7 @@ or running session in use.
 | Command missing, wrong executable or old launcher | [Compare command paths](MIGRATE.md#1-find-the-active-commands) |
 | PowerShell blocks `zj.ps1` | [Update the launcher](INSTALL.md#windows-powershell-says-scripts-are-disabled) |
 | Zellij rejects `doctor` | [Check the launcher](#zellij-reports-an-unrecognized-doctor-subcommand) |
+| Help opens the wrong screen or a key looks like a box | [Shortcut lookup](#shortcut-lookup) |
 | Edits have no effect | [Check the selected files and session](#settings-have-no-effect) |
 | Ctrl keys print numbers | [Windows terminal input](#ctrl-keys-print-keyboard-reports-in-a-windows-console) |
 | A color code appears at the prompt | [Fish and terminal replies](#rgb-text-at-the-fish-prompt) |
@@ -33,6 +34,18 @@ The launcher handles `doctor` before starting Zellij. An old launcher can
 forward it to Zellij instead. [Run the Git copy directly](MIGRATE.md#1-find-the-active-commands).
 If that works, [put it first on PATH](MIGRATE.md#4-make-the-checkout-launcher-the-default).
 Verify the result in a new terminal before [removing old copies](MIGRATE.md#6-uninstall-old-manual-copies).
+
+## Shortcut lookup
+
+- [ ] If **Alt+/** types a symbol, try **Ctrl+o**, then **h** in Normal
+  mode. On older builds, open Settings with **Ctrl+o**, then **c**.
+  Search for `CloseTab` with **/**, select Key bindings with **Down** and
+  **Enter**, then repeat the search there.
+- [ ] If `zj keys` is unrecognized, [check launcher precedence](MIGRATE.md#1-find-the-active-commands).
+  For the HTML search, keep `keys.js` and `reference.css` beside the local
+  file. With scripting disabled the full list is still readable.
+- [ ] If separators look like squares, check `simplified_ui true` in the
+  selected config. Start a new session and try a standard monospace font.
 
 ## Settings have no effect
 
