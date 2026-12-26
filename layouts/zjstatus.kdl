@@ -17,32 +17,34 @@ layout {
                 color_peach    "#fab387"
                 color_yellow   "#f9e2af"
                 color_teal     "#94e2d5"
+                color_pink     "#f5c2e7"
                 color_sky      "#89dceb"
                 color_lavender "#b4befe"
 
-                // Keep the mode visible first, then tabs, then workspace details.
-                format_left   "{mode}"
-                format_center "{tabs}"
+                // Centering tabs drops them on overlap even when the right half
+                // is free. Keep them with the mode and drop the clock group first.
+                format_left   "{mode}#[bg=$bg] {tabs}"
                 format_right  "#[fg=$mauve,bg=$bg,bold] {session} {swap_layout}{datetime}"
                 format_space  "#[bg=$bg]"
                 format_hide_on_overlength "true"
                 format_precedence "lcr"
 
-                // Static hints for the managed keybindings. zj adapts the unlock key.
+                // zjstatus hides whole groups on overlap. Keep hints short enough
+                // for both default tabs at 80 columns. zj adapts the unlock key.
                 mode_normal       "#[bg=$blue,fg=$bg,bold] NORMAL "
-                mode_locked       "#[bg=$red,fg=$bg,bold] LOCKED #[bg=$bg,fg=$text] F12 unlock "
-                mode_pane         "#[bg=$green,fg=$bg,bold] PANE #[bg=$bg,fg=$text] r:Right d:Down x:Close f:Full "
-                mode_tab          "#[bg=$peach,fg=$bg,bold] TAB #[bg=$bg,fg=$text] n:New x:Close r:Rename 1-9:Go "
-                mode_resize       "#[bg=$yellow,fg=$bg,bold] RESIZE #[bg=$bg,fg=$text] Arrows:Grow Esc:Exit "
+                mode_locked       "#[bg=$subtext,fg=$bg,bold] LOCKED #[bg=$bg,fg=$text] F12 unlock "
+                mode_pane         "#[bg=$green,fg=$bg,bold] PANE #[bg=$bg,fg=$text] r:Right d:Down x:Close "
+                mode_tab          "#[bg=$mauve,fg=$bg,bold] TAB #[bg=$bg,fg=$text] n:New x:Close r:Rename "
+                mode_resize       "#[bg=$peach,fg=$bg,bold] RESIZE #[bg=$bg,fg=$text] Arrows:Grow Esc:Exit "
                 mode_move         "#[bg=$teal,fg=$bg,bold] MOVE #[bg=$bg,fg=$text] Arrows:Move Esc:Exit "
-                mode_scroll       "#[bg=$mauve,fg=$bg,bold] SCROLL #[bg=$bg,fg=$text] s:Search Esc:Exit "
-                mode_enter_search "#[bg=$sky,fg=$bg,bold] FIND #[bg=$bg,fg=$text] Enter:Search Esc:Back "
-                mode_search       "#[bg=$sky,fg=$bg,bold] SEARCH #[bg=$bg,fg=$text] n:Next p:Prev Esc:Exit "
-                mode_rename_tab   "#[bg=$peach,fg=$bg,bold] NAME TAB #[bg=$bg,fg=$text] Enter:Save Esc:Undo "
+                mode_scroll       "#[bg=$lavender,fg=$bg,bold] SCROLL #[bg=$bg,fg=$text] s:Search Esc:Exit "
+                mode_enter_search "#[bg=$yellow,fg=$bg,bold] FIND #[bg=$bg,fg=$text] Enter:Search Esc:Back "
+                mode_search       "#[bg=$yellow,fg=$bg,bold] SEARCH #[bg=$bg,fg=$text] n:Next p:Prev Esc:Exit "
+                mode_rename_tab   "#[bg=$mauve,fg=$bg,bold] NAME TAB #[bg=$bg,fg=$text] Enter:Save Esc:Undo "
                 mode_rename_pane  "#[bg=$green,fg=$bg,bold] NAME PANE #[bg=$bg,fg=$text] Enter:Save Esc:Undo "
-                mode_session      "#[bg=$mauve,fg=$bg,bold] SESSION #[bg=$bg,fg=$text] w:List h:Help d:Detach q:Quit "
-                mode_prompt       "#[bg=$yellow,fg=$bg,bold] PROMPT "
-                mode_tmux         "#[bg=$peach,fg=$bg,bold] TMUX #[bg=$bg,fg=$text] c:New n:Next p:Prev "
+                mode_session      "#[bg=$pink,fg=$bg,bold] SESSION #[bg=$bg,fg=$text] h:Keys d:Detach q:Quit "
+                mode_prompt       "#[bg=$red,fg=$bg,bold] PROMPT "
+                mode_tmux         "#[bg=$sky,fg=$bg,bold] TMUX #[bg=$bg,fg=$text] c:New n:Next p:Prev "
 
                 // Independent markers keep SYNC visible even in fullscreen.
                 tab_active "#[bg=$red,fg=$bg,bold]{sync_indicator}#[bg=$blue,fg=$bg,bold][{index}:{name}]{fullscreen_indicator}{floating_indicator}"
@@ -60,7 +62,7 @@ layout {
 
                 // Git is added only by zj when enabled. The clock uses Chrono syntax.
                 datetime          "#[fg=$lavender,bg=$bg] {format} "
-                datetime_format   "%a %d %b | %H:%M"
+                datetime_format   "%H:%M"
                 datetime_timezone "UTC"
             }
         }

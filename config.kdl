@@ -32,8 +32,8 @@ ui {
     }
 }
 
-show_startup_tips true                  // default — turn off once the keys are familiar
-show_release_notes true                 // default — shown once per new zellij version
+show_startup_tips false                 // Open help on demand with Alt+/.
+show_release_notes false                // Keep new sessions focused on the shell.
 
 
 // ─── Behavior ──────────────────────────────────────────────────────────────
@@ -150,9 +150,8 @@ host_notification_protocol "auto"
 // the same PowerShell shell can use a different input path in Windows Terminal.
 support_kitty_keyboard_protocol true    // default
 
-// ASCII-friendly plugin UI — set it if the status bar shows broken glyphs
-// (a font without Nerd Font / powerline arrows).
-// simplified_ui true
+// Use portable separators even on machines without Powerline fonts.
+simplified_ui true
 
 
 // ─── Environment ───────────────────────────────────────────────────────────
@@ -197,14 +196,30 @@ keybinds {
         bind "F12" { SwitchToMode "Locked"; }
     }
 
+    // Open Zellij's live bindings, including personal remaps. Keep Alt+/
+    // out of Locked and text-entry modes. Ctrl+o then h also works without Alt.
+    normal {
+        bind "Alt /" {
+            LaunchOrFocusPlugin "configuration" {
+                floating true
+                move_to_focused_tab true
+                page "key_bindings"
+            };
+        }
+    }
+
     // Session mode (Ctrl+o) additions. Inspect the selected host's defaults
     // with `zellij setup --dump-keybinds default` before adding more bindings.
     session {
         bind "q" { SwitchToMode "Normal"; Quit; }
 
-        // Built-in settings and keybinding search. Ctrl+o, c is also available.
+        // Ctrl+o then c still opens the full Settings menu.
         bind "h" {
-            LaunchOrFocusPlugin "configuration" { floating true; };
+            LaunchOrFocusPlugin "configuration" {
+                floating true
+                move_to_focused_tab true
+                page "key_bindings"
+            };
             SwitchToMode "Normal"
         }
     }
@@ -213,7 +228,7 @@ keybinds {
 
 // ─── Plugins ───────────────────────────────────────────────────────────────
 // Only the optional layout needs this release. Plain Zellij uses its own
-// cache. For verified downloads and offline fallback, launch with zj.
+// cache. For verified local copies and online repair, launch with zj.
 plugins {
     // https://github.com/dj95/zjstatus — status bar used by layouts/zjstatus.kdl.
     zjstatus location="https://github.com/dj95/zjstatus/releases/download/v0.25.0/zjstatus.wasm"

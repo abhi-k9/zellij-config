@@ -202,9 +202,9 @@ class RenderingTests(unittest.TestCase):
     def test_status_mode_hints_and_managed_unlock(self):
         modes = {
             'normal': ['NORMAL'], 'locked': ['F12 unlock'],
-            'pane': ['r:Right', 'd:Down', 'x:Close', 'f:Full'],
-            'tab': ['n:New', 'x:Close', 'r:Rename', '1-9:Go'],
-            'session': ['w:List', 'h:Help', 'd:Detach', 'q:Quit'],
+            'pane': ['r:Right', 'd:Down', 'x:Close'],
+            'tab': ['n:New', 'x:Close', 'r:Rename'],
+            'session': ['h:Keys', 'd:Detach', 'q:Quit'],
             'move': ['Arrows:Move', 'Esc:Exit'], 'resize': ['Arrows:Grow', 'Esc:Exit'],
             'scroll': ['s:Search'], 'search': ['n:Next', 'p:Prev'],
             'enter_search': ['Enter:Search', 'Esc:Back'],

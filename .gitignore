@@ -17,7 +17,8 @@ Thumbs.db
 /*.out
 __pycache__/
 *.pyc
-node_modules/
+.rumdl_cache/
+.ruff_cache/
 .venv/
 /.versions.lock
 /.zj-*.lock

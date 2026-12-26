@@ -24,6 +24,14 @@ downloads nothing. To inspect a specific checkout, run the command from its root
 - [ ] Run `zj doctor` without selectors from a project directory. If the
   source paths differ, use the order below to identify which setting wins.
 
+Doctor prints plain text. `[FAIL]` means the command exits with an error.
+`[WARN]` flags an issue to investigate, such as needing a repair download.
+The version comes from the selected executable. Doctor inspects the configured
+default and local plugin bytes without starting a session or creating a cache.
+Use `zj doctor -n zjstatus` to inspect the optional layout directly.
+It cannot inspect a running server or prove a plugin will be granted permissions.
+Run `zellij setup --check` to check the native config with Zellij’s parser.
+
 The launcher uses the first applicable file selector below. For repeated
 command-line options, the last occurrence of each selector wins.
 
@@ -100,8 +108,14 @@ as in `pane { name "shell"; }`. See the [KDL sheet](../cheatsheets/kdl-syntax-ch
 
 The shared config extends Zellij’s default bindings. **F12** locks and
 unlocks, leaving **Ctrl+g** for applications. **Ctrl+q** is unbound.
-In Session mode (**Ctrl+o**), **h** opens [searchable settings](QUICK_START.md#find-a-shortcut).
-The upstream default preset leaves **m** unbound in this mode.
+In Normal, **Alt+/** opens [Key bindings](QUICK_START.md#find-a-shortcut).
+**Ctrl+o**, then **h** does the same. **Ctrl+o**, then **c** opens all Settings.
+If an application uses Alt+/, lock first. To free it permanently in your own
+KDL, remove the `bind "Alt /"` block from `normal`.
+
+Fresh sessions use portable separators (`simplified_ui true`) and skip
+startup tips and release notes. Set `show_startup_tips` or `show_release_notes`
+to `true` in your own config to restore those screens.
 
 **Detach with Ctrl+o, d to leave just your client. Quit ends the session
 for all clients.** Both `zj` and `zellij` use [native confirmation](https://zellij.dev/documentation/options.html#on_quit).
@@ -141,9 +155,12 @@ preparation because their contents are unknown to the launcher.
 For `zjstatus` the launcher matches the [alias](../config.kdl) to the adjacent
 [version inventory](../versions.json). Separate deployments use absolute
 `file:` locations and a `.zellij-config-versions.json` ledger. The launcher
-checks cached release bytes against SHA-256, tries the pinned HTTPS release
-if needed, then verifies the shipped fallback. After a failed download it
-waits up to five minutes before retrying unless the fallback is unusable.
+checks its cache, then the bundled `plugins/zjstatus.wasm`. Only if both
+are missing or invalid does it try the pinned HTTPS release. Each source
+must pass file size, SHA-256 and WebAssembly header checks. A valid cache
+and bundle share the same digest, so the launcher never retries a download
+just to replace a verified local copy. Recovery writes to the private cache
+and leaves the checkout unchanged.
 [Offline mode](QUICK_START.md#start-without-a-network-connection) permits only
 verified local copies. If none is available the optional launch stops. If the pin is missing or
 mismatched, restore the checkout files or rerun setup for a deployment.
@@ -183,9 +200,22 @@ To see the exit code immediately after the command, use `echo $?` in Bash
 or zsh, `echo $status` in fish, `$LASTEXITCODE` in PowerShell or
 `echo %ERRORLEVEL%` in Command Prompt.
 
-Automatic checks run in the background for a config and set of pins
-when startup may need the plugin. Run the explicit command for a live
-check from a compact layout.
+**Background notices are off by default.** To enable them for the current
+terminal, use the matching command before starting a session that uses
+zjstatus. Compact layouts skip the worker. Use the explicit check above
+from any layout.
+
+| Shell | Enable | Restore the default |
+| --- | --- | --- |
+| PowerShell | `$env:ZJ_AUTO_UPDATE_CHECK = "1"` | `Remove-Item Env:ZJ_AUTO_UPDATE_CHECK` |
+| Command Prompt | `set "ZJ_AUTO_UPDATE_CHECK=1"` | `set "ZJ_AUTO_UPDATE_CHECK="` |
+| Bash or zsh | `export ZJ_AUTO_UPDATE_CHECK=1` | `unset ZJ_AUTO_UPDATE_CHECK` |
+| Fish | `set -gx ZJ_AUTO_UPDATE_CHECK 1` | `set -e ZJ_AUTO_UPDATE_CHECK` |
+
+- [ ] Run `zj doctor`. Check **Automatic plugin checks**. Only the exact
+  value `1` enables them. Offline mode and `ZJ_NO_UPDATE_CHECK` take priority.
+- [ ] Clear the variable and repeat. Expect `off`.
+
 A later launch displays a difference or failure once. Completed scans wait
 30 days, incomplete scans retry after a day, and a crashed worker’s reservation
 expires after ten minutes. The reports omit unrecognized URLs.

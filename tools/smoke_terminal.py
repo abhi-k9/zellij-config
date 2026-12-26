@@ -50,10 +50,7 @@ class SmokeSession:
         for name in ['layouts', 'themes', 'plugins']:
             shutil.copytree(ROOT / name, config / name)
         shutil.copy2(ROOT / 'versions.json', config / 'versions.json')
-        (config / 'config.kdl').write_text(
-            (ROOT / 'config.kdl').read_text(encoding='utf-8').replace(
-                'show_release_notes true', 'show_release_notes false').replace(
-                'show_startup_tips true', 'show_startup_tips false'), encoding='utf-8')
+        shutil.copy2(ROOT / 'config.kdl', config / 'config.kdl')
         self.config = config
         self.layout = layout
         self.launcher = executable if plain else str(ROOT / 'launcher/zj')
@@ -180,23 +177,8 @@ class SmokeSession:
         if 'Close this window?' in self.text():
             raise RuntimeError('Ctrl+q opened the quit dialog')
         self.expect(b'\x1b[24~', 'NORMAL')
-        self.key(b'\x0f')
-        self.expect(b'h', 'search')
-        self.expect(b'/', 'search all settings')
-        self.expect(b'CloseTab', 'Key bindings')
-        self.expect(b'\x1b[B', 'Opens the key bindings page')
-        self.expect(b'\r', 'search keys and actions')
-        self.expect(b'/', 'search keys and actions')
-        self.expect(b'CloseTab', r'Tab\s+x\s+CloseTab')
-        # Leave search, back out of the bindings page, then dismiss settings.
-        # Standalone Escape can take a moment to disambiguate from Alt.
-        for _ in range(4):
-            self.key(b'\x1b')
-            self.drain(1.2)
-            if not any(p['is_floating'] and not p['is_suppressed'] for p in self.panes()):
-                break
-        else:
-            raise RuntimeError('Settings stayed open')
+        self.check_help(b'\x1b/')  # Alt+/
+        self.check_help(b'\x0fh')  # Ctrl+o then h (terminals without Alt)
         self.key(b'\x14n')
         self.wait(lambda: len(json.loads(self.cli('action', 'list-tabs', '--json')[1])) == 3, 'New tab failed')
         self.key(b'\x10n')
@@ -213,13 +195,27 @@ class SmokeSession:
         self.key(b'\r')
         self.reattach()
 
+    def check_help(self, shortcut):
+        self.expect(shortcut, 'search keys and actions')
+        self.expect(b'/', 'search keys and actions')
+        self.expect(b'CloseTab', r'Tab\s+x\s+CloseTab')
+        # Leave search, back out of the bindings page, then dismiss settings.
+        # Standalone Escape can take a moment to disambiguate from Alt.
+        for _ in range(4):
+            self.key(b'\x1b')
+            self.drain(1.2)
+            if not any(p['is_floating'] and not p['is_suppressed'] for p in self.panes()):
+                break
+        else:
+            raise RuntimeError('Settings stayed open')
+
     def check_status(self):
         """Require fresh output from the WASM bar after each transition."""
         import fcntl
         import termios
 
-        for key, hint in [(b'\x10', 'x:Close f:Full'), (b'\x14', 'r:Rename 1-9:Go'),
-                          (b'\x0f', 'h:Help d:Detach q:Quit'), (b'\x1b[24~', 'F12 unlock'),
+        for key, hint in [(b'\x10', 'd:Down x:Close'), (b'\x14', 'x:Close r:Rename'),
+                          (b'\x0f', 'h:Keys d:Detach q:Quit'), (b'\x1b[24~', 'F12 unlock'),
                           (b'\x1b[24~', 'NORMAL')]:
             self.expect(key, hint)
 
@@ -229,10 +225,16 @@ class SmokeSession:
             self.wait(lambda: all(label in self.text(start) for label in labels),
                       f'Missing status labels: {labels}')
 
-        def resize(cols):
-            fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack('HHHH', 40, cols, 0, 0))
+        def resize(cols, rows=40):
+            fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
 
         observe(lambda: resize(40), 'NORMAL', '[1:main]', '2:shell')
+        observe(lambda: resize(80, 24), 'NORMAL', '[1:main]')
+        for key, hint in [(b'\x10', 'r:Right'), (b'\x14', 'x:Close'), (b'\x0f', 'h:Keys')]:
+            observe(lambda: self.key(key), hint, '[1:main]', '2:shell')
+        self.expect(b'\x1b', 'NORMAL')
+        observe(lambda: resize(120, 30), '[1:main]', self.name)
+        observe(lambda: resize(200, 50), '[1:main]', self.name)
         observe(lambda: resize(150), '[1:main]', self.name)
         observe(lambda: self.cli('action', 'rename-tab', 'shell'), '[1:shell]', '2:shell')
         observe(lambda: self.cli('action', 'rename-tab', '雪'), '[1:雪]')

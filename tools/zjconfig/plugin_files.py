@@ -43,18 +43,21 @@ def verified_file(path: Path, pin: dict) -> bytes:
     return verified(path.read_bytes(), pin)
 
 
+def download(pin: dict) -> bytes:
+    """Fetch and verify the pinned asset. The live CI probe tests this path explicitly."""
+    data = fetch_bytes(plugin_url(pin), timeout=3, budget=8, attempts=1)
+    return verified(data, pin)
+
+
 def acquire(pin: dict, bundled: Path, *, offline=False) -> tuple[bytes, str]:
-    """Prefer a verified download unless the user requested offline operation."""
-    error = None
-    if not offline:
-        try:
-            data = fetch_bytes(plugin_url(pin), timeout=3, budget=8, attempts=1)
-            return verified(data, pin), 'download'
-        except (ConfigError, OSError, ValueError) as failure:
-            error = failure
+    """Only contact the release host to recover missing or damaged local bytes."""
     try:
-        # A fallback must pass the same digest and header checks as a download.
         return verified_file(bundled, pin), 'bundle'
     except (ConfigError, OSError) as failure:
-        reason = f'Download unavailable ({error}); ' if error else 'Offline mode; '
-        raise ConfigError(reason + f'no valid bundled fallback for {pin["name"]}: {failure}') from failure
+        reason = f'No verified local copy of {pin["name"]}: {failure}'
+        if offline:
+            raise ConfigError(f'{reason}. Offline mode: restore {bundled}.') from failure
+    try:
+        return download(pin), 'download'
+    except (ConfigError, OSError, ValueError) as error:
+        raise ConfigError(f'{reason}. Download failed: {error}. Restore {bundled}.') from error

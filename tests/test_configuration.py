@@ -69,7 +69,7 @@ class ConfigurationTests(Workspace):
         source = self.source()
         shutil.rmtree(source / 'plugins')
         state = self.base / 'state'
-        with mock.patch.dict(os.environ, {'ZJ_OFFLINE': '', 'ZJ_NO_UPDATE_CHECK': '', 'ZJ_STATE_DIR': str(state),
+        with mock.patch.dict(os.environ, {'ZJ_OFFLINE': '', 'ZJ_NO_UPDATE_CHECK': '', 'ZJ_AUTO_UPDATE_CHECK': '1', 'ZJ_STATE_DIR': str(state),
                                           'ZELLIJ_CONFIG_FILE': str(source / 'config.kdl')}), \
                 mock.patch.object(launcher, 'zellij_executable', return_value=sys.executable), \
                 mock.patch.object(launcher.os, 'execv'), mock.patch.object(launcher.subprocess, 'call'), \
@@ -111,11 +111,11 @@ class ConfigurationTests(Workspace):
             runtime.prepare(config, [], state, offline=True)
         (source / 'plugins/zjstatus.wasm').unlink()
         self.configure(source, '--layout', 'zjstatus')
-        with self.assertRaisesRegex(common.ConfigError, 'no valid bundled fallback'):
+        with self.assertRaisesRegex(common.ConfigError, 'No verified local copy'):
             runtime.prepare(config, [], state, offline=True)
         with config.open('a', encoding='utf-8') as stream:
             stream.write('\nload_plugins { zjstatus; }\n')
-        with self.assertRaisesRegex(common.ConfigError, 'no valid bundled fallback'):
+        with self.assertRaisesRegex(common.ConfigError, 'No verified local copy'):
             runtime.prepare(config, ['-n', 'dev'], state, offline=True)
 
     def test_configure_dry_run_merge_and_reset_leave_source_kdl_untouched(self):

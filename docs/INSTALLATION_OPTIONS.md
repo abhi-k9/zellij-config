@@ -81,10 +81,14 @@ must be separate. Neither can contain the other. By default setup uses
 | --- | --- | --- |
 | Preview the target without writing | `./setup.sh --dry-run` | `py -3 tools/manage.py install --dry-run` |
 | Install or update | `./setup.sh` | `py -3 tools/manage.py install` |
-| Install or update using bundled files only | `./setup.sh --offline` | `py -3 tools/manage.py install --offline` |
+| Require local plugin files (no online recovery) | `./setup.sh --offline` | `py -3 tools/manage.py install --offline` |
 
 For a custom target, append `--config-dir "../zellij-live"` to **both**
 preview and install. This puts `zellij-live` next to the checkout.
+
+Setup verifies the bundled bar first. It contacts the release host only
+if that copy is missing or damaged. Use `--offline` to forbid recovery
+downloads during installation. `ZJ_OFFLINE` controls launcher commands.
 
 - [ ] Run **Preview** first. The `Would stage, validate and install into`
   line names the intended target. The preview creates no files. Stop if it

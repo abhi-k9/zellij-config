@@ -135,7 +135,7 @@ session or downloading plugins. For a direct clone, check these lines.
   is its `layouts` folder. A different **Effective layout directory** is
   expected with [local preferences](GENERALIZATION.md).
 - [ ] **Launcher plugin cache** shows a `runtime-…` path. The directory can
-  be created on first launch. If you see `Layout diagnostics unavailable`
+  be created on first launch. If you see `[FAIL]`, `[WARN]`
   or an unexpected config, [check file selection](CONFIGURATION.md#config-directory-selection)
   before continuing.
 
@@ -143,7 +143,8 @@ session or downloading plugins. For a direct clone, check these lines.
 appears in `zj list-sessions`, use a different name in both commands below.
 An empty session list is normal on first use.
 
-- [ ] Run `zj -s project -n default`. Dismiss any release notes with **Esc**.
+- [ ] Run `zj --help`, then `zj keys close tab`. Look for `Ctrl+t then x`.
+- [ ] Run `zj -s project -n default`.
   Look for the `main` and `shell` tabs and a compact bar at the bottom.
   No external plugin permission prompt is expected.
 - [ ] Press **Ctrl+o**, then **q**. Expect the native dialog. Press **Esc**
@@ -164,7 +165,6 @@ Save the launcher PATH change from step 3.
   `~/.config/fish/config.fish`.
 - **Windows** — In **Environment Variables → User variables → Path**, add
   `%APPDATA%\Zellij\config\launcher` ahead of any copied launcher.
-
 - [ ] Open a **new terminal** outside Zellij. Run `zj doctor` without
   repeating step 3. The executable and config should match the first run.
   If they differ or `doctor` is unrecognized, [check PATH and overrides](MIGRATE.md#1-find-the-active-commands).
@@ -183,7 +183,6 @@ If the error names `zj.ps1`, PowerShell found an older script. Use
   renames the old script to `zj-pwsh.ps1`.
 - **Copied launcher** — [Refresh the helpers](INSTALLATION_OPTIONS.md#standalone-launcher-helpers)
   in the same bin directory. Setup keeps modified or unrelated scripts.
-
 - [ ] In a new PowerShell window, `Get-Command zj` shows `zj.cmd` as an
   application and `zj doctor` prints paths without a signing error. If an
   old script still comes first, [check PATH](MIGRATE.md#4-make-the-checkout-launcher-the-default).
