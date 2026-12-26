@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 
 from test_regressions import ROOT, Workspace
-from zjconfig import cli, common, install, kdl, launcher, plugin_files, preferences, runtime, updates, versions
+from zjconfig import cli, common, install, kdl, launcher, network, plugin_files, preferences, runtime, updates, versions
 
 
 class RobustnessTests(Workspace):
@@ -167,7 +167,7 @@ class RobustnessTests(Workspace):
         ledger = self.base / '.zellij-config-versions.json'
         for data in [[], {'plugins': [None]}, {'schema': True, 'plugins': []}]:
             ledger.write_bytes(common.json_bytes(data))
-            with self.subTest(data=data), mock.patch.object(updates, 'github_release') as fetch, \
+            with self.subTest(data=data), mock.patch.object(network, 'github_release') as fetch, \
                     redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(launcher.launch(['--check-updates', str(config)]), 2)
                 self.assertIn('Could not check plugin pins', output.getvalue())
@@ -245,7 +245,7 @@ else:
                 'https://github.com/org/repo/releases/download/v1/one.wasm',
                 'https://github.com/org/repo/releases/download/v2/two.wasm']
         with mock.patch.object(updates, 'state_directory', return_value=self.base), \
-                mock.patch.object(updates, 'github_release', return_value={'tag_name': 'v2'}) as fetch:
+                mock.patch.object(network, 'github_release', return_value={'tag_name': 'v2'}) as fetch:
             result = updates.cached_scan(config, urls, now=100)
             fetch.assert_called_once_with('org/repo')
             self.assertEqual(result.checked, 2)

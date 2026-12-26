@@ -24,7 +24,8 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from zjconfig import check, cli, common, install, kdl, launcher, plugin_files, preferences, runtime, updates, versions
+from zjconfig.arguments import config_file, starts_session
+from zjconfig import check, cli, common, install, kdl, launcher, network, preferences, runtime, updates, versions
 
 
 class Workspace(unittest.TestCase):
@@ -130,7 +131,7 @@ class InstallerTests(Workspace):
         old = path.read_bytes()
         unrelated = path.with_name('user.wasm')
         unrelated.write_bytes(old)
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(network, 'fetch_bytes') as fetch:
             self.setup_config()
             self.assertFalse(path.exists())
             self.assertEqual(unrelated.read_bytes(), old)
@@ -256,7 +257,7 @@ class InstallerTests(Workspace):
         root = self.clone()
         (root / 'plugins/zjstatus.wasm').write_bytes(b'corrupt')
         self.old()
-        with self.assertRaises(common.ConfigError), mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with self.assertRaises(common.ConfigError), mock.patch.object(network, 'fetch_bytes') as fetch:
             self.setup_config(root)
         fetch.assert_not_called()
         self.assertEqual((self.target / 'config.kdl').read_text(), '// ORIGINAL CONFIG\n')
@@ -411,7 +412,7 @@ class InstallerTests(Workspace):
                 install.install(ROOT, target=path, dry_run=True)
 
     def test_offline_does_not_download(self):
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(network, 'fetch_bytes') as fetch:
             self.setup_config()
         fetch.assert_not_called()
 
@@ -484,7 +485,7 @@ class LauncherTests(Workspace):
         file = self.config()
         urls = updates.locations(file)
         with mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'), \
-                mock.patch.object(updates, 'github_release', return_value={'tag_name': 'v2'}):
+                mock.patch.object(network, 'github_release', return_value={'tag_name': 'v2'}):
             updates.cached_scan(file, urls, now=100)
         with mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'), \
                 mock.patch.object(updates, 'spawn_detached') as spawn:
@@ -537,7 +538,7 @@ class LauncherTests(Workspace):
 
     def test_partial_failure_retries_next_day_while_showing_updates(self):
         file = self.config(tags=('v1', 'v1'))
-        with mock.patch.object(updates, 'github_release', side_effect=[{'tag_name': 'v2'}, common.ConfigError('offline')]), \
+        with mock.patch.object(network, 'github_release', side_effect=[{'tag_name': 'v2'}, common.ConfigError('offline')]), \
                 mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'):
             result = updates.cached_scan(file, updates.locations(file), now=100)
         self.assertTrue(result.different)
@@ -549,14 +550,14 @@ class LauncherTests(Workspace):
         file = self.base / 'space [literal]/config.kdl'
         with mock.patch.dict(os.environ, {'ZELLIJ_CONFIG_FILE': str(self.base / 'wrong.kdl')}):
             for args in [['-c', str(file)], ['--config=' + str(file)], ['-c' + str(file)]]:
-                self.assertEqual(launcher.config_file(args), file.resolve())
+                self.assertEqual(config_file(args), file.resolve())
         with mock.patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(launcher.config_file(['--config-dir', str(file.parent)]), file.resolve())
+            self.assertEqual(config_file(['--config-dir', str(file.parent)]), file.resolve())
 
     def test_cache_is_per_config_and_pinset(self):
         a, b = self.config(), self.config('two')
         with mock.patch.object(updates, 'state_directory', return_value=self.base / 'state'), \
-                mock.patch.object(updates, 'github_release', return_value={'tag_name': 'v1'}) as fetch:
+                mock.patch.object(network, 'github_release', return_value={'tag_name': 'v1'}) as fetch:
             for file in [a, b, a]:
                 updates.cached_scan(file, updates.locations(file), now=100)
             self.assertEqual(fetch.call_count, 2)
@@ -566,7 +567,7 @@ class LauncherTests(Workspace):
 
     def test_case_distinct_tags_are_distinct(self):
         file = self.config(tags=('vA', 'va'))
-        with mock.patch.object(updates, 'github_release', return_value={'tag_name': 'va'}):
+        with mock.patch.object(network, 'github_release', return_value={'tag_name': 'va'}):
             result = updates.scan(file)
         self.assertTrue(result.different)
         self.assertEqual(result.checked, 2)
@@ -575,7 +576,7 @@ class LauncherTests(Workspace):
         file = self.config()
         file.write_text('plugins { /* dead location="bad"; */ /- gone location="bad";\n'
                         'live location="https://github.com/owner/live/releases/download/v1/x.wasm"; }')
-        with mock.patch.object(updates, 'github_release', return_value={'tag_name': 'v1'}) as fetch:
+        with mock.patch.object(network, 'github_release', return_value={'tag_name': 'v1'}) as fetch:
             self.assertEqual(updates.scan(file).code, 0)
         fetch.assert_called_once_with('owner/live')
 
@@ -593,14 +594,14 @@ class LauncherTests(Workspace):
 
     def test_no_newer_claim_when_latest_is_older(self):
         file = self.config(tags=('v2.0.0',))
-        with mock.patch.object(updates, 'github_release', return_value={'tag_name': 'v1.9.0'}):
+        with mock.patch.object(network, 'github_release', return_value={'tag_name': 'v1.9.0'}):
             result = updates.scan(file)
         self.assertIn('different latest release', '\n'.join(result.lines))
         self.assertNotIn('newer', '\n'.join(result.lines))
 
     def test_https_downgrade_redirect_refused(self):
         with self.assertRaises(common.ConfigError):
-            common.HTTPSRedirects().redirect_request(None, None, 302, '', {}, 'http://example.org/insecure')
+            network.HTTPSRedirects().redirect_request(None, None, 302, '', {}, 'http://example.org/insecure')
 
     def test_unreadable_explicit_config_has_incomplete_exit_status(self):
         self.assertEqual(launcher.launch(['--check-updates', str(self.base / 'missing.kdl')]), 2)
@@ -663,7 +664,7 @@ class RuntimeTests(Workspace):
             shutil.copy2(root / 'versions.json', root / '.zellij-config-versions.json')
             return data
 
-        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=deploy), \
+        with mock.patch.object(network, 'fetch_bytes', side_effect=deploy), \
                 self.assertRaisesRegex(common.ConfigError, 'changed during plugin preparation'):
             self.prepare(config)
         self.assertFalse(list((self.base / 'state').rglob('*.kdl')))
@@ -671,7 +672,7 @@ class RuntimeTests(Workspace):
     def test_interrupted_http_recovery_fails_closed(self):
         root, config, pin, data = self.managed()
         (root / 'plugins' / pin['asset']).unlink()
-        with mock.patch.object(common.urllib.request, 'build_opener') as builder:
+        with mock.patch.object(network.urllib.request, 'build_opener') as builder:
             response = builder.return_value.open.return_value.__enter__.return_value
             response.read.side_effect = http.client.IncompleteRead(b'partial')
             with self.assertRaisesRegex(common.ConfigError, 'Download failed'):
@@ -686,7 +687,7 @@ class RuntimeTests(Workspace):
             (root / preferences.LOCAL_FILE).write_bytes(b' ' * (preferences.MAX_LOCAL_BYTES + 1))
             return data
 
-        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=change_preferences), \
+        with mock.patch.object(network, 'fetch_bytes', side_effect=change_preferences), \
                 self.assertRaisesRegex(common.ConfigError, '64 KiB'):
             self.prepare(config)
         self.assertFalse(list((self.base / 'state').rglob('*.kdl')))
@@ -708,7 +709,7 @@ class RuntimeTests(Workspace):
         root, config, pin, data = self.managed()
         before = config.read_bytes()
         (root / 'plugins' / pin['asset']).write_bytes(b'corrupt backup')
-        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data) as fetch:
+        with mock.patch.object(network, 'fetch_bytes', return_value=data) as fetch:
             args, generated, locations = self.prepare(config)
         self.assertEqual(fetch.call_args.args[0], common.plugin_url(pin))
         self.assertEqual(Path(locations[0][5:]).read_bytes(), data)
@@ -719,7 +720,7 @@ class RuntimeTests(Workspace):
 
     def test_valid_bundle_never_uses_network_even_online(self):
         _, config, _, data = self.managed()
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(network, 'fetch_bytes') as fetch:
             _, generated, locations = self.prepare(config)
         fetch.assert_not_called()
         self.assertEqual(Path(locations[0][5:]).read_bytes(), data)
@@ -728,7 +729,7 @@ class RuntimeTests(Workspace):
     def test_bad_download_checksum_fails_closed(self):
         root, config, pin, _ = self.managed()
         (root / 'plugins' / pin['asset']).unlink()
-        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=b'wrong upstream bytes'), \
+        with mock.patch.object(network, 'fetch_bytes', return_value=b'wrong upstream bytes'), \
                 self.assertRaisesRegex(common.ConfigError, 'checksum'):
             self.prepare(config)
 
@@ -736,14 +737,14 @@ class RuntimeTests(Workspace):
         root, config, pin, _ = self.managed()
         before = config.read_bytes()
         (root / 'plugins' / pin['asset']).unlink()
-        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=common.ConfigError('offline')), \
+        with mock.patch.object(network, 'fetch_bytes', side_effect=common.ConfigError('offline')), \
                 self.assertRaisesRegex(common.ConfigError, 'No verified local copy'):
             self.prepare(config)
         self.assertEqual(config.read_bytes(), before)
 
     def test_explicit_offline_mode_never_fetches(self):
         _, config, _, _ = self.managed()
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(network, 'fetch_bytes') as fetch:
             self.prepare(config, offline=True)
         fetch.assert_not_called()
 
@@ -756,7 +757,7 @@ class RuntimeTests(Workspace):
             acquire.assert_not_called()
         fallback = Path(locations[0].removeprefix('file:'))
         fallback.write_bytes(b'corrupt')
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(network, 'fetch_bytes') as fetch:
             self.prepare(config, offline=True)
             fetch.assert_not_called()
         self.assertEqual(fallback.read_bytes(), data)
@@ -764,9 +765,9 @@ class RuntimeTests(Workspace):
     def test_verified_prior_download_is_reused_before_bundle(self):
         root, config, pin, data = self.managed()
         (root / 'plugins' / pin['asset']).unlink()
-        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data):
+        with mock.patch.object(network, 'fetch_bytes', return_value=data):
             _, first, _ = self.prepare(config)
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(network, 'fetch_bytes') as fetch:
             _, again, _ = self.prepare(config, offline=True)
         fetch.assert_not_called()
         self.assertEqual(first, again)
@@ -776,7 +777,7 @@ class RuntimeTests(Workspace):
         _, _, locations = self.prepare(config)
         cache = Path(locations[0][5:])
         cache.write_bytes(b'corrupted cache')
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(network, 'fetch_bytes') as fetch:
             self.prepare(config)
         fetch.assert_not_called()
         self.assertEqual(cache.read_bytes(), data)
@@ -794,7 +795,7 @@ class RuntimeTests(Workspace):
         root = self.clone()
         pin, = common.load_versions(root)['plugins']
         data = (root / 'plugins' / pin['asset']).read_bytes()
-        with mock.patch.object(plugin_files, 'fetch_bytes', return_value=data) as download:
+        with mock.patch.object(network, 'fetch_bytes', return_value=data) as download:
             _, generated, locations = self.prepare(root / 'config.kdl', ['-n', 'zjstatus'])
         download.assert_not_called()
         self.assertEqual(locations, ['file:' + (generated.parent / (pin['sha256'] + '.wasm')).as_posix()])
@@ -808,7 +809,7 @@ class RuntimeTests(Workspace):
             config.write_bytes(edited)
             return data
 
-        with mock.patch.object(plugin_files, 'fetch_bytes', side_effect=fetch), \
+        with mock.patch.object(network, 'fetch_bytes', side_effect=fetch), \
                 self.assertRaisesRegex(common.ConfigError, 'changed during plugin preparation'):
             self.prepare(config)
         self.assertEqual(config.read_bytes(), edited)
@@ -819,7 +820,7 @@ class RuntimeTests(Workspace):
                     'attach', 'session with spaces', '--', '', '--config', 'literal"argument']
         args, generated, _ = self.prepare(config, original, offline=True)
         self.assertEqual(args, ['--config', str(generated), *original[1:]])
-        self.assertEqual(runtime.arguments_for_config(['-c' + str(config), 'attach'], config, generated),
+        self.assertEqual(runtime.arguments_for_config(['-c' + str(config), 'attach'], config.parent, generated),
                          ['--config', str(generated), '--config-dir', str(config.parent), 'attach'])
 
     def test_help_version_and_validation_do_not_prepare_or_check_network(self):
@@ -833,20 +834,21 @@ class RuntimeTests(Workspace):
 
     def test_command_words_in_option_values_or_session_names_are_not_commands(self):
         for arguments in [['--session', 'run'], ['--config-dir', 'setup'], ['attach', 'run']]:
-            self.assertTrue(runtime.starts_session(arguments))
+            self.assertTrue(starts_session(arguments))
         for arguments in [['--config-dir', 'elsewhere', 'setup', '--check'], ['ls'], ['options', '--clean']]:
-            self.assertFalse(runtime.starts_session(arguments))
+            self.assertFalse(starts_session(arguments))
 
     def test_explicit_environment_config_directory_is_preserved(self):
         with mock.patch.dict(os.environ, {'ZELLIJ_CONFIG_DIR': str(self.base / 'other layouts')}):
-            args = runtime.arguments_for_config([], self.base / 'checkout/config.kdl', self.base / 'generated.kdl')
+            resources = runtime.resource_directory([], self.base / 'checkout/config.kdl')
+            args = runtime.arguments_for_config([], resources, self.base / 'generated.kdl')
         self.assertEqual(args, ['--config', str(self.base / 'generated.kdl'),
                                 '--config-dir', str(self.base / 'other layouts')])
 
     def test_startup_notices_scan_source_pins_after_runtime_override(self):
         _, config, pin, data = self.managed()
         with mock.patch.dict(os.environ, {'ZJ_OFFLINE': '', 'ZJ_NO_UPDATE_CHECK': '', 'ZJ_AUTO_UPDATE_CHECK': '1'}), \
-                mock.patch.object(plugin_files, 'fetch_bytes', return_value=data), \
+                mock.patch.object(network, 'fetch_bytes', return_value=data), \
                 mock.patch.object(launcher, 'state_directory', return_value=self.base / 'state'), \
                 mock.patch.object(launcher.shutil, 'which', return_value=sys.executable), \
                 mock.patch.object(launcher.os, 'execv'), mock.patch.object(launcher.subprocess, 'call', return_value=0), \
@@ -860,7 +862,7 @@ class RuntimeTests(Workspace):
         scan.assert_called_once_with(config.resolve(), [common.plugin_url(pin)])
 
     def test_optional_install_uses_bundle_before_network(self):
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch, \
+        with mock.patch.object(network, 'fetch_bytes') as fetch, \
                 mock.patch.object(install, 'validate'), mock.patch.object(install.shutil, 'which', return_value=sys.executable):
             install.install(ROOT, target=self.target, no_launcher=True)
         fetch.assert_not_called()
@@ -936,14 +938,14 @@ class CheckerTests(Workspace):
 class VersionTests(Workspace):
     def test_invalid_release_responses_are_inconclusive(self):
         for response in [None, [], {}, {'tag_name': 5}, {'tag_name': 'v1\n'}]:
-            with self.subTest(response=response), mock.patch.object(common, 'fetch_bytes',
+            with self.subTest(response=response), mock.patch.object(network, 'fetch_bytes',
                     return_value=common.json_bytes(response)):
                 result = updates.scan(ROOT / 'config.kdl')
                 self.assertEqual(result.code, 2)
                 self.assertTrue(result.incomplete)
-        with mock.patch.object(common, 'fetch_bytes', return_value=b'{"tag_name":"v2"}'), \
+        with mock.patch.object(network, 'fetch_bytes', return_value=b'{"tag_name":"v2"}'), \
                 self.assertRaisesRegex(common.ConfigError, 'requested tag'):
-            common.github_release('owner/repo', 'v1')
+            network.github_release('owner/repo', 'v1')
         for assets in [None, [None], [{}]]:
             with self.subTest(assets=assets), self.assertRaises(common.ConfigError):
                 versions.release_asset({'assets': assets}, 'test.wasm')
@@ -1220,7 +1222,7 @@ class RealBinaryTests(Workspace):
         result = subprocess.run([binary, 'setup', '--check'], env=env, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(b'[CONFIG FILE]: Well defined.', result.stdout)
-        with mock.patch.object(plugin_files, 'fetch_bytes') as fetch:
+        with mock.patch.object(network, 'fetch_bytes') as fetch:
             args = runtime.prepare(checkout / 'config.kdl', [], self.base / 'runtime', offline=True)
         fetch.assert_not_called()
         result = subprocess.run([binary, *args, '--layout', 'dev', 'setup', '--check'],
@@ -1376,6 +1378,7 @@ class SignalTests(Workspace):
         script = '''import sys,time
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
+from zjconfig.arguments import config_file, starts_session
 from zjconfig import install,cli
 original=install.quote
 def paused(value):

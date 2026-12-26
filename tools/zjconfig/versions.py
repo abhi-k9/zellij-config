@@ -10,8 +10,9 @@ import tarfile
 import zipfile
 from urllib.parse import quote
 
-from .common import ConfigError, FileLock, atomic_write, fetch_bytes, github_release, json_bytes, load_versions, plugin_url
+from .common import ConfigError, FileLock, atomic_write, json_bytes, load_versions, plugin_url
 from .kdl import ConfigDocument
+from .network import fetch_bytes, github_release
 
 
 def checksums(pins: dict) -> bytes:

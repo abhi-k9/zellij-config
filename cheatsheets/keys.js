@@ -56,16 +56,16 @@
       .split(/\s+/).filter(Boolean);
     const words = parts.filter(w => !["a", "the", "to", "then", "how", "do", "i"].includes(w)
       || parts.length === 1 || (text.includes("+") && ["a", "i"].includes(w)));
-    const sequence = words.length > 1 && words[0].includes("+");
+    const sequence = words.length > 1 && words[0].includes("+") ? words.slice(0, -1).join(" ") : "";
     let count = 0;
     for (const {card, name, prefix, entries} of groups) {
       highlight(card.querySelector(".card-header"), words);
       const before = count;
       for (const {row, text, tokens} of entries) {
         const matches = sequence
-          ? words.slice(0, -1).join(" ") === prefix && tokens.includes(words.at(-1))
+          ? sequence === prefix && tokens.includes(words.at(-1))
           : words.every(w => w === prefix || tokens.includes(w)
-            || (w.length > 1 && !w.includes("+") && !/^\d+$/.test(w) && text.includes(w)));
+            || (w.length > 1 && !w.includes("+") && !/^f?\d+$/.test(w) && text.includes(w)));
         row.hidden = Boolean(mode.value && name !== mode.value) || !matches;
         if (!row.hidden) {
           highlight(row, words);

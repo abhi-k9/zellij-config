@@ -5,8 +5,6 @@ private cache/snapshot state and may schedule a release-notice worker.
 """
 from __future__ import annotations
 
-import argparse
-import base64
 import json
 from pathlib import Path
 import signal
@@ -85,7 +83,7 @@ def configure(options) -> int:
         # This does not validate theme availability, Zellij option semantics or
         # the interactive behavior of commands in a selected layout.
         roots = parse(render_config(config.read_text(encoding='utf-8'), effective))
-        source = layout_source(roots, ['--config-dir', str(directory)], config)
+        source = layout_source(roots, directory)
         for layout in rendered_layouts(source, effective).values():
             parse(layout)
         return raw
@@ -120,11 +118,22 @@ def configure(options) -> int:
     return 0
 
 
-def main(argv=None) -> int:
+def parse_options(argv):
+    import argparse
+
     parser = argparse.ArgumentParser(
         description='Install, verify and explicitly update this Zellij configuration.',
         epilog='Installed launcher helpers support launch and configure; other commands require the full source checkout.')
     commands = parser.add_subparsers(dest='command', required=True)
+    start = commands.add_parser('launch')
+    start.add_argument('--argv64', help=argparse.SUPPRESS)
+    start.add_argument('--update-worker', type=Path, help=argparse.SUPPRESS)
+    start.add_argument('arguments', nargs=argparse.REMAINDER)
+    if argv[:1] == ['launch']:
+        # Encoded PowerShell arguments and internal workers only need this parser.
+        return parser.parse_args(argv)
+
+    from .layouts import LAYOUTS
     setup = commands.add_parser('install')
     setup.add_argument('--offline', action='store_true', help='Use the verified local zjstatus copy without downloads')
     setup.add_argument('--restore', action='store_true', help='Restore the latest validated snapshot')
@@ -146,16 +155,12 @@ def main(argv=None) -> int:
     preferences.add_argument('--project-sessions', action='store_true')
     preferences.add_argument('--rust-backtrace', choices=['on', 'off'])
     preferences.add_argument('--lock-key', choices=['Ctrl g', 'F12'])
-    preferences.add_argument('--layout', choices=['default', 'dev', 'zjstatus', 'minimal'],
+    preferences.add_argument('--layout', choices=LAYOUTS,
                              help='Use the compact bar unless the optional zjstatus layout is selected')
     preferences.add_argument('--theme')
     preferences.add_argument('--pane-frames', choices=['on', 'off'])
     preferences.add_argument('--reset', action='store_true')
     preferences.add_argument('--dry-run', action='store_true', help='Preview changes without writing preferences')
-    start = commands.add_parser('launch')
-    start.add_argument('--argv64', help=argparse.SUPPRESS)
-    start.add_argument('--update-worker', type=Path, help=argparse.SUPPRESS)
-    start.add_argument('arguments', nargs=argparse.REMAINDER)
     versions = commands.add_parser('versions').add_subparsers(dest='version_command', required=True)
     versions.add_parser('check')
     update = versions.add_parser('update')
@@ -165,13 +170,23 @@ def main(argv=None) -> int:
     update.add_argument('--sha256', action='append', default=[], metavar='NAME=HEX')
     binary = commands.add_parser('install-zellij')
     binary.add_argument('--bin-dir', type=Path, required=True)
-    options = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
 
     def interrupted(_signum, _frame):
         raise KeyboardInterrupt('Interrupted')
 
     signal.signal(signal.SIGTERM, interrupted)
     try:
+        # The shell wrappers have already isolated native arguments. Consume
+        # exactly their separator, preserving even a second, user-supplied --.
+        if argv[:2] == ['launch', '--']:
+            from .launcher import launch
+            return launch(argv[2:])
+        options = parse_options(argv)
         restore = options.command == 'install' and options.restore
         if options.command not in ['launch', 'configure']:
             root = root_directory(restore=restore)
@@ -203,24 +218,22 @@ def main(argv=None) -> int:
             check(root, options.static)
         elif options.command == 'launch':
             if options.update_worker:
-                from .updates import automatic_updates, cached_scan, locations
+                from .common import automatic_updates
                 if not automatic_updates():
                     return 0
+                from .updates import cached_scan, locations
                 file = options.update_worker.resolve()
                 cached_scan(file, locations(file))
                 return 0
             from .launcher import launch
             arguments = options.arguments
-            if options.argv64:
+            if options.argv64 is not None:
+                import base64
                 if len(options.argv64) > 8 * 1024 * 1024:
                     raise ConfigError('Encoded argument list exceeds the helper limit')
                 arguments = json.loads(base64.b64decode(options.argv64, validate=True))
                 if not isinstance(arguments, list) or not all(isinstance(item, str) for item in arguments):
                     raise ConfigError('Invalid encoded launcher arguments')
-            elif arguments[:1] == ['--']:
-                # argparse.REMAINDER retains the wrapper's separator. The JSON
-                # transport contains only native arguments and has no separator.
-                arguments = arguments[1:]
             return launch(arguments)
         elif options.command == 'versions':
             from .versions import check_versions, update

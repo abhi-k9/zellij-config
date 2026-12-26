@@ -147,7 +147,7 @@ session or downloading plugins. For a direct clone, check these lines.
 appears in `zj list-sessions`, use a different name in both commands below.
 An empty session list is normal on first use.
 
-- [ ] Run `zj --help`, then `zj keys close tab`. Look for `Ctrl+t then x`.
+- [ ] Run `zj --help`, then `zj keys close pane`. Look for `Ctrl+p then x`.
 - [ ] Run `zj -s project -n default`.
   Look for the `main` and `shell` tabs and a compact bar at the bottom.
   No external plugin permission prompt is expected.

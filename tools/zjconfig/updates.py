@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 import hashlib
-import os
 from pathlib import Path
 import sys
 import time
 import urllib.parse
 
 from .common import (
-    ConfigError, FileLock, atomic_write, deployment_ledger, github_release, json_bytes,
+    ConfigError, FileLock, atomic_write, deployment_ledger, json_bytes,
     plugin_url, read_json, spawn_detached, valid_repository, validate_versions, state_directory,
 )
 from .kdl import plugin_locations
@@ -44,6 +43,7 @@ class Scan:
 
 
 def scan(file: Path, urls: list[str] | None = None) -> Scan:
+    from .network import github_release
     result = Scan(lines=[f'Plugin pins in {file}:'])
     latest_tags = {}
     for location in locations(file) if urls is None else urls:
@@ -127,12 +127,6 @@ def cached_scan(file: Path, urls: list[str], now: int | None = None) -> Scan | N
         atomic_write(stamp, json_bytes({'next': now + wait, 'complete': result.code != 2,
                                       'notice': asdict(result), 'shown': False}))
         return result
-
-
-def automatic_updates() -> bool:
-    # Explicit opt-in. Keep the original veto for users with shared shell profiles.
-    return (os.environ.get('ZJ_AUTO_UPDATE_CHECK') == '1'
-            and not os.environ.get('ZJ_OFFLINE') and not os.environ.get('ZJ_NO_UPDATE_CHECK'))
 
 
 def background_updates(file: Path, urls: list[str], now=None) -> Scan | None:

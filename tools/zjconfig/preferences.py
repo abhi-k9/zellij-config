@@ -12,11 +12,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import ConfigError
 from .kdl import ConfigDocument, Edit, Node, apply_edits, parse, quote
+from .layouts import LAYOUTS
 
 
 LOCAL_FILE = '.zellij-config-local.json'
 MAX_LOCAL_BYTES = 64 * 1024
-LAYOUTS = ('default', 'dev', 'zjstatus', 'minimal')
 PRESETS = {
     'portable': {
         'timezone': 'UTC', 'git_status': False, 'session_name': None,
@@ -65,7 +65,7 @@ def validate_settings(raw) -> dict:
         _string(result['session_name'], 'session_name')
     if result['lock_key'] not in ['F12', 'Ctrl g']:
         raise ConfigError('lock_key must be F12 or Ctrl g')
-    if result['layout'] not in LAYOUTS:
+    if not isinstance(result['layout'], str) or result['layout'] not in LAYOUTS:
         raise ConfigError('layout must be ' + ', '.join(LAYOUTS))
     _string(result['theme'], 'theme')
     timezone = _string(result['timezone'], 'timezone')

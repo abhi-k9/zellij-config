@@ -1,49 +1,23 @@
 """Prepare verified plugins and local preference snapshots outside the checkout."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 import hashlib
 import os
-import re
 from pathlib import Path
 import shutil
 
 from .arguments import global_options
 from .common import (
-    ConfigError, FileLock, atomic_write, deployment_ledger, json_bytes, plugin_url,
+    ConfigError, FileLock, atomic_write, default_directory, deployment_ledger, json_bytes, plugin_url,
     private_tempdir, read_json, validate_versions,
 )
 from .kdl import ConfigDocument, Node, parse, quote
+from .layouts import COMPACT_LAYOUTS
 from .plugin_files import acquire, verified_file
 
 
-def starts_session(arguments: list[str]) -> bool:
-    """Classify session startup using the selected Zellij CLI's known grammar.
-
-    This also controls preference preparation and automatic notices. Review the
-    command/option tables when upgrading Zellij; it is not a general CLI parser.
-    """
-    prefix = arguments[:arguments.index('--')] if '--' in arguments else arguments
-    options = list(global_options(prefix))
-    index = options[-1].stop if options else 0
-    command_args = prefix[index:]
-    if command_args[:1] == ['terminal']:
-        # terminal -e owns the rest of argv, including a child's --help.
-        for position, item in enumerate(command_args):
-            if re.match(r'^-[cfbr]*e', item):
-                command_args = command_args[:position]
-                break
-    if (any(option.name in ['--version', '-V', '--help', '-h'] for option in options)
-            or any(item in ['--help', '-h', '--clean'] for item in command_args)):
-        return False
-    # These commands inspect or control a server; they don't start a new one.
-    commands = {'setup', 'list-sessions', 'ls', 'list-aliases', 'la', 'kill-session', 'k',
-                'kill-all-sessions', 'ka', 'delete-session', 'd', 'delete-all-sessions', 'da',
-                'action', 'ac', 'plugin', 'p', 'pipe', 'edit', 'e', 'run', 'r',
-                'web', 'watch', 'w', 'subscribe', 'events', 'prompt', 'help'}
-    return index == len(prefix) or prefix[index] not in commands
-
-
-def arguments_for_config(arguments: list[str], file: Path, runtime: Path) -> list[str]:
+def arguments_for_config(arguments: list[str], resources: Path, runtime: Path) -> list[str]:
     """Replace the config-file selector, preserving layout/theme dir and argv."""
     options = list(global_options(arguments))
     directory = any(option.name == '--config-dir' for option in options)
@@ -57,24 +31,23 @@ def arguments_for_config(arguments: list[str], file: Path, runtime: Path) -> lis
               if index not in removed or index in retained]
     prefix = ['--config', str(runtime)]
     if not directory:
-        # An explicit environment directory may intentionally supply different
-        # layouts/themes from the selected config file's own directory.
-        selected = Path(os.environ['ZELLIJ_CONFIG_DIR']).expanduser() if os.environ.get('ZELLIJ_CONFIG_DIR') else file.parent
-        prefix += ['--config-dir', str(selected)]
+        prefix += ['--config-dir', str(resources)]
     return [*prefix, *result]
 
 
-def resource_directory(arguments: list[str], file: Path) -> Path:
+def resource_directory(arguments: list[str], file: Path | None = None) -> Path:
     """Follow native config-directory selection without changing its argv."""
     selected = os.environ.get('ZELLIJ_CONFIG_DIR')
     for option in global_options(arguments):
         if option.name == '--config-dir':
             selected = option.value
-    return Path(selected).expanduser().resolve() if selected else file.parent
+    if selected:
+        return Path(selected).expanduser().resolve()
+    return file.parent if file else default_directory().resolve()
 
 
-def layout_source(roots: list[Node], arguments: list[str], file: Path) -> Path:
-    source = resource_directory(arguments, file) / 'layouts'
+def layout_source(roots: list[Node], resources: Path) -> Path:
+    source = resources / 'layouts'
     configured = [node for node in roots if node.name == 'layout_dir']
     if configured and configured[-1].arguments:
         source = Path(configured[-1].arguments[0]).expanduser().resolve()
@@ -166,13 +139,12 @@ def selected_layout(roots: list[Node], arguments: list[str], settings: dict | No
     return layout
 
 
-def compact_layout(document: ConfigDocument, arguments: list[str], file: Path, settings: dict | None) -> bool:
+def compact_layout(roots: list[Node], arguments: list[str], source: Path, layout: str) -> bool:
     """Skip acquisition only for named compact layouts with no other plugin use.
 
     Custom names, inline KDL, paths, startup plugins and layout overrides in
     subcommands take the conservative path. Let Zellij resolve those itself.
     """
-    roots = document.roots
     if any(node.name == 'load_plugins' for node in roots):
         return False
     if [child.name for root in roots if root.name == 'plugins' for child in root.children] != ['zjstatus']:
@@ -180,15 +152,13 @@ def compact_layout(document: ConfigDocument, arguments: list[str], file: Path, s
     prefix = arguments[:arguments.index('--')] if '--' in arguments else arguments
     if any(arg.split('=', 1)[0] in ('--default-layout', '--layout-dir', '--layout-string') for arg in prefix):
         return False
-    layout = selected_layout(roots, arguments, settings)
-    if layout not in ('default', 'minimal', 'dev'):
+    if layout not in COMPACT_LAYOUTS:
         return False
 
     def native(nodes):
         return all((node.name != 'plugin' or node.properties.get('location') == 'compact-bar')
                    and native(node.children) for node in nodes)
 
-    source = layout_source(roots, arguments, file)
     try:
         return all(native(parse((source / (layout + suffix)).read_text(encoding='utf-8')))
                    for suffix in ('.kdl', '.swap.kdl'))
@@ -217,6 +187,48 @@ def managed_plugins(file: Path, document: ConfigDocument, manifest: Path | None)
         if url == local or url.startswith('https://github.com/dj95/zjstatus/releases/download/'):
             raise ConfigError('Missing or mismatched zjstatus pin. Check the config and adjacent version inventory.')
     return pins, selected
+
+
+@dataclass(frozen=True, kw_only=True)
+class LaunchPlan:
+    """Read-only inputs shared by inspection and preparation for one invocation."""
+    document: ConfigDocument
+    settings: dict | None
+    original_settings: bytes | None
+    missing_git: bool
+    name: str
+    resources: Path
+    source: Path
+    native: bool
+    manifest: Path | None
+    pins: dict | None
+    selected: list[tuple[dict, set[str]]]
+
+
+def resolve_launch(file: Path, arguments: list[str]) -> LaunchPlan:
+    """Resolve the startup choices once. Never download, render files or write state."""
+    from .preferences import settings_snapshot
+    settings, original = settings_snapshot(file.parent)
+    document = ConfigDocument(file.read_text(encoding='utf-8'))
+    name = selected_layout(document.roots, arguments, settings)
+    resources = resource_directory(arguments, file)
+    source = layout_source(document.roots, resources)
+    native = compact_layout(document.roots, arguments, source, name)
+    manifest, pins, selected = None, None, []
+    if not native:
+        manifest = plugin_manifest(file)
+        pins, selected = managed_plugins(file, document, manifest)
+        if not selected and settings is None:
+            # Unmanaged argv passes straight through. Zellij finds its resources
+            # independently of a file selected by --config.
+            resources = resource_directory(arguments)
+            source = layout_source(document.roots, resources)
+    missing_git = settings is not None and settings['git_status'] and not shutil.which('git')
+    if missing_git:
+        settings = {**settings, 'git_status': False}
+    return LaunchPlan(document=document, settings=settings, original_settings=original,
+                      missing_git=missing_git, name=name, resources=resources, source=source,
+                      native=native, manifest=manifest, pins=pins, selected=selected)
 
 
 def verified_cache(directory: Path, pin: dict) -> Path | None:
@@ -253,27 +265,18 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False,
     Preferences can apply without a manifest. No real Zellij parsing happens
     here; the installer/checker provide that separate validation step.
     """
-    from .preferences import render_document, settings_bytes, settings_snapshot
+    from .preferences import render_document, settings_bytes
     file = file.resolve()
-    settings, original_settings = settings_snapshot(file.parent)
-    document = ConfigDocument(file.read_text(encoding='utf-8'))
-    native = compact_layout(document, arguments, file, settings)
-    if native and settings is None:
-        # Preserve config-relative resources even for an explicit -c FILE.
-        return arguments_for_config(arguments, file, file)
-    if native:
-        manifest, pins, selected = None, None, []
-    else:
-        manifest = plugin_manifest(file)
-        pins, selected = managed_plugins(file, document, manifest)
-        if update_urls is not None:
-            mapping = {alias: plugin_url(pin) for pin, aliases in selected if 'source' not in pin for alias in aliases}
-            update_urls.extend(sorted({mapping.get(url, url) for url in document.locations}))
-        if not selected and settings is None:
-            return arguments
-    if settings is not None and settings['git_status'] and not shutil.which('git'):
+    plan = resolve_launch(file, arguments)
+    document, settings = plan.document, plan.settings
+    if not plan.native and update_urls is not None:
+        mapping = {alias: plugin_url(pin) for pin, aliases in plan.selected if 'source' not in pin for alias in aliases}
+        update_urls.extend(sorted({mapping.get(url, url) for url in document.locations}))
+    if not plan.selected and settings is None:
+        # Preserve config-relative resources for stock compact layouts only.
+        return arguments_for_config(arguments, plan.resources, file) if plan.native else arguments
+    if plan.missing_git:
         print('zj: Git status disabled for this launch: git is not on PATH.', flush=True)
-        settings = {**settings, 'git_status': False}
     quote(str(file))  # Reject control characters before creating state.
     if state.is_symlink():
         raise ConfigError(f'Refusing an update/runtime state symlink: {state}')
@@ -295,26 +298,25 @@ def prepare(file: Path, arguments: list[str], state: Path, *, offline=False,
                 raise ConfigError(f'Runtime directory belongs to another user: {directory}')
             directory.chmod(0o700)
         replacements = {}
-        for pin, aliases in selected:
+        for pin, aliases in plan.selected:
             chosen = cached_plugin(file, directory, pin, offline or 'source' in pin)
             for alias in aliases:
                 replacements[alias] = 'file:' + chosen.as_posix()
         if settings is None:
             configured = document.replace_locations(replacements)
         else:
-            source = layout_source(document.roots, arguments, file)
-            layouts = snapshot_layouts(source, directory, settings)
+            layouts = snapshot_layouts(plan.source, directory, settings)
             configured = render_document(document, settings, layout_dir=layouts, locations=replacements)
         rendered = configured.encode('utf-8')
         # Source config, pins and local preferences can change during downloads.
         if (file.read_text(encoding='utf-8') != document.text
-                or (not native and plugin_manifest(file) != manifest)
-                or (pins is not None and manifest is not None and read_json(manifest) != pins)
-                or settings_bytes(file.parent) != original_settings):
+                or (not plan.native and plugin_manifest(file) != plan.manifest)
+                or (plan.manifest is not None and read_json(plan.manifest) != plan.pins)
+                or settings_bytes(file.parent) != plan.original_settings):
             raise ConfigError('Config or pins changed during plugin preparation; rerun zj')
         # Keep generations immutable: another launch must not switch the active
         # session's plugin selection or replace the config it watches.
         generation = hashlib.sha256(rendered).hexdigest()
         output = directory / (generation + '.kdl')
         store_if_changed(output, rendered)
-    return arguments_for_config(arguments, file, output)
+    return arguments_for_config(arguments, plan.resources, output)

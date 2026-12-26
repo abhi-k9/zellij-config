@@ -78,7 +78,7 @@ GROUPS = {
     ],
     'tab': [
         Shortcut('n', 'NewTab', 'Create a new tab', 'open', quick=True, hint='New'),
-        Shortcut('x', 'CloseTab', 'Close tab and all its panes', 'kill exit remove delete current', quick=True, hint='Close'),
+        Shortcut('x', 'CloseTab', 'Close tab and all its contents', 'kill exit remove delete current', quick=True, hint='Close'),
         Shortcut('r', 'SwitchToMode RenameTab', 'Rename tab', quick=True, hint='Rename'),
         Shortcut('s', 'ToggleActiveSyncTab', 'Toggle synchronized input to all panes', 'broadcast sync', quick=True),
         *(Shortcut(str(i), f'GoToTab {i}', f'Select tab {i}', 'go jump number switch', quick=i == 1)
@@ -192,7 +192,8 @@ def matches(words, prefix, tokens, text):
     # "next" must never make a next-tab command match a close-tab sequence.
     if len(words) > 1 and '+' in words[0]:
         return ' '.join(words[:-1]) == prefix and words[-1] in tokens
-    return all(word == prefix or word in tokens or (len(word) > 1 and '+' not in word and not word.isdigit() and word in text)
+    return all(word == prefix or word in tokens or
+               (word in text and len(word) > 1 and '+' not in word and not re.fullmatch(r'f?\d+', word))
                for word in words)
 
 

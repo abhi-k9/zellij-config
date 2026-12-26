@@ -33,7 +33,9 @@ Already installed a copy by hand? [Migrate and remove old copies](docs/MIGRATE.m
 
 ## Look up a shortcut
 
-Run `zj keys close tab` in your shell. It prints **Ctrl+t then x**.
+Run `zj keys close pane` to find **Ctrl+p then x** for the focused pane.
+Use `zj keys close tab` for **Ctrl+t then x**, which closes the whole tab
+and all its panes. Searching only shows instructions.
 Try `zj keys` for common actions, `zj keys tab 3` for a numbered tab or
 `zj keys Ctrl+q` to learn why that key stays free. Use `zj --help` for examples.
 Inside Zellij, press **Alt+/** or **Ctrl+o**, then **h** to

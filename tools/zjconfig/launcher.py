@@ -6,9 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
-from .arguments import config_file
-from .common import ConfigError, state_directory, zellij_executable
-from . import updates
+from .common import ConfigError, automatic_updates, state_directory, zellij_executable
 
 
 def launch(arguments: list[str]) -> int:
@@ -39,6 +37,7 @@ Diagnostics and updates
 
 These commands do not save layout preferences. Other arguments go to Zellij.""")
         return 0
+    from .arguments import config_file, starts_session
     if arguments[:1] == ['keys']:
         from .preferences import read_settings
         from .shortcuts import reference
@@ -58,23 +57,25 @@ These commands do not save layout preferences. Other arguments go to Zellij.""")
             raise ConfigError('Usage: zj --check-updates [FILE]')
         file = Path(arguments[1]).expanduser().resolve() if len(arguments) == 2 else config_file([])
         try:
-            result = updates.scan(file)
+            from .updates import scan
+            result = scan(file)
         except (OSError, ConfigError, ValueError) as error:
             print(f'Could not check plugin pins: {error}')
             return 2
         print('\n'.join(result.lines))
         return result.code
     executable = zellij_executable(shutil.which)
-    from .runtime import starts_session, prepare
     if starts_session(arguments):
         file = config_file(arguments)
         if file.is_file():
-            urls = [] if updates.automatic_updates() else None
+            from .runtime import prepare
+            urls = [] if automatic_updates() else None
             offline = bool(os.environ.get('ZJ_OFFLINE'))
             arguments = prepare(file, arguments, state_directory(), offline=offline, update_urls=urls)
             if urls:
                 try:
-                    result = updates.background_updates(file, urls)
+                    from .updates import background_updates
+                    result = background_updates(file, urls)
                     if result and (result.different or result.incomplete):
                         print('\n'.join(result.lines), flush=True)
                         print('Pins are unchanged. Use the repository version command to review an upgrade.', flush=True)
